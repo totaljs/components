@@ -512,6 +512,14 @@
 				els.send.disabled = !value && !els.input.value.trim();
 			};
 
+			// The conversation is the model of the component. Without a path nothing calls the setter, so the component keeps
+			// the conversation itself: the question shows and the answer replaces its draft either way
+			var save = function(list) {
+				var before = messages;
+				self.modify(list);
+				messages === before && self.setter(list);
+			};
+
 			var submit = function() {
 				var question = els.input.value.trim();
 				if (busy || !question)
@@ -519,7 +527,7 @@
 				els.input.value = '';
 				resize();
 				var list = messages.concat([{ role: 'user', content: question }]);
-				self.modify(list);
+				save(list);
 				setbusy(true);
 				abort = new AbortController();
 				var attempt = function(again) {
@@ -555,7 +563,7 @@
 				asking && asking(false);
 				setbusy(false);
 				els.log.removeAttribute('aria-busy');
-				self.modify(list);
+				save(list);
 				// The answer for screen readers, once, when it is complete
 				els.live.textContent = reply && reply.content ? reply.content.replace(/[*_`#>\[\]()]/g, '') : reply && reply.error ? config.error : '';
 				reply && reply.content && config.change && self.EXEC(config.change, list, self);
