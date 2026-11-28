@@ -2,11 +2,11 @@
 name: WebAgent
 description: Chat with the visitors of an agentic website, answered by the AI of the browser (Chrome Prompt API) with the content of llms.txt and, when allowed, the MCP tools of the site
 author: Gera G. Güiles
-version: 1
+version: 1.1
 darkmode: true
 license: https://www.totaljs.com/license/
 created: 2026-11-23 12:18
-updated: 2026-11-29 00:09
+updated: 2026-11-29 00:17
 jcomponent: v20
 ---
 
