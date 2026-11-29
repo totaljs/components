@@ -2,11 +2,11 @@
 name: WebAgent
 description: Chat with the visitors of an agentic website, answered by the AI of the browser (Chrome Prompt API) with the content of llms.txt and, when allowed, the MCP tools of the site
 author: Gera G. Güiles
-version: 1
+version: 1.1
 darkmode: true
 license: https://www.totaljs.com/license/
 created: 2026-11-23 12:18
-updated: 2026-11-23 12:18
+updated: 2026-11-29 00:17
 jcomponent: v20
 ---
 
@@ -87,7 +87,7 @@ The texts of the chat are in the configuration, so they can be `@(...)` translat
 
 ### 6. The conversation between pages
 
-The model of the component is the conversation, `[{ role: 'user' | 'assistant', content: String }]` (an assistant message may have `tool` and `error: true`). Bind it to a path and keep it, so the conversation goes on in the next page:
+The model of the component is the conversation, `[{ role: 'user' | 'assistant', content: String }]` (an assistant message may have `tool` and `error: true`). The path is optional: without one the component keeps the conversation while the page is open. Bind it to a path and keep it, so the conversation goes on in the next page:
 
 ```html
 <ui-component name="webagent" path="agent" config="name:Nova;change:onagent">...</ui-component>

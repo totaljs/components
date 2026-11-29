@@ -46,6 +46,7 @@
 		.ui-webagent-text code { padding: 1px 4px; border-radius: 4px; background: rgba(0, 0, 0, .07); font-family: monospace; font-size: 12.5px; }
 		.ui-webagent-text pre { margin: 6px 0; padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, .06); overflow-x: auto; }
 		.ui-webagent-text pre code { padding: 0; background: none; }
+		.ui-webagent-typing:empty { align-self: flex-start; }
 		.ui-webagent-typing::after { content: ''; display: inline-block; width: 7px; height: 14px; margin-left: 3px; vertical-align: -2px; background: currentColor; opacity: .5; animation: ui-webagent-caret 1s steps(2) infinite; }
 		.ui-webagent-ask { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 		.ui-webagent-choice { height: 34px; padding: 0 14px; border: 1px solid #D5D5D5; border-radius: 8px; background: #FFF; color: inherit; font: inherit; cursor: pointer; }
@@ -127,6 +128,7 @@
 			var busy = false;
 			var abort = null;
 			var asking = null;
+			var pending = null;
 			var lifecycle = null;
 			var known = {};
 
@@ -479,7 +481,10 @@
 					});
 				}).then(function(result) {
 					var text = (context.length ? context.join('\n\n---\n\n') + '\n\n' : '') + (result ? result + '\n\n' : '') + 'Question of the visitor: ' + question;
-					var bubble = draft();
+					// The box that showed the agent thinking becomes the answer, after the notes of the tools
+					var bubble = pending || draft();
+					pending = null;
+					els.log.appendChild(bubble);
 					return stream(text, function(value) {
 						bubble.innerHTML = markdown(value);
 						els.log.scrollTop = els.log.scrollHeight;
@@ -512,6 +517,14 @@
 				els.send.disabled = !value && !els.input.value.trim();
 			};
 
+			// The conversation is the model of the component. Without a path nothing calls the setter, so the component keeps
+			// the conversation itself: the question shows and the answer replaces its draft either way
+			var save = function(list) {
+				var before = messages;
+				self.modify(list);
+				messages === before && self.setter(list);
+			};
+
 			var submit = function() {
 				var question = els.input.value.trim();
 				if (busy || !question)
@@ -519,8 +532,11 @@
 				els.input.value = '';
 				resize();
 				var list = messages.concat([{ role: 'user', content: question }]);
-				self.modify(list);
+				save(list);
 				setbusy(true);
+				// Thinking: the empty box of the answer with its cursor, until the first words arrive
+				pending = draft();
+				els.log.scrollTop = els.log.scrollHeight;
 				abort = new AbortController();
 				var attempt = function(again) {
 					return prepare().then(function() {
@@ -548,6 +564,7 @@
 
 			var finish = function(reply) {
 				var list = messages.slice(0);
+				pending = null;
 				if (reply && reply.error)
 					list.push({ role: 'assistant', content: '', error: true });
 				else if (reply && reply.content)
@@ -555,7 +572,7 @@
 				asking && asking(false);
 				setbusy(false);
 				els.log.removeAttribute('aria-busy');
-				self.modify(list);
+				save(list);
 				// The answer for screen readers, once, when it is complete
 				els.live.textContent = reply && reply.content ? reply.content.replace(/[*_`#>\[\]()]/g, '') : reply && reply.error ? config.error : '';
 				reply && reply.content && config.change && self.EXEC(config.change, list, self);
