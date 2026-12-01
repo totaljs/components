@@ -43,7 +43,10 @@
 					case 'width':
 					case 'height':
 					case 'background':
-						setTimeout2(self.id + 'reinit', self.reinit, 50);
+						setTimeout2(self.id + 'reinit', function() {
+							self.reinit();
+							self.refresh();
+						}, 50);
 						break;
 					case 'label':
 					case 'icon':
@@ -369,6 +372,9 @@
 
 	<script>
 		var picture = '';
+setTimeout(function() {
+	FIND('preview').reconfigure({ width: 400, height: 100 });
+}, 5000);
 	</script>
 
 </body>
