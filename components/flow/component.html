@@ -69,7 +69,7 @@
 		.ui-dark .ui-flow-group { background: rgba(0,0,0,0.3); border-color: rgba(0,0,0,0.3); color: #FFF; }
 		.ui-dark .ui-flow .group-selected { border-color: var(--color); }
 		.ui-dark .ui-flow-selection { background: rgba(255,255,255,0.1); }
-		.ui-dark #ui-flow-arrow { fill: #999; }
+		.ui-dark .ui-flow-arrow { fill: #999; }
 		.ui-dark .ui-flow .traffic { fill: #FFF; }
 	</style>
 
@@ -94,6 +94,8 @@
 			self.cache = {};  // cache
 			self.paused = {};
 			self.connections = [];
+			self.connindex = {}; // connections by their key "conn__fromid__toid__fromindex__toindex"
+			self.unbinders = []; // functions which unbind global events
 			self.animations = {};
 			self.animations_token = 0;
 			self.info = { zoom: 100 };
@@ -107,8 +109,13 @@
 				// @TODO: add support again for a vertical mode
 				config.horizontal = 1;
 
+				// Unique IDs, more instances can be on the same page
+				var uid = (self.ID + '').replace(/[^a-z0-9]/gi, '');
+				var ids = { marker: cls + '-arrow-' + uid, pattern: cls + '-grid-' + uid, width: config.width, height: config.height, grid: config.grid };
+				self.marker = 'url(#' + ids.marker + ')';
+
 				self.aclass(cls);
-				self.html(('<div class="{0}-selection hidden"></div><div class="{0}-groups"></div><svg width="{width}" height="{height}" xmlns="http://www.w3.org/2000/svg" class="{0}-connections"><defs><marker id="{0}-arrow" viewbox="0 0 10 10" refX="5" refY="5" markerwidth="4" markerheight="4" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" /></marker></defs><g class="lines"></g><g class="anim"></g></svg><svg width="{width}" height="{height}" xmlns="http://www.w3.org/2000/svg">' + (config.grid ? '<defs><pattern id="jflowgrid" width="{grid}" height="{grid}" patternunits="userSpaceOnUse"><path d="M {grid} 0 L 0 0 0 {grid}" fill="none" class="{0}-grid" shape-rendering="crispEdges" /></pattern></defs><rect width="100%" height="100%" fill="url(#jflowgrid)" shape-rendering="crispEdges" />' : '') + '</svg>').format(cls).args(config));
+				self.html(('<div class="{0}-selection hidden"></div><div class="{0}-groups"></div><svg width="{width}" height="{height}" xmlns="http://www.w3.org/2000/svg" class="{0}-connections"><defs><marker id="{marker}" class="{0}-arrow" viewbox="0 0 10 10" refX="5" refY="5" markerwidth="4" markerheight="4" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" /></marker></defs><g class="lines"></g><g class="anim"></g></svg><svg width="{width}" height="{height}" xmlns="http://www.w3.org/2000/svg">' + (config.grid ? '<defs><pattern id="{pattern}" width="{grid}" height="{grid}" patternunits="userSpaceOnUse"><path d="M {grid} 0 L 0 0 0 {grid}" fill="none" class="{0}-grid" shape-rendering="crispEdges" /></pattern></defs><rect width="100%" height="100%" fill="url(#{pattern})" shape-rendering="crispEdges" />' : '') + '</svg>').format(cls).args(ids));
 
 				var svg = self.find('svg');
 				self.el.svg = svg.eq(0);
@@ -203,6 +210,13 @@
 
 			self.destroy = function() {
 				$(document).off('dragstart touchstart', drag.handler).off('dragend touchend', drag.handler_end);
+				drag.unbind();
+
+				for (var i = 0; i < self.unbinders.length; i++)
+					self.unbinders[i]();
+
+				// Stops animations
+				self.animations_token = 0;
 			};
 
 			self.getOffset = function() {
@@ -390,6 +404,7 @@
 					for (var m of arr) {
 						for (var i = 0; i < self.connections.length; i++) {
 							if (self.connections[i].path[0] === m) {
+								delete self.connindex[self.connections[i].key];
 								self.connections.splice(i, 1);
 								break;
 							}
@@ -413,7 +428,8 @@
 
 				};
 
-				if (type === 'refresh') {
+				// "self.refresh()" sends "{ refresh: 1 }" in v20
+				if (type === 'refresh' || (type && type.refresh)) {
 					reconnect();
 				} else {
 					setTimeout(reconnect, 300);
@@ -663,8 +679,7 @@
 				if (coid.actions.disabled || coid.actions.connect === false || ciid.actions.disabled || ciid.actions.connect === false)
 					return true;
 
-				var el = $('.conn' + D + co.attrd('id') + D + ci.attrd('id') + D + output.attrd('index') + D + input.attrd('index'));
-				return el.length > 0;
+				return !!self.connindex['conn' + D + co.attrd('id') + D + ci.attrd('id') + D + output.attrd('index') + D + input.attrd('index')];
 			};
 
 			self.helpers.position = function(el, isout) {
@@ -743,7 +758,7 @@
 			var D = '__';
 
 			// Internal method
-			var removeconnections = function(next, removed) {
+			var removeconnections = function(next, removed, backup) {
 
 				var connections = next.instance.connections;
 				var meta = {};
@@ -751,6 +766,8 @@
 
 					var is = conn.id === removed.id;
 					if (is) {
+						// Incoming connections are restored by "undo"
+						backup && backup.push({ fromid: next.id, fromindex: meta.fromindex, conn: conn });
 						meta.output = next.instance;
 						meta.input = removed.instance;
 						meta.fromid = next.id;
@@ -851,6 +868,11 @@
 
 			};
 
+			// Renders the current model again, the undo/redo history is kept
+			self.op.rebuild = function() {
+				self.setter(self.get(), self.path + '', 'refresh');
+			};
+
 			self.op.modified = function() {
 				self.change(true);
 				self.update(2);
@@ -915,7 +937,7 @@
 						}
 
 						if (!tmp.length)
-							delete model[key].connections;
+							delete com.connections[subkey];
 					}
 				}
 			};
@@ -928,8 +950,10 @@
 						break;
 					if (item.path[0].parentNode)
 						index++;
-					else
+					else {
+						delete self.connindex[item.key];
 						self.connections.splice(index, 1);
+					}
 				}
 			};
 
@@ -939,7 +963,7 @@
 				if (tmp == null) {
 					var arr = (self.get().groups || EMPTYARRAY);
 					tmp = arr.findItem('id', id);
-					if (tmp && (!tmp.actions || tmp.actions.remove === false)) {
+					if (tmp && (!tmp.actions || tmp.actions.remove !== false)) {
 						tmp.onremove && tmp.onremove(null, tmp);
 						config.onremove && self.EXEC(config.onremove, null, tmp, 'group');
 						arr.splice(arr.indexOf(tmp), 1);
@@ -970,8 +994,10 @@
 				clearcacheconnections();
 
 				// browse all components and find dependencies to this component
+				var backup = [];
+
 				for (var key in self.cache)
-					removeconnections(self.cache[key], tmp);
+					removeconnections(self.cache[key], tmp, backup);
 
 				var connections = tmp.instance.connections;
 
@@ -984,7 +1010,7 @@
 				}
 
 				if (!noundo)
-					self.op.undo({ type: 'remove', id: id, instance: tmp.instance });
+					self.op.undo({ type: 'remove', id: id, instance: tmp.instance, connections: backup });
 
 				self.find('.component[data-id="{0}"]'.format(id)).remove();
 				self.op.modified();
@@ -996,7 +1022,7 @@
 				var com = self.cache[id];
 				if (com == null) {
 					var group = self.find('.' + cls + '-group[data-id="{0}"]'.format(id));
-					if (group) {
+					if (group.length) {
 						self.find('.group-selected,.connection-selected,.component-selected').rclass('group-selected connection-selected component-selected');
 						group.aclass('group-selected');
 						self.info.selected = (self.get().groups || EMPTYARRAY).findItem('id', group.attrd('id'));
@@ -1087,6 +1113,7 @@
 				for (var m of rem) {
 					var index = self.connections.indexOf(m);
 					self.connections.splice(index, 1);
+					delete self.connindex[m.key];
 					m.path.remove();
 				}
 
@@ -1154,7 +1181,7 @@
 						if (output && output.type) {
 							path.aclass('connection-type-' + (output.type || 'output'));
 							if (config.markers && output.type === 'transform')
-								marker = 'url(#{0}-arrow)'.format(cls);
+								marker = self.marker;
 						}
 
 						path.attr('marker-start', marker);
@@ -1388,6 +1415,8 @@
 				}
 			};
 
+			self.unbinders.push(events.unbind);
+
 			self.event('contextmenu', function(e) {
 				self.op.deselect();
 				events.is && events.up();
@@ -1476,10 +1505,16 @@
 				// move all output connection
 				for (var j = 0; j < obj.selected.length; j++) {
 					var node = obj.selected[j];
+					// The lines can't be changed while dragging, so they are cached
+					if (!node.linesout) {
+						node.linesout = [];
+						node.linesin = [];
+					}
+
 					for (var i = 0; i < node.output.length; i++) {
 						var conn = $(node.output[i]);
 						var pos = self.helpers.position(conn, true);
-						var arr = self.el.lines.find('.from' + D + pos.id + D + pos.index);
+						var arr = node.linesout[i] || (node.linesout[i] = self.el.lines.find('.from' + D + pos.id + D + pos.index));
 						for (var k = 0; k < arr.length; k++) {
 							var ce = $(arr[k]);
 							var findex = +ce.attrd('fromindexoffset');
@@ -1492,9 +1527,7 @@
 					for (var i = 0; i < node.input.length; i++) {
 						var conn = $(node.input[i]);
 						var pos = self.helpers.position(conn);
-						var arr = self.el.lines.find('.to' + D + pos.id + D + pos.index);
-						var findex = +conn.attrd('fromindexoffset');
-						var tindex = +conn.attrd('toindexoffset');
+						var arr = node.linesin[i] || (node.linesin[i] = self.el.lines.find('.to' + D + pos.id + D + pos.index));
 						for (var k = 0; k < arr.length; k++) {
 							var ce = $(arr[k]);
 							var findex = +ce.attrd('fromindexoffset');
@@ -1528,7 +1561,13 @@
 				if (!drag.is)
 					drag.is = true;
 
-				self.components_reposition(drag);
+				// One repaint of lines per frame
+				if (!drag.raf) {
+					drag.raf = requestAnimationFrame(function() {
+						drag.raf = 0;
+						events.is && self.components_reposition(drag);
+					});
+				}
 			};
 
 			events.movetouch = function(e) {
@@ -1556,8 +1595,8 @@
 						if (config.snapping && nosnapping !== true) {
 							pos.left = self.op.zoom(pos.left);
 							pos.top = self.op.zoom(pos.top);
-							pos.left += pos.left % self.op.zoom_reverse(config.snapping);
-							pos.top += pos.top % self.op.zoom_reverse(config.snapping);
+							pos.left = Math.round(pos.left / config.snapping) * config.snapping;
+							pos.top = Math.round(pos.top / config.snapping) * config.snapping;
 							instance.node.css(pos);
 						} else {
 							pos.left = self.op.zoom(pos.left);
@@ -1590,10 +1629,6 @@
 				}
 			};
 
-			events.leave = function(e) {
-				events.up(e);
-			};
-
 			events.bind = function() {
 				if (!events.is) {
 					events.is = true;
@@ -1616,6 +1651,8 @@
 					$W.off('touchmove', events.movetouch);
 				}
 			};
+
+			self.unbinders.push(events.unbind);
 
 			self.event('contextmenu', '.area', function(e) {
 				var selected = document.getSelection().toString();
@@ -1734,7 +1771,6 @@
 				drag.x = evt.pageX;
 				drag.y = evt.pageY;
 				drag.zoom = self.info.zoom / 100;
-				drag.zoomoffset = ((100 - self.info.zoom) / 10) + (self.info.zoom > 100 ? 1 : -1);
 				drag.is = false;
 				drag.selected = [];
 
@@ -1806,10 +1842,13 @@
 					drag.contextmenu = null;
 				}
 
-				drag.path.remove();
+				// It can be called without the event (e.g. from the context menu)
+				var target = e ? e.target : null;
+
+				drag.path && drag.path.remove();
 				events.unbind();
 
-				if (config.allowpause && e.target.tagName === 'I' && drag.click && (Date.now() - drag.ticks) < 150) {
+				if (config.allowpause && target && target.tagName === 'I' && drag.click && (Date.now() - drag.ticks) < 150) {
 					var icon = drag.target.find('.component-io');
 					var clsp = 'disabled';
 					icon.tclass(clsp);
@@ -1832,15 +1871,18 @@
 					return;
 				}
 
-				if (drag.lastX != null && drag.lastY != null)
-					e.target = document.elementFromPoint(drag.lastX, drag.lastY);
+				if (e && drag.lastX != null && drag.lastY != null)
+					target = document.elementFromPoint(drag.lastX, drag.lastY);
 
 				drag.target.add(drag.targetcomponent).rclass('connecting');
+
+				if (!target)
+					return;
 
 				if (drag.input) {
 
 					// DRAGGED FROM INPUT
-					var output = $(e.target).closest('.output');
+					var output = $(target).closest('.output');
 					if (!output.length)
 						return;
 
@@ -1853,7 +1895,7 @@
 				} else {
 
 					// DRAGGED FROM OUTPUT
-					var input = $(e.target).closest('.input');
+					var input = $(target).closest('.input');
 					if (!input.length)
 						return;
 
@@ -1885,6 +1927,8 @@
 					self.element.off('touchmove', events.movetouch);
 				}
 			};
+
+			self.unbinders.push(events.unbind);
 
 			self.event('mousedown touchstart', '.output,.input', function(e) {
 
@@ -1937,9 +1981,9 @@
 
 				if (config.markers) {
 					if (drag.input)
-						drag.path.attr('marker-start', 'url(#{0}-arrow)'.format(cls));
+						drag.path.attr('marker-start', self.marker);
 					else
-						drag.path.attr('marker-end', 'url(#{0}-arrow)'.format(cls));
+						drag.path.attr('marker-end', self.marker);
 				}
 
 				events.bind();
@@ -1957,12 +2001,10 @@
 				var newbie = true;
 				var path;
 
-				for (var m of self.connections) {
-					if (m.classes[cls2]) {
-						path = m.path.rclass('removed');
-						newbie = false;
-						break;
-					}
+				var current = self.connindex[cls2];
+				if (current) {
+					path = current.path.rclass('removed');
+					newbie = false;
 				}
 
 				if (!path) {
@@ -1979,16 +2021,13 @@
 				path.attrd('toindexoffset', b.indexoffset);
 
 				if (config.markers)
-					path.attr('marker-end', 'url(#{0}-arrow)'.format(cls));
+					path.attr('marker-end', self.marker);
 
 				if (conn) {
 					var color = conn.color || '';
 					path.attrd('color', color);
 					path.css({ stroke: color });
 				}
-
-				if (newbie)
-					input.add(output);
 
 				output.aclass('connected');
 				input.aclass('connected');
@@ -2009,7 +2048,7 @@
 				if (outputmeta) {
 					path.aclass('connection-type-' + (outputmeta.type || 'output'));
 					if (config.markers && outputmeta.type === 'transform')
-						path.attr('marker-start', 'url(#{0}-arrow)'.format(cls));
+						path.attr('marker-start', self.marker);
 				}
 
 				path.attr('d', self.helpers.connect(a.x, a.y, b.x, b.y, a.indexoffset, b.indexoffset, outputmeta && outputmeta.type === 'transform'));
@@ -2070,6 +2109,8 @@
 						self.op.modified();
 					}
 
+					meta.key = cls2;
+					self.connindex[cls2] = meta;
 					self.connections.push(meta);
 				}
 
@@ -2220,7 +2261,7 @@
 				if (item) {
 					var pos = self.el.groups.find('> div[data-id="{0}"]'.format(id)).offset();
 					var scroll = self.element.closest('.ui-scrollbar-area');
-					if (scroll) {
+					if (pos && scroll.length) {
 						var offset = self.element.offset();
 						scroll.animate({ scrollLeft: pos.left - 200 - offset.left, scrollTop: pos.top - 150 - offset.top }, 300);
 						self.op.unselect();
@@ -2234,7 +2275,7 @@
 				if (com) {
 					var pos = com.el.offset();
 					var scroll = self.element.closest('.ui-scrollbar-area');
-					if (scroll) {
+					if (pos && scroll.length) {
 						var offset = self.element.offset();
 						scroll.animate({ scrollLeft: pos.left - 200 - offset.left, scrollTop: pos.top - 150 - offset.top }, 300);
 						self.op.unselect();
@@ -2268,8 +2309,14 @@
 				if (reverse)
 					count = 100 - count;
 
-				var l = path.getTotalLength();
-				var t = (l / 100) * count;
+				// The length is computed again only if the line has been changed
+				var d = path.getAttribute('d');
+				if (path.$flowlengthkey !== d) {
+					path.$flowlengthkey = d;
+					path.$flowlength = path.getTotalLength();
+				}
+
+				var t = (path.$flowlength / 100) * count;
 				var p = path.getPointAtLength(t);
 				return 'translate(' + (p.x >> 0) + ',' + (p.y >> 0) + ')';
 			};
@@ -2411,29 +2458,35 @@
 				if (!(com instanceof Array))
 					com = [com];
 
-				for (let m of com) {
-					if (!m.id)
-						m.id = 'f' + Date.now().toString(36);
+				for (var i = 0; i < com.length; i++) {
+					var m = com[i];
+
+					// IDs must be unique, more components can be added at the same time
+					while (!m.id || (m.newbieid && data[m.id]))
+						m.newbieid = m.id = 'f' + GUID(10).toLowerCase();
+
+					delete m.newbieid;
 					data[m.id] = m;
 					self.op.modify(m, 'newbie');
-					self.op.undo({ type: 'component', id: m.id });
+					self.op.undo({ type: 'component', id: m.id, instance: m });
 				}
 
 				self.op.modified();
-				self.refresh(true);
+
+				self.op.rebuild();
 			});
 
 			self.command('flow.groups.add', function(item) {
 				if (!item.id)
-					item.id = 'g' + Date.now().toString(36);
+					item.id = 'g' + GUID(10).toLowerCase();
 				var data = self.get();
 				if (data.groups)
 					data.groups.push(item);
 				else
 					data.groups = [item];
 				self.op.modified();
-				self.refresh(true);
-				self.op.undo({ type: 'group', id: item.id });
+				self.op.rebuild();
+				self.op.undo({ type: 'group', id: item.id, instance: item });
 			});
 
 			self.command('flow.zoom', function(type, value) {
@@ -2530,13 +2583,29 @@
 
 						if (prev.place === 'group') {
 							if (!data.groups)
-								data.groups = {};
+								data.groups = [];
 							data.groups.push(com);
-						} else
+						} else {
 							data[com.id] = com;
 
+							// Restores incoming connections
+							var backup = prev.connections || EMPTYARRAY;
+							for (var i = 0; i < backup.length; i++) {
+								var tmp = backup[i];
+								var source = data[tmp.fromid];
+								if (source) {
+									if (!source.connections)
+										source.connections = {};
+									if (source.connections[tmp.fromindex])
+										source.connections[tmp.fromindex].push(tmp.conn);
+									else
+										source.connections[tmp.fromindex] = [tmp.conn];
+								}
+							}
+						}
+
 						self.op.modified();
-						self.update('refresh');
+						self.op.rebuild();
 						is = true;
 					}
 
@@ -2579,15 +2648,17 @@
 						var data = self.get();
 						data[com.id] = com;
 						self.op.modified();
-						self.refresh(true);
+						self.op.rebuild();
 						is = true;
 					} else if (next.type === 'group') {
 						var com = next.instance;
 						com.id = next.id;
-						var data = self.get().groups;
-						data.push(com);
+						var data = self.get();
+						if (!data.groups)
+							data.groups = [];
+						data.groups.push(com);
 						self.op.modified();
-						self.refresh(true);
+						self.op.rebuild();
 						is = true;
 					} else if (next.type === 'move') {
 						var arr = next.multiple || [next];
@@ -2662,6 +2733,8 @@
 					self.element.off('mouseleave', events.leave);
 				}
 			};
+
+			self.unbinders.push(events.unbind);
 
 			events.leave = function(e) {
 				events.up(e);
@@ -2775,7 +2848,7 @@
 					drag.contextmenu = null;
 				}
 
-				var evt = e.type === 'touchend' ? e.touches[0] : e;
+				var evt = e.type === 'touchend' ? ((e.changedTouches && e.changedTouches[0]) || e) : e;
 
 				if (drag.is) {
 					var id = drag.element.attrd('id');
@@ -2866,7 +2939,6 @@
 				drag.type = '';
 				drag.offset = self.getOffset();
 				drag.zoom = self.info.zoom / 100;
-				drag.zoomoffset = ((100 - self.info.zoom) / 10) + (self.info.zoom > 100 ? 1 : -1);
 				drag.min = 100;
 				drag.pos = drag.element.position();
 				drag.ismeta = (evt.metaKey || evt.ctrlKey || evt.shiftKey);
@@ -2971,10 +3043,10 @@
 		.toolbar button:first-child { border-left: 0; }
 	</style>
 
-	<div class="toolbar">
-		<button is="is-button" path="floweditor.undo" config="enabled:value && value.length > 0;click:floweditor_undo" disabled="disabled"><i class="ti ti-undo"></i></button>
-		<button is="is-button" path="floweditor.redo" config="enabled:value && value.length > 0;click:floweditor_redo" disabled="disabled"><i class="ti ti-redo"></i></button>
-		<button is="is-button" path="floweditor.info.selected" config="enabled;click:floweditor_remove" name="remove" disabled="disabled"><i class="ti ti-trash"></i></button>
+	<div path="floweditor" class="toolbar">
+		<button class="exec" data-exec="floweditor_undo"><i class="ti ti-undo"></i></button>
+		<button class="exec" data-exec="floweditor_redo"><i class="ti ti-redo"></i></button>
+		<button class="exec" data-exec="floweditor_remove"><i class="ti ti-trash"></i></button>
 	</div>
 
 	<ui-component name="flow" path="flowmodel" config="width:6000;height:6000;grid:26;infopath:floweditor.info;undopath:floweditor.undo;redopath:floweditor.redo"></ui-component>

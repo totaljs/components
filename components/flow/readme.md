@@ -6,7 +6,7 @@ version: 1
 darkmode: true
 license: https://www.totaljs.com/license/
 created: 2019-07-10 11:05
-updated: 2026-08-20 11:45
+updated: 2026-12-08 07:57
 jcomponent: v19,v20
 ---
 
@@ -19,8 +19,8 @@ __Configuration__:
 - `width {Number}` a width of Flow designer, default: `6000`
 - `height {Number}` a height of Flow designer, default: `6000`
 - `grid {Number}` a size of background grid, default: `25`
-- `paddingX {Number}` internal padding, default: `6`
-- `curvedlines {Boolean}` enables curved lines, default: `false`
+- `curvedlines {Boolean}` enables curved lines, default: `true`
+- `horizontal {Boolean}` horizontal mode, the vertical mode is not supported now (default: `true`)
 - `infopath {String}` a path to variable/method, response: `{ zoom: Number, selected: Object }`
 - `undopath {String}` a path to variable/method, response is Object array
 - `redopath {String}` a path to variable/method, response is Object array
@@ -32,15 +32,17 @@ __Configuration__:
 - `onconnect {String}` a path to method `fn(meta)`, it's executed when the two components are connected
 - `ondisconnect {String}` a path to method `fn(meta)`, it's executed when the two components are disconnected
 - __NEW__ `onpause {String}` a path to method `fn(path, is)`, it's executed when the output/input is paused
-- `steplines {Boolean}` enables step lines (default: `false`)
+- `steplines {Boolean}` enables step lines, they are used when `curvedlines` is disabled (default: `true`)
 - `animationradius {Number}` animation radius in pixels (default: `5`)
 - `contextmenu {String}` a path to `function(e, type, component/meta)` (type can be `map`, `component`, `connection`, `group`)
-- `dblclick {String}` a path to `function(component)`
-- `outputoffsetX {Number}` a default X offset for output point (default: `10`)
-- `outputoffsetY {Number}` a default Y offset for output point (default: `12`)
-- `inputoffsetX {Number}` a default X offset for input point (default: `10`)
-- `inputoffsetY {Number}` a default Y offset for input point (default: `12`)
-- `snapping {Number}` snapping in pixels (default: `0` = disabled)
+- `dblclick {String}` a path to `function(component, e)`
+- `dblclickgroup {String}` a path to `function(group, e)`
+- `onconnection {String}` a path to method `fn(meta)`, it's executed when a connection is selected/unselected, meta: `{ fromid, toid, output, input, selected }`
+- `outputoffsetX {Number}` a default X offset for output point (default: `0`)
+- `outputoffsetY {Number}` a default Y offset for output point (default: `0`)
+- `inputoffsetX {Number}` a default X offset for input point (default: `0`)
+- `inputoffsetY {Number}` a default Y offset for input point (default: `0`)
+- `snapping {Number}` snaps a moved component to the nearest multiple of this value in pixels (default: `0` = disabled)
 - `multiple {Boolean}` enables multiple selecting of the component (default: `true`)
 - `history {Number}` a count of steps in the undo/redo history (default: `100`)
 - `animationlimit {Number}` a maximum count of dots for all animations (default: `100`)
@@ -58,7 +60,8 @@ __Commands__:
 - `flow.undo` performs undo step
 - `flow.redo` performs redo step
 - `flow.reset` resets editor
-- `flow.components.add` adds a new component, argument: `component_declaration`
+- `flow.components.add` adds a new component, argument: `component_declaration` or an array of declarations
+- `flow.groups.add` adds a new group, argument: `group_declaration` (look at the groups in the Flow output)
 - `flow.components.find` finds a component, argument: `component_id`
 - `flow.clean` cleans data and non-exist connections
 - `flow.traffic(componentid__outputid, { count: 3, speed: 3, limit: 20, delay: 50, reverse: false })` loads animation
