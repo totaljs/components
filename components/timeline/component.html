@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body>
+
+	<style component>
+
+		/* Types: the colour and the shape of the node go together (circle, square, diamond, octagon), so the type is not told by colour only */
+		.ui-timeline { --tlinfo: var(--color); --tlsuccess: #0A8A0A; --tlwarning: #B07400; --tlerror: #D03B3B; --tlnone: #8A8A8A; --tlbg: #FFF; --tlline: #E3E3E3; box-sizing: border-box; min-width: 0; padding: 14px 16px; border: 1px solid #E3E3E3; border-radius: var(--radius); background: var(--tlbg); color: #1F1F1F; font-size: 13px; }
+		.ui-timeline-minimal { --tlbg: transparent; padding: 0; border-color: transparent; }
+		.ui-timeline-title { margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 14px; }
+		.ui-timeline-title:empty { display: none; }
+		.ui-timeline-scroll { max-height: var(--tlh, none); overflow-y: auto; }
+		.ui-timeline-days, .ui-timeline-items { margin: 0; padding: 0; list-style: none; }
+		.ui-timeline-dayhead { position: sticky; top: 0; z-index: 2; padding: 6px 0 4px; background: var(--tlbg); color: #5E5E5E; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+		.ui-timeline-minimal .ui-timeline-dayhead { background: #FFF; }
+		.ui-timeline-item { position: relative; display: flex; gap: 10px; padding-bottom: 4px; }
+		.ui-timeline-item::before { content: ''; position: absolute; top: 4px; bottom: -4px; left: 13px; width: 2px; background: var(--tlline); }
+		.ui-timeline-item:last-child::before { bottom: auto; height: 14px; }
+		.ui-timeline-item:first-child::before { top: 14px; }
+		.ui-timeline-item:only-child::before { display: none; }
+		.ui-timeline-node { position: relative; z-index: 1; display: flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 28px; height: 28px; margin-top: 4px; color: #FFF; font-size: 13px; }
+		.ui-timeline-node b { font-size: 14px; font-weight: 800; line-height: 1; }
+		.ui-timeline-node::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 3px solid var(--tlbg); border-radius: 50%; background: var(--tlc); box-sizing: border-box; }
+		.ui-timeline-info { --tlc: var(--tlinfo); }
+		.ui-timeline-success { --tlc: var(--tlsuccess); }
+		.ui-timeline-success .ui-timeline-node::before { border-radius: 7px; }
+		.ui-timeline-warning { --tlc: var(--tlwarning); }
+		.ui-timeline-warning .ui-timeline-node::before { inset: 3px; border-width: 0; border-radius: 3px; transform: rotate(45deg); }
+		.ui-timeline-error { --tlc: var(--tlerror); }
+		.ui-timeline-error .ui-timeline-node::before { inset: 2px; border-width: 0; border-radius: 0; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+		.ui-timeline-none { --tlc: var(--tlnone); }
+		.ui-timeline-none .ui-timeline-node::before { inset: 8px; border-width: 0; }
+		.ui-timeline-card { flex: 1 1 auto; min-width: 0; display: block; margin: 0 0 4px; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; }
+		button.ui-timeline-card { width: 100%; cursor: pointer; }
+		button.ui-timeline-card:hover { background: rgba(0, 0, 0, .04); }
+		.ui-timeline-card:focus-visible { outline: 2px solid var(--color); outline-offset: 0; }
+		.ui-timeline-head { display: flex; align-items: baseline; gap: 8px; }
+		.ui-timeline-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+		.ui-timeline-time { flex: 0 0 auto; color: #6B6B6B; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+		.ui-timeline-body { display: block; margin-top: 2px; color: #3A3A3A; white-space: pre-line; overflow-wrap: anywhere; }
+		.ui-timeline-user { display: flex; align-items: center; gap: 5px; margin-top: 3px; color: #5E5E5E; font-size: 12px; }
+		.ui-timeline-user i { font-size: 11px; }
+		.ui-timeline-new { animation: ui-timeline-in .45s ease-out; }
+		.ui-timeline-empty { display: none; align-items: center; gap: 8px; padding: 12px 2px; color: #8A8A8A; }
+		.ui-timeline-empty i { font-size: 18px; opacity: .7; }
+		.ui-timeline-isempty .ui-timeline-empty { display: flex; }
+		.ui-timeline-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+		/* Compact: one line per item */
+		.ui-timeline-compact .ui-timeline-item { padding-bottom: 0; }
+		.ui-timeline-compact .ui-timeline-item::before { left: 9px; }
+		.ui-timeline-compact .ui-timeline-item:first-child::before { top: 10px; }
+		.ui-timeline-compact .ui-timeline-item:last-child::before { height: 10px; }
+		.ui-timeline-compact .ui-timeline-node { width: 20px; height: 20px; margin-top: 3px; font-size: 10px; }
+		.ui-timeline-compact .ui-timeline-node::before { border-width: 2px; }
+		.ui-timeline-compact .ui-timeline-none .ui-timeline-node::before { inset: 5px; }
+		.ui-timeline-compact .ui-timeline-card { margin: 0; padding: 4px 6px; }
+		.ui-timeline-compact .ui-timeline-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+		.ui-timeline-compact .ui-timeline-body, .ui-timeline-compact .ui-timeline-user { display: none; }
+
+		@keyframes ui-timeline-in {
+			from { opacity: 0; transform: translateY(-6px); }
+			to { opacity: 1; transform: none; }
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.ui-timeline-new { animation: none; }
+		}
+
+		.ui-dark .ui-timeline { --tlsuccess: #3FB93F; --tlwarning: #F0A814; --tlerror: #E85C5C; --tlnone: #8A8A8A; --tlbg: #252525; --tlline: #3A3A3A; border-color: #3A3A3A; color: #EDEDED; }
+		.ui-dark .ui-timeline-minimal { --tlbg: transparent; border-color: transparent; }
+		.ui-dark .ui-timeline-minimal .ui-timeline-dayhead { background: #1A1A1A; }
+		.ui-dark .ui-timeline-warning .ui-timeline-node, .ui-dark .ui-timeline-success .ui-timeline-node { color: #141414; }
+		.ui-dark .ui-timeline-dayhead, .ui-dark .ui-timeline-user { color: #ABABAB; }
+		.ui-dark .ui-timeline-time { color: #9A9A9A; }
+		.ui-dark .ui-timeline-body { color: #D0D0D0; }
+		.ui-dark button.ui-timeline-card:hover { background: rgba(255, 255, 255, .05); }
+
+		@media (forced-colors: active) {
+			.ui-timeline-node::before { border: 2px solid CanvasText; }
+			.ui-timeline-item::before { background: CanvasText; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('timeline', 'label:;style:card;newest:true;compact:false;height:0;locale:;types:Info,Success,Warning,Error;empty:No activity yet;click:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var TYPES = ['info', 'success', 'warning', 'error'];
+			var ICONS = { info: 'ti-info', success: 'ti-check', warning: '', error: 'ti-times' };
+			var els = {};
+			var label = '';
+			var days = {};
+			var rows = {};
+			var entries = {};
+			var first = true;
+			var today = '';
+			var timer = null;
+
+			var esc = function(value) {
+				return (value == null ? '' : value + '').replace(/[&<>"']/g, function(c) {
+					return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '"' ? '&quot;' : '&#39;';
+				});
+			};
+
+			var locale = function() {
+				return config.locale || document.documentElement.lang || undefined;
+			};
+
+			var todate = function(v) {
+				if (v instanceof Date)
+					return isNaN(v.getTime()) ? null : v;
+				if (v == null || v === '')
+					return null;
+				var d = new Date(v);
+				return isNaN(d.getTime()) ? null : d;
+			};
+
+			var daykey = function(d) {
+				return d ? d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() : '';
+			};
+
+			var upper = function(text) {
+				return text ? text.charAt(0).toLocaleUpperCase(locale()) + text.substring(1) : '';
+			};
+
+			// "Today", "Yesterday" or "Monday, 7 December" in the language of the page
+			var dayname = function(d) {
+				if (!d)
+					return '';
+				var a = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+				var now = new Date();
+				var b = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+				var diff = Math.round((a - b) / 86400000);
+				try {
+					if (diff >= -1 && diff <= 1)
+						return upper(new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(diff, 'day'));
+					var opt = { weekday: 'long', day: 'numeric', month: 'long' };
+					if (d.getFullYear() !== now.getFullYear())
+						opt.year = 'numeric';
+					return upper(new Intl.DateTimeFormat(locale(), opt).format(d));
+				} catch (e) {
+					return d.toDateString();
+				}
+			};
+
+			// "now", "5 min. ago", "2 hr. ago" for recent items, the time of the day for the others (the day is in the header)
+			var when = function(d) {
+				if (!d)
+					return '';
+				var diff = Math.round((d.getTime() - Date.now()) / 1000);
+				var abs = Math.abs(diff);
+				try {
+					if (abs < 43200 && daykey(d) === daykey(new Date())) {
+						var rtf = new Intl.RelativeTimeFormat(locale(), { numeric: 'auto', style: 'short' });
+						if (abs < 45)
+							return rtf.format(0, 'second');
+						if (abs < 3600)
+							return rtf.format(Math.round(diff / 60), 'minute');
+						return rtf.format(Math.round(diff / 3600), 'hour');
+					}
+					return new Intl.DateTimeFormat(locale(), { hour: 'numeric', minute: '2-digit' }).format(d);
+				} catch (e) {
+					return d.toLocaleTimeString();
+				}
+			};
+
+			var full = function(d) {
+				try {
+					return new Intl.DateTimeFormat(locale(), { dateStyle: 'full', timeStyle: 'short' }).format(d);
+				} catch (e) {
+					return d.toString();
+				}
+			};
+
+			var typename = function(type) {
+				var index = TYPES.indexOf(type);
+				var names = (config.types || '').split(',');
+				return index === -1 ? '' : (names[index] || type).trim();
+			};
+
+			// Model -> sorted entries grouped by day
+			var parse = function(value) {
+				var src = value instanceof Array ? value : [];
+				var list = [];
+				for (var i = 0; i < src.length; i++) {
+					var item = src[i];
+					if (!item || typeof(item) !== 'object')
+						continue;
+					var date = todate(item.date);
+					var type = TYPES.indexOf(item.type) === -1 ? '' : item.type;
+					var key = item.id != null ? 'i' + item.id : 'x' + (date ? date.getTime() : '') + '|' + item.title + '|' + i;
+					list.push({ key: key, date: date, time: date ? date.getTime() : 0, index: i, title: item.title == null ? '' : item.title + '', body: item.body == null ? '' : item.body + '', icon: item.icon || '', type: type, user: item.user == null ? '' : item.user + '', item: item });
+				}
+				var dir = config.newest ? -1 : 1;
+				list.sort(function(a, b) {
+					return a.time === b.time ? (a.index - b.index) * dir : (a.time - b.time) * dir;
+				});
+				var groups = [];
+				var last = null;
+				for (var j = 0; j < list.length; j++) {
+					var dk = daykey(list[j].date);
+					if (!last || last.key !== dk) {
+						last = { key: dk || 'none', date: list[j].date, items: [] };
+						groups.push(last);
+					}
+					last.items.push(list[j]);
+				}
+				return groups;
+			};
+
+			var itemhtml = function(entry) {
+				var tag = config.click ? 'button' : 'div';
+				var type = entry.type || 'none';
+				var icon = entry.icon ? esc(self.icon(entry.icon)) : entry.type && ICONS[entry.type] ? 'ti ' + ICONS[entry.type] : '';
+				var tname = typename(entry.type);
+				return ('<li class="{0}-item {0}-{1}" data-key="{2}"><span class="{0}-node" aria-hidden="true">{3}</span>' +
+					'<{4} class="{0}-card"{5} data-key="{2}"><span class="{0}-head"><span class="{0}-name">{6}{7}</span>{8}</span>{9}{10}</{4}></li>').format(
+					cls, type, esc(entry.key), icon ? '<i class="' + icon + '"></i>' : entry.type === 'warning' ? '<b>!</b>' : '', tag, tag === 'button' ? ' type="button"' : '',
+					tname ? '<span class="' + cls + '-sr">' + esc(tname) + ': </span>' : '', esc(entry.title),
+					entry.date ? '<time class="{0}-time" datetime="{1}" title="{2}" data-time="{3}">{4}</time>'.format(cls, entry.date.toISOString(), esc(full(entry.date)), entry.time, esc(when(entry.date))) : '',
+					entry.body ? '<span class="' + cls + '-body">' + esc(entry.body) + '</span>' : '',
+					entry.user ? '<span class="' + cls + '-user"><i class="ti ti-user" aria-hidden="true"></i>' + esc(entry.user) + '</span>' : '');
+			};
+
+			var create = function(html) {
+				var tmp = document.createElement('div');
+				tmp.innerHTML = html;
+				return tmp.firstChild;
+			};
+
+			// Keyed update: an item that did not change keeps its element (and the focus), only new or changed items are created
+			var render = function() {
+
+				var groups = parse(self.get());
+				var seendays = {};
+				var seenrows = {};
+				var list = els.list;
+				var signature = (config.click ? 1 : 0) + '|' + config.types + '|' + locale() + '|';
+
+				today = daykey(new Date());
+				entries = {};
+
+				for (var g = 0; g < groups.length; g++) {
+
+					var group = groups[g];
+					var day = days[group.key];
+
+					if (!day) {
+						day = create('<li class="{0}-day"><div class="{0}-dayhead" role="heading" aria-level="3"></div><ol class="{0}-items"></ol></li>'.format(cls));
+						days[group.key] = day;
+					}
+
+					seendays[group.key] = 1;
+					list.children[g] !== day && list.insertBefore(day, list.children[g] || null);
+
+					var head = group.date ? dayname(group.date) : '';
+					day.firstChild.textContent !== head && (day.firstChild.textContent = head);
+
+					var box = day.lastChild;
+
+					for (var i = 0; i < group.items.length; i++) {
+						var entry = group.items[i];
+						var sig = signature + entry.time + '|' + entry.type + '|' + entry.icon + '|' + entry.title + '|' + entry.body + '|' + entry.user;
+						var row = rows[entry.key];
+						entries[entry.key] = entry;
+						seenrows[entry.key] = 1;
+						if (!row || row.sig !== sig) {
+							var el = create(itemhtml(entry));
+							!first && !row && el.classList.add(cls + '-new');
+							row && row.el.parentNode && row.el.parentNode.removeChild(row.el);
+							row = rows[entry.key] = { el: el, sig: sig };
+						}
+						box.children[i] !== row.el && box.insertBefore(row.el, box.children[i] || null);
+					}
+				}
+
+				for (var rk in rows) {
+					if (!seenrows[rk]) {
+						rows[rk].el.parentNode && rows[rk].el.parentNode.removeChild(rows[rk].el);
+						delete rows[rk];
+					}
+				}
+
+				for (var dk in days) {
+					if (!seendays[dk]) {
+						days[dk].parentNode && days[dk].parentNode.removeChild(days[dk]);
+						delete days[dk];
+					}
+				}
+
+				first = false;
+				self.tclass(cls + '-isempty', !groups.length);
+			};
+
+			var redraw = function() {
+				for (var key in rows)
+					rows[key].sig = '';
+				render();
+			};
+
+			// The relative times are updated every 30 seconds, the headers after midnight
+			var tick = function() {
+				if (daykey(new Date()) !== today) {
+					redraw();
+					return;
+				}
+				var times = els.list.querySelectorAll('[data-time]');
+				for (var i = 0; i < times.length; i++) {
+					var text = when(new Date(+times[i].getAttribute('data-time')));
+					times[i].textContent !== text && (times[i].textContent = text);
+				}
+			};
+
+			self.make = function() {
+
+				label = self.html().trim();
+				self.aclass(cls);
+				self.html(('<div class="{0}-title"></div><div class="{0}-scroll"><ol class="{0}-days"></ol>' +
+					'<div class="{0}-empty"><i class="ti ti-history" aria-hidden="true"></i><span></span></div></div>').format(cls));
+
+				els.title = self.find(cls2 + '-title')[0];
+				els.list = self.find(cls2 + '-days')[0];
+				els.empty = self.find(cls2 + '-empty span')[0];
+
+				self.event('click', 'button' + cls2 + '-card', function() {
+					var entry = entries[this.getAttribute('data-key')];
+					entry && config.click && self.EXEC(config.click, entry.item, self);
+				});
+
+				// Arrows move between the items when they are buttons
+				self.event('keydown', 'button' + cls2 + '-card', function(e) {
+					var key = e.key;
+					if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End')
+						return;
+					var all = Array.prototype.slice.call(els.list.querySelectorAll('button' + cls2 + '-card'));
+					var index = all.indexOf(this);
+					var next = key === 'Home' ? 0 : key === 'End' ? all.length - 1 : index + (key === 'ArrowDown' ? 1 : -1);
+					if (all[next]) {
+						e.preventDefault();
+						all[next].focus();
+					}
+				});
+
+				timer = setInterval(tick, 30000);
+			};
+
+			self.configure = function(key, value, init) {
+				switch (key) {
+					case 'label':
+						els.title.innerHTML = value || label;
+						var name = els.title.textContent.trim();
+						name ? els.list.setAttribute('aria-label', name) : els.list.removeAttribute('aria-label');
+						break;
+					case 'style':
+						self.tclass(cls + '-minimal', value === 'minimal');
+						break;
+					case 'compact':
+						self.tclass(cls + '-compact', !!value);
+						break;
+					case 'height':
+						value ? self.dom.style.setProperty('--tlh', value + 'px') : self.dom.style.removeProperty('--tlh');
+						break;
+					case 'empty':
+						els.empty.textContent = value || '';
+						break;
+					case 'newest':
+					case 'locale':
+					case 'types':
+					case 'click':
+						!init && redraw();
+						break;
+				}
+			};
+
+			self.setter = function() {
+				render();
+			};
+
+			self.destroy = function() {
+				timer && clearInterval(timer);
+			};
+
+		});
+
+	</script>
+
+	<div style="max-width:960px;padding:12px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))">
+
+		<ui-component name="timeline" path="history.deploys" config="height:168;click:ontimelineclick">Activity</ui-component>
+
+		<ui-component name="timeline" path="history.orders" config="compact:true;newest:false;height:300">Order #1042</ui-component>
+
+		<ui-component name="timeline" path="history.empty" config="style:minimal">Incidents</ui-component>
+
+	</div>
+
+	<script>
+
+		var ago = function(minutes) {
+			return new Date(Date.now() - minutes * 60000);
+		};
+
+		var deploys = [
+			{ id: 1, date: ago(2), title: 'Deployed v2.14.0', body: 'Production, 3 servers', type: 'success', user: 'Lucía' },
+			{ id: 2, date: ago(18), title: 'Build failed', body: 'Test "checkout <total>" failed', type: 'error', user: 'CI' },
+			{ id: 3, date: ago(55), title: 'Memory at 85 %', type: 'warning' },
+			{ id: 4, date: ago(60 * 26), title: 'Pull request merged', body: 'Faster search on the catalogue', type: 'info', user: 'Marek', icon: 'ti ti-code-branch' },
+			{ id: 5, date: ago(60 * 30), title: 'Backup completed', type: 'success' },
+			{ id: 6, date: ago(60 * 24 * 6), title: 'Domain renewed', user: 'Lucía' }
+		];
+
+		var orders = [
+			{ id: 'a', date: ago(60 * 50), title: 'Order placed', type: 'info', icon: 'ti ti-shopping-cart' },
+			{ id: 'b', date: ago(60 * 49), title: 'Payment received', type: 'success' },
+			{ id: 'c', date: ago(60 * 20), title: 'Address could not be verified', type: 'warning' },
+			{ id: 'd', date: ago(60 * 3), title: 'Shipped', type: 'success', icon: 'ti ti-truck' },
+			{ id: 'e', date: ago(25), title: 'Out for delivery' }
+		];
+
+		SET('history.deploys', deploys);
+		SET('history.orders', orders);
+		SET('history.empty', []);
+
+		// Real time: a new event arrives
+		var counter = 10;
+		setInterval(function() {
+			counter++;
+			var types = ['info', 'success', 'warning', 'error'];
+			deploys = deploys.concat([{ id: counter, date: new Date(), title: 'Health check #' + counter, type: types[counter % 4] }]);
+			SET('history.deploys', deploys);
+		}, 8000);
+
+		function ontimelineclick(item, component) {
+			// e.g. open the detail: item.id
+		}
+
+	</script>
+
+</body>
+</html>

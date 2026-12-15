@@ -14,63 +14,97 @@
 	<style component>
 
 		/* Node colours: slot 1 is the primary colour of the app, the rest is a colour-blind safe palette in a fixed order */
-		.ui-flowchart { --fc1: var(--color); --fc2: #EB6834; --fc3: #1BAF7A; --fc4: #EDA100; --fc5: #E87BA4; --fc6: #008300; --fc7: #6250D6; --fc8: #E34948; --fcnode: #8A8A8A; --fcbg: #FFF; box-sizing: border-box; min-width: 0; padding: 16px 18px; border: 1px solid #E3E3E3; border-radius: var(--radius); background: #FFF; color: #1F1F1F; font-size: 13px; }
+		.ui-flowchart { --fc1: var(--color); --fc2: #EB6834; --fc3: #1BAF7A; --fc4: #EDA100; --fc5: #E87BA4; --fc6: #008300; --fc7: #6250D6; --fc8: #E34948; --fcnode: #8A8A8A; --fcbg: #FFF; position: relative; box-sizing: border-box; min-width: 0; padding: 16px 18px; border: 1px solid #E3E3E3; border-radius: var(--radius); background: #FFF; color: #1F1F1F; font-size: 13px; }
 		.ui-flowchart-minimal { padding: 0; border-color: transparent; background: transparent; }
-		.ui-flowchart-title { margin-bottom: 12px; font-weight: 600; font-size: 14px; }
+		.ui-flowchart-title { margin-bottom: 10px; font-weight: 600; font-size: 14px; }
 		.ui-flowchart-notitle .ui-flowchart-title { display: none; }
 		.ui-flowchart-body { position: relative; outline: none; border-radius: 4px; }
 		.ui-flowchart-body:focus-visible { box-shadow: 0 0 0 2px var(--color); }
 		.ui-flowchart-body svg { display: block; width: 100%; overflow: visible; }
-		.ui-flowchart-link { fill-opacity: .28; transition: fill-opacity .15s; }
-		.ui-flowchart-node { rx: 2px; }
+		.ui-flowchart-link { fill-opacity: .3; transition: fill-opacity .15s; }
+		/* A link back to an earlier column: a lighter band with a dashed line in the middle, through the lanes under the nodes */
+		.ui-flowchart-back { fill: none; stroke-opacity: .16; transition: stroke-opacity .15s; }
+		.ui-flowchart-backline { fill: none; stroke-width: 1.5; stroke-dasharray: 5 4; stroke-opacity: .85; pointer-events: none; transition: stroke-opacity .15s; }
+		.ui-flowchart-active .ui-flowchart-back { stroke-opacity: .06; }
+		.ui-flowchart-active .ui-flowchart-back.ui-flowchart-on { stroke-opacity: .45; }
+		.ui-flowchart-active .ui-flowchart-backline { stroke-opacity: .2; }
+		.ui-flowchart-active .ui-flowchart-backline.ui-flowchart-on { stroke-opacity: 1; }
+		.ui-flowchart-node { stroke: var(--fcbg); stroke-width: 1; transition: opacity .15s; }
 		/* A halo of the background keeps the labels readable over the bands */
-		.ui-flowchart-label { fill: #1F1F1F; font-size: 12px; font-weight: 600; pointer-events: none; paint-order: stroke; stroke: var(--fcbg); stroke-width: 3px; stroke-linejoin: round; }
+		.ui-flowchart-label { fill: #1F1F1F; font-size: 12px; font-weight: 600; pointer-events: none; paint-order: stroke; stroke: var(--fcbg); stroke-width: 3px; stroke-linejoin: round; transition: opacity .2s; }
 		.ui-flowchart-label tspan { fill: #5E5E5E; font-weight: normal; font-variant-numeric: tabular-nums; }
-		.ui-flowchart-active .ui-flowchart-link { fill-opacity: .1; }
-		.ui-flowchart-active .ui-flowchart-link.ui-flowchart-on { fill-opacity: .6; }
-		.ui-flowchart-active .ui-flowchart-node { opacity: .4; }
+		.ui-flowchart-moving .ui-flowchart-label { opacity: 0; transition: none; }
+		.ui-flowchart-active .ui-flowchart-link { fill-opacity: .08; }
+		.ui-flowchart-active .ui-flowchart-link.ui-flowchart-on { fill-opacity: .62; }
+		.ui-flowchart-active .ui-flowchart-node { opacity: .3; }
 		.ui-flowchart-active .ui-flowchart-node.ui-flowchart-on { opacity: 1; }
+		.ui-flowchart-active .ui-flowchart-label { opacity: .35; }
+		.ui-flowchart-active .ui-flowchart-label.ui-flowchart-on { opacity: 1; }
+		.ui-flowchart-focus { fill: none; stroke: #1F1F1F; stroke-width: 2; pointer-events: none; }
 		.ui-flowchart-clickable .ui-flowchart-node { cursor: pointer; }
-		.ui-flowchart-tip { position: absolute; top: 0; left: 0; z-index: 5; display: none; max-width: 280px; padding: 7px 10px; border-radius: 8px; background: #1F1F1F; color: #FFF; font-size: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); pointer-events: none; }
+		.ui-flowchart-tip { position: absolute; top: 0; left: 0; z-index: 5; display: none; max-width: 260px; padding: 7px 10px; border-radius: 8px; background: #1F1F1F; color: #FFF; font-size: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); pointer-events: none; }
 		.ui-flowchart-hover .ui-flowchart-tip { display: block; }
-		.ui-flowchart-tip div { color: rgba(255, 255, 255, .75); white-space: nowrap; }
+		.ui-flowchart-tip div { color: rgba(255, 255, 255, .78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 		.ui-flowchart-tip b { white-space: nowrap; }
-		.ui-flowchart-nodata { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; color: #8A8A8A; }
+		.ui-flowchart-legend { display: flex; flex-wrap: wrap; gap: 2px 4px; margin-top: 10px; }
+		.ui-flowchart-nolegend .ui-flowchart-legend { display: none; }
+		.ui-flowchart-key { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+		.ui-flowchart-key:hover { background: rgba(0, 0, 0, .05); }
+		.ui-flowchart-key:focus-visible { outline: 2px solid var(--color); outline-offset: 1px; }
+		.ui-flowchart-key[aria-pressed="false"] { color: #767676; text-decoration: line-through; }
+		.ui-flowchart-key[aria-pressed="false"] .ui-flowchart-swatch { opacity: .35; }
+		.ui-flowchart-swatch { flex: 0 0 auto; width: 5px; height: 14px; border-radius: 2px; }
+		.ui-flowchart-nodata { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #767676; text-align: center; }
 		.ui-flowchart-nodata i { font-size: 22px; opacity: .6; }
 		.ui-flowchart-isempty .ui-flowchart-nodata { display: flex; }
-		.ui-flowchart-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+		.ui-flowchart-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 		@media (prefers-reduced-motion: reduce) {
-			.ui-flowchart-link { transition: none; }
+			.ui-flowchart-link, .ui-flowchart-back, .ui-flowchart-backline, .ui-flowchart-node, .ui-flowchart-label { transition: none; }
 		}
 
+		/* Dark mode: the same hues stepped for a dark surface */
 		.ui-dark .ui-flowchart { --fc2: #D95926; --fc3: #199E70; --fc4: #C98500; --fc5: #D55181; --fc6: #0CA30C; --fc7: #9085E9; --fc8: #E66767; --fcnode: #8A8A8A; --fcbg: #252525; border-color: #3A3A3A; background: #252525; color: #EDEDED; }
 		.ui-dark .ui-flowchart-minimal { --fcbg: #1A1A1A; border-color: transparent; background: transparent; }
-		.ui-dark .ui-flowchart-link { fill-opacity: .38; }
-		.ui-dark .ui-flowchart-active .ui-flowchart-link { fill-opacity: .12; }
-		.ui-dark .ui-flowchart-active .ui-flowchart-link.ui-flowchart-on { fill-opacity: .7; }
+		.ui-dark .ui-flowchart-link { fill-opacity: .4; }
+		.ui-dark .ui-flowchart-active .ui-flowchart-link { fill-opacity: .1; }
+		.ui-dark .ui-flowchart-active .ui-flowchart-link.ui-flowchart-on { fill-opacity: .72; }
+		.ui-dark .ui-flowchart-back { stroke-opacity: .24; }
+		.ui-dark .ui-flowchart-active .ui-flowchart-back { stroke-opacity: .08; }
+		.ui-dark .ui-flowchart-active .ui-flowchart-back.ui-flowchart-on { stroke-opacity: .55; }
 		.ui-dark .ui-flowchart-label { fill: #EDEDED; }
 		.ui-dark .ui-flowchart-label tspan { fill: #ABABAB; }
+		.ui-dark .ui-flowchart-focus { stroke: #FFF; }
+		.ui-dark .ui-flowchart-key:hover { background: rgba(255, 255, 255, .07); }
+		.ui-dark .ui-flowchart-key[aria-pressed="false"] { color: #8A8A8A; }
 		.ui-dark .ui-flowchart-tip { background: #F2F2F2; color: #1F1F1F; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); }
 		.ui-dark .ui-flowchart-tip div { color: #5E5E5E; }
+		.ui-dark .ui-flowchart-nodata { color: #9A9A9A; }
 
 		@media (forced-colors: active) {
 			.ui-flowchart { border: 1px solid CanvasText; }
 			.ui-flowchart-tip { border: 1px solid CanvasText; }
+			.ui-flowchart-node { stroke: CanvasText; }
 		}
 
 	</style>
 
 	<script component>
 
-		COMPONENT('flowchart', 'label:;style:card;height:320;nodewidth:12;gap:12;format:number;decimals:0;compact:true;currency:EUR;locale:;click:', function(self, config, cls) {
+		COMPONENT('flowchart', 'label:;style:card;height:320;nodewidth:12;gap:12;align:justify;loops:true;legend:false;format:number;decimals:0;compact:true;currency:EUR;locale:;empty:;click:', function(self, config, cls) {
 
 			var cls2 = '.' + cls;
 			var els = {};
+			var all = [];
 			var nodes = [];
 			var links = [];
-			var order = [];
-			var cursor = -1;
+			var cols = [];
+			var hidden = {};
+			var turn = 0;
+			var slots = {};
+			var prev = { nodes: {}, links: {} };
+			var anim = null;
+			var cursor = null;
 			var label = '';
 			var fmt = {};
 			var observer = null;
@@ -111,6 +145,10 @@
 				return (fmt.compact && Math.abs(n) >= 10000 ? fmt.compact : fmt.full).format(n);
 			};
 
+			var share = function(part, whole) {
+				return fmt.share.format(whole ? part / whole : 0);
+			};
+
 			var num = function(value) {
 				if (value == null || value === '')
 					return null;
@@ -118,20 +156,24 @@
 				return isFinite(value) && value > 0 ? value : null;
 			};
 
-			// { nodes: [{ id, name, color }], links: [{ source, target, value }] }; nodes are optional, the ids of the links name them
+			var reduced = function() {
+				return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+			};
+
+			// { nodes: [{ id, name, color }], links: [{ source, target, value }] } (from/to work too); nodes are optional, the ids of the links name them
+			// A link that closes a cycle (its target already reaches its source through the links before it) is ignored
 			var parse = function(value) {
 
 				var src = value || {};
 				var list = src.links instanceof Array ? src.links : src instanceof Array ? src : [];
 				var byid = {};
-				nodes = [];
-				links = [];
+				all = [];
 
 				var get = function(id) {
 					id = id + '';
 					if (!byid[id]) {
-						byid[id] = { id: id, name: id, color: '', index: nodes.length, inputs: [], outputs: [], value: 0, item: null };
-						nodes.push(byid[id]);
+						byid[id] = { id: id, name: id, color: '', slot: 0, item: null, used: false };
+						all.push(byid[id]);
 					}
 					return byid[id];
 				};
@@ -148,52 +190,136 @@
 					}
 				}
 
+				var found = [];
 				for (var i = 0; i < list.length; i++) {
 					var l = list[i] || {};
+					var from = l.from == null ? l.source : l.from;
+					var to = l.to == null ? l.target : l.to;
 					var v = num(l.value);
-					if (v == null || l.source == null || l.target == null || l.source + '' === l.target + '')
+					if (v == null || from == null || to == null)
 						continue;
-					var link = { source: get(l.source), target: get(l.target), value: v, item: l };
-					links.push(link);
-					link.source.outputs.push(link);
-					link.target.inputs.push(link);
+					var a = get(from);
+					var b = get(to);
+					a.used = b.used = true;
+					found.push({ source: a, target: b, value: v, item: l });
 				}
 
-				// Nodes without links are left out
-				nodes = nodes.filter(function(node) {
-					return node.inputs.length || node.outputs.length;
+				// Nodes that are not in any link are left out of the chart and the legend
+				all = all.filter(function(node) {
+					return node.used;
 				});
 
-				for (var k = 0; k < nodes.length; k++) {
+				var keep = {};
+				for (var k = 0; k < all.length; k++)
+					hidden[all[k].id] && (keep[all[k].id] = 1);
+				hidden = keep;
+
+				// A node keeps its colour while it is in the model; a new node takes the first free colour
+				var used = {};
+				var next = {};
+				for (k = 0; k < all.length; k++) {
+					var old = slots[all[k].id];
+					if (old != null && !used[old]) {
+						used[old] = 1;
+						next[all[k].id] = old;
+					}
+				}
+				var free = 0;
+				for (k = 0; k < all.length; k++) {
+					if (next[all[k].id] == null) {
+						while (used[free])
+							free++;
+						used[free] = 1;
+						next[all[k].id] = free;
+					}
+					all[k].slot = next[all[k].id];
+				}
+				slots = next;
+
+				build(found);
+			};
+
+			var raw = [];
+
+			// The visible links: without hidden nodes and without the links that close a cycle
+			var build = function(list) {
+
+				list && (raw = list);
+				nodes = [];
+				links = [];
+				var out = {};
+
+				var reaches = function(start, goal) {
+					var stack = [start];
+					var seen = {};
+					while (stack.length) {
+						var id = stack.pop();
+						if (id === goal)
+							return true;
+						if (seen[id])
+							continue;
+						seen[id] = true;
+						var next = out[id] || [];
+						for (var i = 0; i < next.length; i++)
+							stack.push(next[i]);
+					}
+					return false;
+				};
+
+				for (var i = 0; i < all.length; i++) {
+					var node = all[i];
+					node.inputs = [];
+					node.outputs = [];
+				}
+
+				for (var j = 0; j < raw.length; j++) {
+					var l = raw[j];
+					if (hidden[l.source.id] || hidden[l.target.id] || l.source === l.target)
+						continue;
+					// A link whose target already reaches its source closes a loop: it is a link back (loops:true) or it is ignored
+					var back = reaches(l.target.id, l.source.id);
+					if (back && config.loops === false)
+						continue;
+					!back && (out[l.source.id] || (out[l.source.id] = [])).push(l.target.id);
+					var link = { source: l.source, target: l.target, value: l.value, item: l.item, back: back, key: l.source.id + '\n' + l.target.id };
+					links.push(link);
+					l.source.outputs.push(link);
+					l.target.inputs.push(link);
+				}
+
+				for (var k = 0; k < all.length; k++) {
+					var n = all[k];
+					if (!n.inputs.length && !n.outputs.length)
+						continue;
 					var inv = 0;
 					var outv = 0;
-					nodes[k].inputs.forEach(function(x) {
-						inv += x.value;
+					for (var a = 0; a < n.inputs.length; a++)
+						inv += n.inputs[a].value;
+					for (var b = 0; b < n.outputs.length; b++)
+						outv += n.outputs[b].value;
+					n.invalue = inv;
+					n.outvalue = outv;
+					// The links forward decide the columns and the order; the links back only follow
+					n.fin = n.inputs.filter(function(x) {
+						return !x.back;
 					});
-					nodes[k].outputs.forEach(function(x) {
-						outv += x.value;
+					n.fout = n.outputs.filter(function(x) {
+						return !x.back;
 					});
-					nodes[k].value = Math.max(inv, outv);
-					nodes[k].invalue = inv;
-					nodes[k].outvalue = outv;
-					nodes[k].slot = k;
+					n.value = Math.max(inv, outv);
+					nodes.push(n);
 				}
 			};
 
-			// Columns: a node goes one column after the deepest node that sends to it (links back in a loop are ignored)
+			// Columns: the longest path from a source; with align:justify the nodes without outputs go to the last column
 			var columns = function() {
 				var depth = {};
-				var visiting = {};
 				var walk = function(node) {
 					if (depth[node.id] != null)
 						return depth[node.id];
-					if (visiting[node.id])
-						return 0;
-					visiting[node.id] = true;
 					var d = 0;
-					for (var i = 0; i < node.inputs.length; i++)
-						d = Math.max(d, walk(node.inputs[i].source) + 1);
-					visiting[node.id] = false;
+					for (var i = 0; i < node.fin.length; i++)
+						d = Math.max(d, walk(node.fin[i].source) + 1);
 					depth[node.id] = d;
 					return d;
 				};
@@ -202,177 +328,402 @@
 					nodes[i].column = walk(nodes[i]);
 					max = Math.max(max, nodes[i].column);
 				}
-				// Nodes without outputs go to the last column, so the ends line up
-				for (var j = 0; j < nodes.length; j++) {
-					if (!nodes[j].outputs.length && nodes[j].inputs.length)
-						nodes[j].column = max;
+				if (config.align !== 'left') {
+					for (var j = 0; j < nodes.length; j++) {
+						if (!nodes[j].fout.length)
+							nodes[j].column = max;
+					}
 				}
-				var cols = [];
+				var list = [];
 				for (var c = 0; c <= max; c++)
-					cols.push([]);
+					list.push([]);
 				for (var k = 0; k < nodes.length; k++)
-					cols[nodes[k].column].push(nodes[k]);
-				return cols;
+					list[nodes[k].column].push(nodes[k]);
+				return list.filter(function(col) {
+					return col.length;
+				});
 			};
 
 			var layout = function(width, height) {
 
-				var cols = columns();
-				var nw = Math.max(4, config.nodewidth || 12);
+				cols = columns();
+				var nw = Math.max(4, Math.min(40, config.nodewidth || 12));
 				var gap = Math.max(2, config.gap || 12);
-				var labelspace = Math.min(140, Math.max(70, width * 0.16));
-				var left = 0;
-				var right = width - nw - (cols.length > 1 ? 0 : labelspace);
-				var top = 2;
-				var bottom = height - 2;
+				var top = 1;
+				var bottom = height - 1;
+				var c, i, node;
 
-				// The scale fits the fullest column
+				// Links back run in lanes under the nodes; links whose columns do not overlap share a lane
+				var backs = links.filter(function(l) {
+					return l.back;
+				});
+				var colof = function(n) {
+					for (var c = 0; c < cols.length; c++) {
+						if (cols[c].indexOf(n) !== -1)
+							return c;
+					}
+					return 0;
+				};
+				backs.sort(function(a, b) {
+					return (colof(a.source) - colof(a.target)) - (colof(b.source) - colof(b.target)) || b.value - a.value;
+				});
+				var lanes = [];
+				for (i = 0; i < backs.length; i++) {
+					var l0 = colof(backs[i].target);
+					var l1 = colof(backs[i].source);
+					var level = null;
+					for (var v = 0; v < lanes.length && !level; v++) {
+						var free = true;
+						for (var w = 0; w < lanes[v].spans.length; w++) {
+							if (l0 <= lanes[v].spans[w][1] && l1 >= lanes[v].spans[w][0])
+								free = false;
+						}
+						free && (level = lanes[v]);
+					}
+					if (!level) {
+						level = { spans: [], max: 0, links: [] };
+						lanes.push(level);
+					}
+					level.spans.push([l0, l1]);
+					level.links.push(backs[i]);
+					level.max = Math.max(level.max, backs[i].value);
+				}
+				var lanesum = 0;
+				for (i = 0; i < lanes.length; i++)
+					lanesum += lanes[i].max;
+				var lanepad = lanes.length ? 8 + 4 * lanes.length : 0;
+
+				// The scale fits the fullest column together with the lanes
 				var ky = Infinity;
-				for (var c = 0; c < cols.length; c++) {
+				for (c = 0; c < cols.length; c++) {
 					var sum = 0;
-					for (var n = 0; n < cols[c].length; n++)
-						sum += cols[c][n].value;
-					if (sum)
-						ky = Math.min(ky, (bottom - top - gap * (cols[c].length - 1)) / sum);
+					for (i = 0; i < cols[c].length; i++)
+						sum += cols[c][i].value;
+					sum && (ky = Math.min(ky, (bottom - top - gap * (cols[c].length - 1) - lanepad) / (sum + lanesum)));
 				}
 				if (!isFinite(ky) || ky <= 0)
 					ky = 1;
 
-				var place = function(col) {
-					var y = top;
-					for (var i = 0; i < col.length; i++) {
-						col[i].y0 = y;
-						col[i].y1 = y + Math.max(1, col[i].value * ky);
-						y = col[i].y1 + gap;
+				// The lanes from the bottom of the nodes down
+				bottom -= lanepad + lanesum * ky;
+				var lane = bottom + 8;
+				for (i = 0; i < lanes.length; i++) {
+					for (var m = 0; m < lanes[i].links.length; m++) {
+						lanes[i].links[m].lane = lane + lanes[i].links[m].value * ky / 2;
+						lanes[i].links[m].level = i;
 					}
-					// Centre the column vertically
-					var shift = (bottom - (y - gap)) / 2;
-					for (var j = 0; j < col.length; j++) {
-						col[j].y0 += shift;
-						col[j].y1 += shift;
-					}
-				};
+					lane += lanes[i].max * ky + 4;
+				}
+
+				// The turns of the links back need some room at the sides
+				var maxback = 0;
+				for (i = 0; i < backs.length; i++)
+					maxback = Math.max(maxback, backs[i].value * ky);
+				turn = backs.length ? Math.min(40, Math.max(12, maxback / 2 + 6)) : 0;
 
 				for (c = 0; c < cols.length; c++) {
-					var x = cols.length > 1 ? left + (right - left) * c / (cols.length - 1) : left;
-					for (n = 0; n < cols[c].length; n++) {
-						cols[c][n].x0 = x;
-						cols[c][n].x1 = x + nw;
+					var x = cols.length > 1 ? turn + (width - nw - turn * 2) * c / (cols.length - 1) : turn;
+					var y = top;
+					for (i = 0; i < cols[c].length; i++) {
+						node = cols[c][i];
+						node.x0 = x;
+						node.x1 = x + nw;
+						node.y0 = y;
+						node.y1 = y + Math.max(1, node.value * ky);
+						y = node.y1 + gap;
 					}
-					cols[c].sort(function(a, b) {
-						return b.value - a.value;
-					});
-					place(cols[c]);
 				}
 
-				// A few passes that order every column by the centre of its sources, so the bands cross less
-				var centre = function(node) {
-					var sum = 0;
-					var weight = 0;
-					for (var i = 0; i < node.inputs.length; i++) {
-						var s = node.inputs[i].source;
-						sum += (s.y0 + s.y1) / 2 * node.inputs[i].value;
-						weight += node.inputs[i].value;
-					}
-					return weight ? sum / weight : (node.y0 + node.y1) / 2;
+				var centre = function(n) {
+					return (n.y0 + n.y1) / 2;
 				};
-				for (var pass = 0; pass < 3; pass++) {
-					for (c = 1; c < cols.length; c++) {
-						cols[c].sort(function(a, b) {
-							return centre(a) - centre(b);
-						});
-						place(cols[c]);
+
+				// Pushes the nodes of a column apart, inside the box
+				var collide = function(col) {
+					col.sort(function(a, b) {
+						return a.y0 - b.y0;
+					});
+					var y = top;
+					var j, dy;
+					for (j = 0; j < col.length; j++) {
+						dy = y - col[j].y0;
+						if (dy > 0) {
+							col[j].y0 += dy;
+							col[j].y1 += dy;
+						}
+						y = col[j].y1 + gap;
 					}
+					dy = y - gap - bottom;
+					if (dy > 0) {
+						y = col[col.length - 1].y0 -= dy;
+						col[col.length - 1].y1 -= dy;
+						for (j = col.length - 2; j >= 0; j--) {
+							dy = col[j].y1 + gap - y;
+							if (dy > 0) {
+								col[j].y0 -= dy;
+								col[j].y1 -= dy;
+							}
+							y = col[j].y0;
+						}
+					}
+				};
+
+				// Iterative relaxation: every node moves to the weighted centre of the nodes it is linked to,
+				// right to left and left to right, with less and less strength
+				var relax = function(alpha, forward) {
+					var start = forward ? 1 : cols.length - 2;
+					var end = forward ? cols.length : -1;
+					for (var c = start; c !== end; c += forward ? 1 : -1) {
+						var col = cols[c];
+						for (var j = 0; j < col.length; j++) {
+							var n = col[j];
+							var list = forward ? n.fin : n.fout;
+							var sum = 0;
+							var weight = 0;
+							for (var k = 0; k < list.length; k++) {
+								sum += centre(forward ? list[k].source : list[k].target) * list[k].value;
+								weight += list[k].value;
+							}
+							if (weight) {
+								var dy = (sum / weight - centre(n)) * alpha;
+								n.y0 += dy;
+								n.y1 += dy;
+							}
+						}
+						collide(col);
+					}
+				};
+
+				for (c = 0; c < cols.length; c++)
+					collide(cols[c]);
+
+				var iterations = 8;
+				for (i = 0; i < iterations; i++) {
+					var alpha = Math.pow(0.99, i);
+					relax(alpha, false);
+					relax(alpha, true);
 				}
 
-				// The bands leave and enter every node in the order of the other end, top to bottom
+				// The bands leave and enter every node in the order of the other end, so they do not cross at the node
 				for (var k = 0; k < nodes.length; k++) {
-					var node = nodes[k];
+					node = nodes[k];
 					node.outputs.sort(function(a, b) {
-						return a.target.y0 - b.target.y0;
+						return (a.back - b.back) || (a.back ? a.level - b.level : a.target.y0 - b.target.y0);
 					});
 					node.inputs.sort(function(a, b) {
-						return a.source.y0 - b.source.y0;
+						return (a.back - b.back) || (a.back ? a.level - b.level : a.source.y0 - b.source.y0);
 					});
-					var sy = node.y0;
+					var h = node.y1 - node.y0;
+					var sy = node.y0 + (h - node.outvalue * ky) / 2;
 					for (var o = 0; o < node.outputs.length; o++) {
 						node.outputs[o].sy0 = sy;
 						sy += node.outputs[o].value * ky;
 						node.outputs[o].sy1 = sy;
 					}
-					var ty = node.y0;
+					var ty = node.y0 + (h - node.invalue * ky) / 2;
 					for (var p = 0; p < node.inputs.length; p++) {
 						node.inputs[p].ty0 = ty;
 						ty += node.inputs[p].value * ky;
 						node.inputs[p].ty1 = ty;
 					}
 				}
-
-				return cols;
 			};
 
 			var color = function(node) {
 				return node.color || 'var(--fc' + ((node.slot % 8) + 1) + ')';
 			};
 
-			var band = function(l) {
-				var x0 = l.source.x1;
-				var x1 = l.target.x0;
-				var xm = (x0 + x1) / 2;
-				return 'M{0},{1}C{2},{1} {3},{4} {5},{4}L{5},{6}C{3},{6} {2},{7} {0},{7}Z'.format(x0.toFixed(1), l.sy0.toFixed(1), xm.toFixed(1), xm.toFixed(1), l.ty0.toFixed(1), x1.toFixed(1), l.ty1.toFixed(1), l.sy1.toFixed(1));
+			var band = function(g) {
+				var xm = (g.x0 + g.x1) / 2;
+				return 'M{0},{1}C{2},{1} {3},{4} {5},{4}L{5},{6}C{3},{6} {2},{7} {0},{7}Z'.format(g.x0.toFixed(1), g.sy0.toFixed(1), xm.toFixed(1), xm.toFixed(1), g.ty0.toFixed(1), g.x1.toFixed(1), g.ty1.toFixed(1), g.sy1.toFixed(1));
 			};
 
-			var draw = function() {
+			// A link back leaves the source to the right, turns down to its lane, runs left and turns up into the target
+			var loop = function(g) {
+				var sm = (g.sy0 + g.sy1) / 2;
+				var tm = (g.ty0 + g.ty1) / 2;
+				var k = g.k;
+				return 'M{0},{1}C{2},{1} {2},{3} {0},{3}L{4},{3}C{5},{3} {5},{6} {4},{6}'.format(g.x0.toFixed(1), sm.toFixed(1), (g.x0 + k).toFixed(1), g.lane.toFixed(1), g.x1.toFixed(1), (g.x1 - k).toFixed(1), tm.toFixed(1));
+			};
+
+			var shape = function(g) {
+				return g.back ? loop(g) : band(g);
+			};
+
+			var linkgeo = function(l) {
+				return { x0: l.source.x1, x1: l.target.x0, sy0: l.sy0, sy1: l.sy1, ty0: l.ty0, ty1: l.ty1, back: l.back ? 1 : 0, lane: l.lane || 0, k: l.back ? Math.min(turn, Math.max(8, (l.sy1 - l.sy0) / 2 + 5)) : 0, w: l.sy1 - l.sy0 };
+			};
+
+			var nodegeo = function(n) {
+				return { x0: n.x0, x1: n.x1, y0: n.y0, y1: n.y1 };
+			};
+
+			var renderlegend = function() {
+				var builder = [];
+				for (var i = 0; i < all.length; i++) {
+					var n = all[i];
+					builder.push('<button type="button" class="{0}-key" data-id="{1}" aria-pressed="{2}"><span class="{0}-swatch" style="background:{3}"></span><span>{4}</span></button>'.format(cls, esc(n.id), hidden[n.id] ? 'false' : 'true', color(n), esc(n.name)));
+				}
+				els.legend.innerHTML = builder.join('');
+				self.tclass(cls + '-nolegend', !config.legend || all.length < 2);
+			};
+
+			var draw = function(animate) {
 
 				var width = els.body.clientWidth;
-				var height = Math.max(120, config.height || 320);
+				var height = Math.max(100, config.height || 320);
 				lastwidth = width;
 				els.body.style.height = height + 'px';
 				self.tclass(cls + '-isempty', !links.length);
+				hide();
+
+				anim && cancelAnimationFrame(anim);
+				anim = null;
+				self.rclass(cls + '-moving');
 
 				if (!width || !links.length) {
 					els.svg.innerHTML = '';
-					order = [];
+					els.table.innerHTML = '';
+					cols = [];
+					prev = { nodes: {}, links: {} };
 					return;
 				}
 
-				var cols = layout(width, height);
+				layout(width, height);
+
 				var b = [];
 				var i;
 
-				for (i = 0; i < links.length; i++)
-					b.push('<path class="{0}-link" data-link="{1}" d="{2}" style="fill:{3}" />'.format(cls, i, band(links[i]), color(links[i].source)));
+				for (i = 0; i < links.length; i++) {
+					var geo = linkgeo(links[i]);
+					if (geo.back)
+						b.push('<path class="{0}-back" data-link="{1}" d="{2}" style="stroke:{3};stroke-width:{4}" /><path class="{0}-backline" d="{2}" style="stroke:{3}" />'.format(cls, i, loop(geo), color(links[i].source), Math.max(1, geo.w).toFixed(1)));
+					else
+						b.push('<path class="{0}-link" data-link="{1}" d="{2}" style="fill:{3}" />'.format(cls, i, band(geo), color(links[i].source)));
+				}
 
-				// Columns close to each other show only the names (the values stay in the tooltip and the table)
-				var spacing = cols.length > 1 ? (width - Math.max(4, config.nodewidth || 12)) / (cols.length - 1) : width;
-				var short = spacing < 120;
+				// Columns close to each other show only the names (the totals stay in the tooltip and the table)
+				var spacing = cols.length > 1 ? width / (cols.length - 1) : width;
+				var short = spacing < 130;
+				var nw = Math.max(4, Math.min(40, config.nodewidth || 12));
+				var clash = function(node, list) {
+					var y = (node.y0 + node.y1) / 2;
+					for (var i = 0; list && i < list.length; i++) {
+						if (Math.abs((list[i].y0 + list[i].y1) / 2 - y) < 15)
+							return true;
+					}
+					return false;
+				};
 
-				order = [];
 				for (var c = 0; c < cols.length; c++) {
 					for (var n = 0; n < cols[c].length; n++) {
 						var node = cols[c][n];
-						order.push(node);
+						var index = nodes.indexOf(node);
 						var last = c === cols.length - 1 && cols.length > 1;
 						var lx = last ? node.x0 - 6 : node.x1 + 6;
 						var ly = (node.y0 + node.y1) / 2;
-						b.push('<rect class="{0}-node" data-node="{1}" x="{2}" y="{3}" width="{4}" height="{5}" style="fill:{6}" />'.format(cls, nodes.indexOf(node), node.x0.toFixed(1), node.y0.toFixed(1), (node.x1 - node.x0).toFixed(1), Math.max(1, node.y1 - node.y0).toFixed(1), color(node)));
-						// Labels of tiny nodes would overlap: only the name is shown when there is room
-						if (node.y1 - node.y0 >= 10 || cols[c].length <= 6)
-							b.push('<text class="{0}-label" x="{1}" y="{2}" dy="0.35em" text-anchor="{3}">{4}{5}</text>'.format(cls, lx.toFixed(1), ly.toFixed(1), last ? 'end' : 'start', esc(node.name), short ? '' : ' <tspan>' + esc(format(node.value)) + '</tspan>'));
+						b.push('<rect class="{0}-node" data-node="{1}" x="{2}" y="{3}" width="{4}" height="{5}" style="fill:{6}" />'.format(cls, index, node.x0.toFixed(1), node.y0.toFixed(1), (node.x1 - node.x0).toFixed(1), Math.max(1, node.y1 - node.y0).toFixed(1), color(node)));
+						// Labels of thin nodes in a full column would overlap; the last two columns share the space between them
+						var split = (last || c === cols.length - 2) && clash(node, cols[last ? c - 1 : c + 1]);
+						var room = Math.floor(((spacing - nw) / (split ? 2 : 1) - 12) / 6.8);
+						// Too narrow for both: the label of the last column takes the whole space
+						if (split && last && room < 4)
+							room = Math.floor((spacing - nw - 12) / 6.8);
+						var name = node.name;
+						var total = short ? '' : format(node.value);
+						if (total && name.length + total.length + 1 > room)
+							total = '';
+						if (name.length > room)
+							name = room >= 4 ? name.substring(0, room - 1) + '…' : '';
+						if (name && (node.y1 - node.y0 >= 9 || cols[c].length <= Math.floor(height / 18)))
+							b.push('<text class="{0}-label" data-label="{1}" x="{2}" y="{3}" dy="0.35em" text-anchor="{4}">{5}{6}</text>'.format(cls, index, lx.toFixed(1), ly.toFixed(1), last ? 'end' : 'start', esc(name), total ? ' <tspan>' + esc(total) + '</tspan>' : ''));
 					}
 				}
 
+				b.push('<rect class="{0}-focus" rx="3" style="display:none" />'.format(cls));
 				els.svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
 				els.svg.setAttribute('height', height);
 				els.svg.innerHTML = b.join('');
+				els.focus = els.svg.querySelector(cls2 + '-focus');
 
-				// A table for screen readers with every flow
+				// Real-time: nodes and bands move from where they were; new ones grow from their middle
+				var next = { nodes: {}, links: {} };
+				for (i = 0; i < nodes.length; i++)
+					next.nodes[nodes[i].id] = nodegeo(nodes[i]);
+				for (i = 0; i < links.length; i++)
+					next.links[links[i].key] = linkgeo(links[i]);
+
+				if (animate && !reduced() && Object.keys(prev.nodes).length) {
+					var from = { nodes: {}, links: {} };
+					for (i = 0; i < nodes.length; i++) {
+						var g = next.nodes[nodes[i].id];
+						var ym = (g.y0 + g.y1) / 2;
+						from.nodes[nodes[i].id] = prev.nodes[nodes[i].id] || { x0: g.x0, x1: g.x1, y0: ym, y1: ym };
+					}
+					for (i = 0; i < links.length; i++) {
+						var lg = next.links[links[i].key];
+						var sm = (lg.sy0 + lg.sy1) / 2;
+						var tm = (lg.ty0 + lg.ty1) / 2;
+						var was = prev.links[links[i].key];
+						// A link back does not grow; a link that turned from forward to back (or the other way) jumps
+						from.links[links[i].key] = was && was.back === lg.back ? was : lg.back ? lg : { x0: lg.x0, x1: lg.x1, sy0: sm, sy1: sm, ty0: tm, ty1: tm, back: 0, lane: 0, k: 0, w: 0 };
+					}
+					var start = Date.now();
+					var rects = els.svg.querySelectorAll(cls2 + '-node');
+					var paths = els.svg.querySelectorAll('[data-link]');
+					var mix = function(a, z, t) {
+						var o = {};
+						for (var k in z)
+							o[k] = a[k] + (z[k] - a[k]) * t;
+						return o;
+					};
+					self.aclass(cls + '-moving');
+					var step = function() {
+						var t = Math.min(1, (Date.now() - start) / 500);
+						var e = 1 - Math.pow(1 - t, 3);
+						for (var r = 0; r < rects.length; r++) {
+							var id = nodes[+rects[r].getAttribute('data-node')].id;
+							var ng = mix(from.nodes[id], next.nodes[id], e);
+							rects[r].setAttribute('x', ng.x0.toFixed(1));
+							rects[r].setAttribute('y', ng.y0.toFixed(1));
+							rects[r].setAttribute('height', Math.max(1, ng.y1 - ng.y0).toFixed(1));
+						}
+						for (var q = 0; q < paths.length; q++) {
+							var key = links[+paths[q].getAttribute('data-link')].key;
+							var lgm = mix(from.links[key], next.links[key], e);
+							lgm.back = next.links[key].back;
+							paths[q].setAttribute('d', shape(lgm));
+							if (lgm.back) {
+								paths[q].style.strokeWidth = Math.max(1, lgm.w).toFixed(1);
+								paths[q].nextElementSibling.setAttribute('d', shape(lgm));
+							}
+						}
+						if (t < 1)
+							anim = requestAnimationFrame(step);
+						else {
+							anim = null;
+							self.rclass(cls + '-moving');
+						}
+					};
+					step();
+				}
+
+				prev = next;
+
 				var rows = links.map(function(l) {
-					return '<tr><td>{0}</td><td>{1}</td><td>{2}</td></tr>'.format(esc(l.source.name), esc(l.target.name), esc(format(l.value)));
+					return '<tr><td>{0}</td><td>{1}{2}</td><td>{3}</td><td>{4}</td></tr>'.format(esc(l.source.name), l.back ? '↩ ' : '', esc(l.target.name), esc(format(l.value)), esc(share(l.value, l.source.outvalue)));
 				});
 				els.table.innerHTML = '<table><caption>{0}</caption><tbody>{1}</tbody></table>'.format(esc(els.title.textContent.trim()), rows.join(''));
 
-				cursor !== -1 && cursor < order.length && shownode(order[cursor], null, false);
+				if (cursor) {
+					var again = null;
+					for (i = 0; i < nodes.length; i++) {
+						if (nodes[i].id === cursor.id)
+							again = nodes[i];
+					}
+					cursor = again;
+					cursor && shownode(cursor, null, false);
+				}
 			};
 
 			var highlight = function(nodelist, linklist) {
@@ -380,12 +731,16 @@
 				for (var i = 0; i < old.length; i++)
 					old[i].classList.remove(cls + '-on');
 				for (var n = 0; n < nodelist.length; n++) {
-					var el = els.svg.querySelector('[data-node="' + nodes.indexOf(nodelist[n]) + '"]');
+					var index = nodes.indexOf(nodelist[n]);
+					var el = els.svg.querySelector('[data-node="' + index + '"]');
+					el && el.classList.add(cls + '-on');
+					el = els.svg.querySelector('[data-label="' + index + '"]');
 					el && el.classList.add(cls + '-on');
 				}
 				for (var l = 0; l < linklist.length; l++) {
 					var path = els.svg.querySelector('[data-link="' + links.indexOf(linklist[l]) + '"]');
 					path && path.classList.add(cls + '-on');
+					path && path.nextElementSibling && path.nextElementSibling.classList.contains(cls + '-backline') && path.nextElementSibling.classList.add(cls + '-on');
 				}
 				self.aclass(cls + '-active');
 			};
@@ -403,35 +758,50 @@
 
 			var describe = function(node) {
 				var parts = [node.name + ': ' + format(node.value)];
-				if (node.inputs.length)
-					parts.push(node.inputs.map(function(l) {
-						return '← ' + l.source.name + ' ' + format(l.value);
-					}).join(', '));
-				if (node.outputs.length)
-					parts.push(node.outputs.map(function(l) {
-						return '→ ' + l.target.name + ' ' + format(l.value);
-					}).join(', '));
-				return parts;
+				node.inputs.length && parts.push(node.inputs.map(function(l) {
+					return (l.back ? '↩ ' : '← ') + l.source.name + ' ' + format(l.value);
+				}).join(', '));
+				node.outputs.length && parts.push(node.outputs.map(function(l) {
+					return (l.back ? '↩ ' : '→ ') + l.target.name + ' ' + format(l.value);
+				}).join(', '));
+				return parts.join('. ');
 			};
 
 			var shownode = function(node, point, announce) {
-				highlight([node], node.inputs.concat(node.outputs));
+				var neighbours = [node];
+				node.inputs.forEach(function(l) {
+					neighbours.push(l.source);
+				});
+				node.outputs.forEach(function(l) {
+					neighbours.push(l.target);
+				});
+				highlight(neighbours, node.inputs.concat(node.outputs));
 				var rows = [];
+				if (node.inputs.length)
+					rows.push('<div>← {0}</div>'.format(esc(format(node.invalue))));
 				var top = node.outputs.slice(0).sort(function(a, b) {
 					return b.value - a.value;
-				}).slice(0, 5);
-				for (var i = 0; i < top.length; i++)
-					rows.push('<div>→ {0}: {1} ({2})</div>'.format(esc(top[i].target.name), esc(format(top[i].value)), esc(fmt.share.format(node.outvalue ? top[i].value / node.outvalue : 0))));
+				});
+				for (var i = 0; i < top.length && i < 5; i++)
+					rows.push('<div>{0} {1}: {2} ({3})</div>'.format(top[i].back ? '↩' : '→', esc(top[i].target.name), esc(format(top[i].value)), esc(share(top[i].value, node.outvalue))));
+				if (top.length > 5)
+					rows.push('<div>→ +{0}</div>'.format(top.length - 5));
 				var x = point ? point.x : node.x1;
 				var y = point ? point.y : (node.y0 + node.y1) / 2;
 				tip('<b>{0}</b> · {1}{2}'.format(esc(node.name), esc(format(node.value)), rows.join('')), x, y);
-				if (announce)
-					els.live.textContent = describe(node).join('. ');
+				if (!point && els.focus) {
+					els.focus.setAttribute('x', (node.x0 - 3).toFixed(1));
+					els.focus.setAttribute('y', (node.y0 - 3).toFixed(1));
+					els.focus.setAttribute('width', (node.x1 - node.x0 + 6).toFixed(1));
+					els.focus.setAttribute('height', Math.max(7, node.y1 - node.y0 + 6).toFixed(1));
+					els.focus.style.display = '';
+				}
+				announce && (els.live.textContent = describe(node));
 			};
 
 			var showlink = function(l, point) {
 				highlight([l.source, l.target], [l]);
-				tip('<div>{0} → {1}</div><b>{2}</b> · {3}'.format(esc(l.source.name), esc(l.target.name), esc(format(l.value)), esc(fmt.share.format(l.source.outvalue ? l.value / l.source.outvalue : 0))), point.x, point.y);
+				tip('<div>{0} {4} {1}</div><b>{2}</b> · {3}'.format(esc(l.source.name), esc(l.target.name), esc(format(l.value)), esc(share(l.value, l.source.outvalue)), l.back ? '↩' : '→'), point.x, point.y);
 			};
 
 			var hide = function() {
@@ -440,23 +810,51 @@
 					old[i].classList.remove(cls + '-on');
 				self.rclass(cls + '-active');
 				self.rclass(cls + '-hover');
+				els.focus && (els.focus.style.display = 'none');
 			};
 
 			var run = function(node) {
 				node && config.click && self.EXEC(config.click, { id: node.id, name: node.name, value: node.value, inputs: node.invalue, outputs: node.outvalue, item: node.item }, self);
 			};
 
+			// The node of the next column nearest to the middle of the current one
+			var across = function(dir) {
+				var list = null;
+				for (var i = 0; i < cols.length; i++) {
+					if (cols[i].indexOf(cursor) !== -1)
+						list = cols[i + dir];
+				}
+				if (!list)
+					return cursor;
+				var mid = (cursor.y0 + cursor.y1) / 2;
+				var best = list[0];
+				for (var j = 1; j < list.length; j++) {
+					if (Math.abs((list[j].y0 + list[j].y1) / 2 - mid) < Math.abs((best.y0 + best.y1) / 2 - mid))
+						best = list[j];
+				}
+				return best;
+			};
+
+			var setlabel = function() {
+				els.title.innerHTML = config.label || label;
+				var text = els.title.textContent.trim();
+				self.tclass(cls + '-notitle', !text);
+				text ? els.body.setAttribute('aria-label', text) : els.body.removeAttribute('aria-label');
+			};
+
 			self.make = function() {
 
 				label = self.html().trim();
 				self.aclass(cls);
-				self.html(('<div class="{0}-title"></div><div class="{0}-body" tabindex="0" role="group"><svg aria-hidden="true" focusable="false"></svg><div class="{0}-tip" aria-hidden="true"></div><div class="{0}-nodata"><i class="ti ti-project-diagram" aria-hidden="true"></i></div></div>' +
-					'<div class="{0}-sr {0}-table"></div><div class="{0}-sr" aria-live="polite"></div>').format(cls));
+				self.html(('<div class="{0}-title"></div><div class="{0}-body" tabindex="0" role="group"><svg aria-hidden="true" focusable="false"></svg><div class="{0}-tip" aria-hidden="true"></div><div class="{0}-nodata"><i class="ti ti-project-diagram" aria-hidden="true"></i><span></span></div></div>' +
+					'<div class="{0}-legend"></div><div class="{0}-sr {0}-table"></div><div class="{0}-sr" aria-live="polite"></div>').format(cls));
 
 				els.title = self.find(cls2 + '-title')[0];
 				els.body = self.find(cls2 + '-body')[0];
 				els.svg = self.find(cls2 + '-body svg')[0];
 				els.tip = self.find(cls2 + '-tip')[0];
+				els.empty = self.find(cls2 + '-nodata span')[0];
+				els.legend = self.find(cls2 + '-legend')[0];
 				els.table = self.find(cls2 + '-table')[0];
 				els.live = self.find(cls2 + '-sr[aria-live]')[0];
 
@@ -467,11 +865,12 @@
 					var point = { x: e.clientX - rect.left, y: e.clientY - rect.top };
 					var t = e.target;
 					if (t.hasAttribute && t.hasAttribute('data-node')) {
-						cursor = -1;
+						cursor = null;
+						els.focus && (els.focus.style.display = 'none');
 						shownode(nodes[+t.getAttribute('data-node')], point);
 					} else if (t.hasAttribute && t.hasAttribute('data-link'))
 						showlink(links[+t.getAttribute('data-link')], point);
-					else
+					else if (!cursor)
 						hide();
 				});
 
@@ -483,44 +882,91 @@
 					run(nodes[+this.getAttribute('data-node')]);
 				});
 
-				// The keyboard goes through the nodes column by column
+				// Left and right go to the nearest node of the next column, up and down through the column
 				self.event('keydown', cls2 + '-body', function(e) {
-					if (!order.length)
+					if (!cols.length)
 						return;
+					var col, index;
+					if (cursor) {
+						for (var i = 0; i < cols.length; i++) {
+							if (cols[i].indexOf(cursor) !== -1) {
+								col = cols[i];
+								index = col.indexOf(cursor);
+							}
+						}
+					}
 					switch (e.key) {
 						case 'ArrowRight':
-						case 'ArrowDown':
-							cursor = Math.min(order.length - 1, cursor + 1);
-							break;
 						case 'ArrowLeft':
+						case 'ArrowDown':
 						case 'ArrowUp':
-							cursor = Math.max(0, cursor - 1);
-							break;
 						case 'Home':
-							cursor = 0;
-							break;
 						case 'End':
-							cursor = order.length - 1;
-							break;
+							e.preventDefault();
+							if (!cursor || !col)
+								cursor = cols[0][0];
+							else if (e.key === 'ArrowRight')
+								cursor = across(1);
+							else if (e.key === 'ArrowLeft')
+								cursor = across(-1);
+							else if (e.key === 'ArrowDown')
+								cursor = col[Math.min(col.length - 1, index + 1)];
+							else if (e.key === 'ArrowUp')
+								cursor = col[Math.max(0, index - 1)];
+							else if (e.key === 'Home')
+								cursor = col[0];
+							else
+								cursor = col[col.length - 1];
+							shownode(cursor, null, true);
+							return;
 						case 'Enter':
 						case ' ':
 							e.preventDefault();
-							cursor !== -1 && run(order[cursor]);
+							cursor && run(cursor);
 							return;
 						case 'Escape':
-							cursor = -1;
+							cursor = null;
 							hide();
 							return;
-						default:
-							return;
 					}
-					e.preventDefault();
-					shownode(order[cursor], null, true);
 				});
 
 				self.event('blur', cls2 + '-body', function() {
-					cursor = -1;
+					cursor = null;
 					hide();
+				});
+
+				self.event('click', cls2 + '-key', function() {
+					var id = this.getAttribute('data-id');
+					if (hidden[id])
+						delete hidden[id];
+					else
+						hidden[id] = 1;
+					this.setAttribute('aria-pressed', hidden[id] ? 'false' : 'true');
+					cursor = null;
+					build();
+					draw(true);
+				});
+
+				self.event('mouseover focusin', cls2 + '-key', function() {
+					var id = this.getAttribute('data-id');
+					for (var i = 0; i < nodes.length; i++) {
+						if (nodes[i].id === id) {
+							var node = nodes[i];
+							var list = [node];
+							node.inputs.forEach(function(l) {
+								list.push(l.source);
+							});
+							node.outputs.forEach(function(l) {
+								list.push(l.target);
+							});
+							highlight(list, node.inputs.concat(node.outputs));
+						}
+					}
+				});
+
+				self.event('mouseout focusout', cls2 + '-key', function() {
+					!cursor && hide();
 				});
 
 				if (window.ResizeObserver) {
@@ -534,22 +980,32 @@
 			self.configure = function(key, value, init) {
 				switch (key) {
 					case 'label':
-						els.title.innerHTML = value || label;
-						var text = els.title.textContent.trim();
-						self.tclass(cls + '-notitle', !text);
-						text ? els.body.setAttribute('aria-label', text) : els.body.removeAttribute('aria-label');
+						setlabel();
 						!init && draw();
 						break;
 					case 'style':
 						self.tclass(cls + '-minimal', value === 'minimal');
 						break;
+					case 'empty':
+						els.empty.textContent = value || '';
+						break;
 					case 'click':
 						self.tclass(cls + '-clickable', !!value);
+						break;
+					case 'legend':
+						!init && renderlegend();
+						break;
+					case 'loops':
+						if (!init) {
+							build();
+							draw(true);
+						}
 						break;
 					case 'height':
 					case 'nodewidth':
 					case 'gap':
-						!init && draw();
+					case 'align':
+						!init && draw(true);
 						break;
 					case 'format':
 					case 'decimals':
@@ -566,10 +1022,12 @@
 
 			self.setter = function(value) {
 				parse(value);
-				draw();
+				renderlegend();
+				draw(true);
 			};
 
 			self.destroy = function() {
+				anim && cancelAnimationFrame(anim);
 				observer && observer.disconnect();
 				clearTimeout2(self.ID + 'resize');
 			};
@@ -580,11 +1038,13 @@
 
 	<div style="max-width:960px;padding:12px;display:grid;gap:16px">
 
-		<ui-component name="flowchart" path="flow.paths" config="height:170;gap:8;click:onnodeclick">From the source to the purchase</ui-component>
+		<ui-component name="flowchart" path="flow.paths" config="height:150;gap:6;click:onnodeclick">From the source to the purchase</ui-component>
 
 		<ui-component name="flowchart" path="flow.agents" config="height:300">How AI agents move through the site</ui-component>
 
-		<ui-component name="flowchart" path="flow.empty" config="height:140">No data yet</ui-component>
+		<ui-component name="flowchart" path="flow.tickets" config="height:200;align:left;legend:true;nodewidth:16">Support tickets, with a loop back to triage</ui-component>
+
+		<ui-component name="flowchart" path="flow.empty" config="height:140;empty:No data yet">No data yet</ui-component>
 
 	</div>
 
@@ -615,6 +1075,16 @@
 				{ source: 'docs', target: 'answer', value: 2120 }
 			]
 		});
+
+		SET('flow.tickets', { links: [
+			{ from: 'New', to: 'Triage', value: 420 },
+			{ from: 'Triage', to: 'Support', value: 300 },
+			{ from: 'Triage', to: 'Developers', value: 120 },
+			{ from: 'Support', to: 'Solved', value: 260 },
+			{ from: 'Support', to: 'Developers', value: 40 },
+			{ from: 'Developers', to: 'Solved', value: 130 },
+			{ from: 'Developers', to: 'Triage', value: 30 }
+		] });
 
 		SET('flow.empty', null);
 

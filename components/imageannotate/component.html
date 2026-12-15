@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body style="padding:12px">
+
+	<style component>
+
+		.ui-imageannotate { margin-bottom: var(--margin); font-size: 13px; color: #1F1F1F; }
+		.ui-imageannotate-label { margin-bottom: 6px; font-size: 12px; font-weight: 600; color: #6B6B6B; }
+		.ui-imageannotate-label:empty { display: none; }
+
+		/* Toolbar: the tools in one group, the colour, the width and the history in the other; the groups wrap */
+		.ui-imageannotate-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 6px; padding: 3px; border: 1px solid #E2E2E2; border-radius: 10px; background: #F7F7F8; }
+		.ui-imageannotate-readonly .ui-imageannotate-bar { display: none; }
+		.ui-imageannotate-group { display: flex; align-items: center; gap: 2px; }
+		.ui-imageannotate-button { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 17px; cursor: pointer; }
+		.ui-imageannotate-button:hover:not(:disabled) { background: rgba(var(--rgb), .1); color: var(--color); }
+		.ui-imageannotate-button:focus { outline: none; }
+		.ui-imageannotate-button:focus-visible, .ui-imageannotate-colour:focus-visible, .ui-imageannotate-width:focus-visible { outline: 2px solid var(--color); outline-offset: 1px; }
+		.ui-imageannotate-button:disabled { opacity: .35; cursor: default; }
+		/* The current tool: filled and with a bar under it, not only a colour */
+		.ui-imageannotate-button[aria-pressed="true"] { background: var(--color); color: #FFF; }
+		.ui-imageannotate-button[aria-pressed="true"]::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 5px; height: 2px; border-radius: 1px; background: currentColor; }
+		.ui-imageannotate-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+		.ui-imageannotate-colour { width: 44px; height: 44px; padding: 6px; box-sizing: border-box; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
+		.ui-imageannotate-colour::-webkit-color-swatch-wrapper { padding: 0; }
+		.ui-imageannotate-colour::-webkit-color-swatch { border: 1px solid rgba(0, 0, 0, .25); border-radius: 50%; }
+		.ui-imageannotate-colour::-moz-color-swatch { border: 1px solid rgba(0, 0, 0, .25); border-radius: 50%; }
+		.ui-imageannotate-width { width: 64px; height: 44px; padding: 0 4px; border: 1px solid #DADADA; border-radius: 8px; background: #FFF; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+
+		/* The stage is the image with the drawing on top; it keeps the proportions of the image */
+		.ui-imageannotate-area { text-align: center; line-height: 0; }
+		.ui-imageannotate-stage { position: relative; display: inline-block; max-width: 100%; border-radius: 8px; background: #EFEFEF; touch-action: none; user-select: none; -webkit-user-select: none; vertical-align: top; }
+		.ui-imageannotate-stage:focus { outline: none; }
+		.ui-imageannotate-stage:focus-visible { outline: 2px solid var(--color); outline-offset: 2px; }
+		.ui-imageannotate-image { display: block; max-width: 100%; height: auto; border-radius: 8px; pointer-events: none; -webkit-user-drag: none; }
+		.ui-imageannotate-noimage .ui-imageannotate-stage { width: 100%; min-height: 140px; }
+		.ui-imageannotate-noimage .ui-imageannotate-image { display: none; }
+		.ui-imageannotate-empty { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; line-height: 1.4; color: #6B6B6B; }
+		.ui-imageannotate-noimage .ui-imageannotate-empty { display: flex; }
+		.ui-imageannotate-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; cursor: crosshair; }
+		.ui-imageannotate-toolselect .ui-imageannotate-svg { cursor: default; }
+		.ui-imageannotate-toolselect .ui-imageannotate-hit { cursor: move; }
+		.ui-imageannotate-toolselect .ui-imageannotate-hit, .ui-imageannotate-toolselect .ui-imageannotate-handle { pointer-events: all; }
+		.ui-imageannotate-hit, .ui-imageannotate-handle { pointer-events: none; }
+		.ui-imageannotate-readonly .ui-imageannotate-svg { cursor: default; pointer-events: none; }
+		.ui-imageannotate-box { fill: none; stroke: var(--color); stroke-width: 1.5; stroke-dasharray: 5 4; pointer-events: none; }
+		.ui-imageannotate-knob { fill: #FFF; stroke: var(--color); stroke-width: 2; pointer-events: none; }
+		.ui-imageannotate-handle[data-handle="nw"], .ui-imageannotate-handle[data-handle="se"] { cursor: nwse-resize; }
+		.ui-imageannotate-handle[data-handle="ne"], .ui-imageannotate-handle[data-handle="sw"] { cursor: nesw-resize; }
+		.ui-imageannotate-handle[data-handle="p1"], .ui-imageannotate-handle[data-handle="p2"] { cursor: crosshair; }
+		.ui-imageannotate-input { position: absolute; z-index: 2; min-width: 120px; max-width: 80%; height: 36px; box-sizing: border-box; padding: 0 8px; border: 2px solid var(--color); border-radius: 6px; background: rgba(255, 255, 255, .96); color: #1F1F1F; font: 600 15px/1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; line-height: normal; box-shadow: 0 4px 14px rgba(0, 0, 0, .2); }
+		.ui-imageannotate-input:focus { outline: none; }
+		.ui-imageannotate-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+		.ui-dark .ui-imageannotate { color: #E6E6E6; }
+		.ui-dark .ui-imageannotate-label, .ui-dark .ui-imageannotate-empty { color: #A0A0A0; }
+		.ui-dark .ui-imageannotate-bar { border-color: #3A3A3A; background: #252526; }
+		.ui-dark .ui-imageannotate-width { border-color: #444; background: #1E1E1E; }
+		.ui-dark .ui-imageannotate-stage { background: #2A2A2A; }
+		.ui-dark .ui-imageannotate-colour::-webkit-color-swatch { border-color: rgba(255, 255, 255, .35); }
+		.ui-dark .ui-imageannotate-input { background: rgba(30, 30, 30, .96); color: #F0F0F0; }
+
+		@media (forced-colors: active) {
+			.ui-imageannotate-bar, .ui-imageannotate-width { border: 1px solid CanvasText; }
+			.ui-imageannotate-button[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+			.ui-imageannotate-svg { forced-color-adjust: none; }
+			.ui-imageannotate-box, .ui-imageannotate-knob { stroke: Highlight; }
+			.ui-imageannotate-button:focus-visible, .ui-imageannotate-stage:focus-visible { outline: 2px solid Highlight; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('imageannotate', 'src:;alt:;height:0;readonly:false;tool:rect;color:#E53935;width:4;widths:2,4,6,8;fontsize:18;select:Select;rect:Rectangle;ellipse:Ellipse;arrow:Arrow;pen:Freehand;text:Text;colour:Colour;linewidth:Line width;undo:Undo;redo:Redo;remove:Delete;placeholder:Type and press Enter;empty:No image;count:{0} annotations;locale:;change:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var els = {};
+			var items = [];          // the annotations being shown (a clone of the model, changed while dragging)
+			var lastjson = null;     // the JSON of the last value written by this instance
+			var undos = [];
+			var redos = [];
+			var selected = -1;
+			var tool = 'rect';
+			var colour = '#E53935';
+			var linewidth = 4;
+			var action = null;       // the current pointer action
+			var pending = null;      // the JSON before a series of key presses (one undo step)
+			var editing = null;      // the text being written { index, x, y }
+			var observer = null;
+			var label = '';
+			var measurer = null;
+			var FONT = 'system-ui, -apple-system, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif';
+			var TOOLS = ['select', 'rect', 'ellipse', 'arrow', 'pen', 'text'];
+			var KEYS = { v: 'select', r: 'rect', e: 'ellipse', a: 'arrow', p: 'pen', t: 'text' };
+			var SHORT = { select: 'V', rect: 'R', ellipse: 'E', arrow: 'A', pen: 'P', text: 'T' };
+			var ICONS = {
+				select: '<path d="M5 3l14 7-6 2-2 6z"/>',
+				rect: '<rect x="4" y="5" width="16" height="14" rx="1.5"/>',
+				ellipse: '<ellipse cx="12" cy="12" rx="9" ry="7"/>',
+				arrow: '<path d="M5 19L19 5M10 5h9v9"/>',
+				pen: '<path d="M3 17c3-6 5 2 8-3s4-8 8-6"/><path d="M15 19l5-5"/>',
+				text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'
+			};
+
+			var r4 = function(n) {
+				return Math.round(n * 10000) / 10000;
+			};
+
+			var clamp = function(n, min, max) {
+				return Math.max(min, Math.min(max, n));
+			};
+
+			var esc = function(text) {
+				return Thelpers.encode(text == null ? '' : text + '');
+			};
+
+			var colourok = function(value) {
+				return typeof value === 'string' && /^#[0-9a-f]{3,8}$|^(rgb|hsl)a?\([\d\s.,%]+\)$|^[a-z]{3,20}$/i.test(value) ? value : (config.color || '#E53935');
+			};
+
+			var locale = function() {
+				return config.locale || document.documentElement.lang || undefined;
+			};
+
+			var num = function(value) {
+				try {
+					return new Intl.NumberFormat(locale()).format(value);
+				} catch (e) {
+					return value + '';
+				}
+			};
+
+			// Normalizes one annotation of the model; an invalid one is dropped
+			var normalizeone = function(item) {
+				if (!item || typeof item !== 'object')
+					return null;
+				var n = function(v) {
+					v = +v;
+					return isFinite(v) ? r4(v) : 0;
+				};
+				var out = { type: item.type, color: colourok(item.color) };
+				switch (item.type) {
+					case 'rect':
+					case 'ellipse':
+						out.x = n(item.x);
+						out.y = n(item.y);
+						out.w = Math.abs(n(item.w));
+						out.h = Math.abs(n(item.h));
+						out.width = +item.width > 0 ? +item.width : (config.width || 4);
+						return out;
+					case 'arrow':
+						out.x1 = n(item.x1);
+						out.y1 = n(item.y1);
+						out.x2 = n(item.x2);
+						out.y2 = n(item.y2);
+						out.width = +item.width > 0 ? +item.width : (config.width || 4);
+						return out;
+					case 'pen':
+						if (!(item.points instanceof Array) || !item.points.length)
+							return null;
+						out.points = [];
+						for (var i = 0; i < item.points.length; i++) {
+							var p = item.points[i];
+							p && out.points.push([n(p[0]), n(p[1])]);
+						}
+						out.width = +item.width > 0 ? +item.width : (config.width || 4);
+						return out;
+					case 'text':
+						if (!item.text)
+							return null;
+						out.x = n(item.x);
+						out.y = n(item.y);
+						out.text = (item.text + '').substring(0, 500);
+						out.size = +item.size > 0 ? +item.size : (config.fontsize || 18);
+						return out;
+				}
+				return null;
+			};
+
+			var normalize = function(value) {
+				var list = [];
+				if (value instanceof Array) {
+					for (var i = 0; i < value.length; i++) {
+						var item = normalizeone(value[i]);
+						item && list.push(item);
+					}
+				}
+				return list;
+			};
+
+			var clone = function(list) {
+				return JSON.parse(JSON.stringify(list));
+			};
+
+			/* ---------- geometry ---------- */
+
+			// Screen pixels per pixel of the image: the widths and the text sizes of the model are in pixels of the image
+			var scale = function() {
+				var nw = els.image.naturalWidth;
+				return config.src && nw && els.stage.clientWidth ? els.stage.clientWidth / nw : 1;
+			};
+
+			var toimage = function(px) {
+				return Math.round(px / scale() * 10) / 10;
+			};
+
+			var textwidth = function(text, size) {
+				if (!measurer)
+					measurer = document.createElement('canvas').getContext('2d');
+				measurer.font = '600 ' + size + 'px ' + FONT;
+				return measurer.measureText(text).width;
+			};
+
+			// The bounding box in relative units; W and H are the size of the stage in pixels
+			var bbox = function(item, W, H, k) {
+				switch (item.type) {
+					case 'rect':
+					case 'ellipse':
+						return { x: item.x, y: item.y, w: item.w, h: item.h };
+					case 'arrow':
+						return { x: Math.min(item.x1, item.x2), y: Math.min(item.y1, item.y2), w: Math.abs(item.x2 - item.x1), h: Math.abs(item.y2 - item.y1) };
+					case 'pen':
+						var minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
+						for (var i = 0; i < item.points.length; i++) {
+							var p = item.points[i];
+							minx = Math.min(minx, p[0]);
+							miny = Math.min(miny, p[1]);
+							maxx = Math.max(maxx, p[0]);
+							maxy = Math.max(maxy, p[1]);
+						}
+						return { x: minx, y: miny, w: maxx - minx, h: maxy - miny };
+					case 'text':
+						if (k == null)
+							k = scale();
+						return { x: item.x, y: item.y, w: (textwidth(item.text, item.size * k) + 8 * k) / W, h: item.size * k * 1.3 / H };
+				}
+			};
+
+			/* ---------- rendering (one renderer for the screen and for the export) ---------- */
+
+			// Light or dark halo for the text, the opposite of its colour
+			var halo = function(colour) {
+				var m = /^#([0-9a-f]{3}|[0-9a-f]{6})/i.exec(colour);
+				if (!m)
+					return 'rgba(255,255,255,.85)';
+				var hex = m[1].length === 3 ? m[1].replace(/(.)/g, '$1$1') : m[1];
+				var r = parseInt(hex.substring(0, 2), 16);
+				var g = parseInt(hex.substring(2, 4), 16);
+				var b = parseInt(hex.substring(4, 6), 16);
+				return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? 'rgba(0,0,0,.7)' : 'rgba(255,255,255,.85)';
+			};
+
+			var penpath = function(points, W, H) {
+				if (points.length === 1)
+					return 'M{0} {1}l0.01 0'.format(points[0][0] * W, points[0][1] * H);
+				var d = 'M' + (points[0][0] * W) + ' ' + (points[0][1] * H);
+				for (var i = 1; i < points.length - 1; i++) {
+					var a = points[i];
+					var b = points[i + 1];
+					d += 'Q{0} {1} {2} {3}'.format(a[0] * W, a[1] * H, (a[0] + b[0]) / 2 * W, (a[1] + b[1]) / 2 * H);
+				}
+				var last = points[points.length - 1];
+				return d + 'L' + (last[0] * W) + ' ' + (last[1] * H);
+			};
+
+			// One annotation as SVG; k scales the line widths and the text (the export at the natural size)
+			var shape = function(item, W, H, k, hit) {
+				var c = esc(item.color);
+				var sw = Math.max(0.75, (item.width || 4) * k);
+				var common = 'fill="none" stroke="{0}" stroke-width="{1}" stroke-linecap="round" stroke-linejoin="round"'.format(c, sw);
+				var hitattr = 'class="' + cls + '-hit" fill="transparent" stroke="transparent" stroke-width="' + Math.max(sw + 14, 18) + '"';
+				var out = '';
+				switch (item.type) {
+					case 'rect':
+						out = '<rect x="{0}" y="{1}" width="{2}" height="{3}" rx="{4}" '.format(item.x * W, item.y * H, item.w * W, item.h * H, 2 * k);
+						return out + common + ' />' + (hit ? out + hitattr + ' />' : '');
+					case 'ellipse':
+						out = '<ellipse cx="{0}" cy="{1}" rx="{2}" ry="{3}" '.format((item.x + item.w / 2) * W, (item.y + item.h / 2) * H, item.w / 2 * W, item.h / 2 * H);
+						return out + common + ' />' + (hit ? out + hitattr + ' />' : '');
+					case 'arrow':
+						var x1 = item.x1 * W, y1 = item.y1 * H, x2 = item.x2 * W, y2 = item.y2 * H;
+						var angle = Math.atan2(y2 - y1, x2 - x1);
+						var len = Math.max(10 * k, sw * 3.2);
+						var spread = 0.45;
+						var base = Math.min(len * 0.75, Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)));
+						var head = '{0},{1} {2},{3} {4},{5}'.format(x2, y2, x2 - len * Math.cos(angle - spread), y2 - len * Math.sin(angle - spread), x2 - len * Math.cos(angle + spread), y2 - len * Math.sin(angle + spread));
+						out = '<line x1="{0}" y1="{1}" x2="{2}" y2="{3}" '.format(x1, y1, x2 - base * Math.cos(angle), y2 - base * Math.sin(angle)) + common + ' />';
+						out += '<polygon points="{0}" fill="{1}" stroke="{1}" stroke-width="{2}" stroke-linejoin="round" />'.format(head, c, Math.max(1, sw / 2));
+						return out + (hit ? '<line x1="{0}" y1="{1}" x2="{2}" y2="{3}" '.format(x1, y1, x2, y2) + hitattr + ' />' : '');
+					case 'pen':
+						out = '<path d="{0}" '.format(penpath(item.points, W, H));
+						return out + common + ' />' + (hit ? out + hitattr.replace('fill="transparent"', 'fill="none"') + ' />' : '');
+					case 'text':
+						var size = item.size * k;
+						out = '<text x="{0}" y="{1}" fill="{2}" stroke="{3}" stroke-width="{4}" paint-order="stroke" stroke-linejoin="round" font-family="{5}" font-weight="600" font-size="{6}" dominant-baseline="text-before-edge">{7}</text>'.format(item.x * W + 4 * k, item.y * H + size * 0.1, c, halo(item.color), Math.max(2, size / 6), esc(FONT), size, esc(item.text));
+						if (hit) {
+							var box = bbox(item, W, H, k);
+							out += '<rect x="{0}" y="{1}" width="{2}" height="{3}" class="{4}-hit" fill="transparent" />'.format(box.x * W, box.y * H, box.w * W, box.h * H, cls);
+						}
+						return out;
+				}
+				return '';
+			};
+
+			var size = function() {
+				return { w: els.stage.clientWidth || 1, h: els.stage.clientHeight || 1 };
+			};
+
+			var coarse = function() {
+				return window.matchMedia && matchMedia('(pointer: coarse)').matches;
+			};
+
+			var render = function() {
+				var s = size();
+				var W = s.w;
+				var H = s.h;
+				var k = scale();
+				var html = '';
+				for (var i = 0; i < items.length; i++)
+					html += '<g data-index="{0}">{1}</g>'.format(i, shape(items[i], W, H, k, !config.readonly));
+				if (action && action.draft)
+					html += shape(action.draft, W, H, k, false);
+				if (selected !== -1 && items[selected] && !config.readonly) {
+					var item = items[selected];
+					var b = bbox(item, W, H);
+					var r = coarse() ? 22 : 12;
+					var knob = function(name, x, y) {
+						return '<rect class="{0}-knob" x="{1}" y="{2}" width="10" height="10" rx="2" /><circle class="{0}-handle" data-handle="{3}" cx="{4}" cy="{5}" r="{6}" fill="transparent" />'.format(cls, x - 5, y - 5, name, x, y, r);
+					};
+					html += '<rect class="{0}-box" x="{1}" y="{2}" width="{3}" height="{4}" />'.format(cls, b.x * W - 4, b.y * H - 4, b.w * W + 8, b.h * H + 8);
+					if (item.type === 'arrow') {
+						html += knob('p1', item.x1 * W, item.y1 * H) + knob('p2', item.x2 * W, item.y2 * H);
+					} else if (item.type !== 'text') {
+						html += knob('nw', b.x * W, b.y * H) + knob('ne', (b.x + b.w) * W, b.y * H) + knob('se', (b.x + b.w) * W, (b.y + b.h) * H) + knob('sw', b.x * W, (b.y + b.h) * H);
+					}
+				}
+				els.svg.setAttribute('viewBox', '0 0 {0} {1}'.format(W, H));
+				els.svg.innerHTML = html;
+			};
+
+			/* ---------- names for screen readers ---------- */
+
+			var describe = function(item) {
+				var name = config[item.type] || item.type;
+				return item.type === 'text' ? name + ': ' + item.text : name;
+			};
+
+			var summary = function() {
+				var text = (config.count || '{0}').format(num(items.length));
+				var texts = [];
+				for (var i = 0; i < items.length; i++)
+					texts.push(describe(items[i]));
+				return (label ? label + '. ' : '') + text + (texts.length ? ': ' + texts.join(', ') : '');
+			};
+
+			var announce = function(text) {
+				els.status.textContent = '';
+				setTimeout2(self.ID + 'announce', function() {
+					els.status.textContent = text;
+				}, 60);
+			};
+
+			var status = function() {
+				els.undo.disabled = !undos.length && !pending;
+				els.redo.disabled = !redos.length;
+				els.remove.disabled = selected === -1;
+				els.stage.setAttribute('aria-label', summary());
+			};
+
+			/* ---------- model ---------- */
+
+			var commit = function(before) {
+				undos.push(before);
+				if (undos.length > 100)
+					undos.shift();
+				redos = [];
+				write();
+			};
+
+			var write = function() {
+				var value = clone(items);
+				lastjson = JSON.stringify(value);
+				self.modify(value);
+				config.change && self.EXEC(config.change, value, self);
+				status();
+			};
+
+			// The changes of the keyboard become one undo step after a short pause
+			var flush = function() {
+				if (pending === null)
+					return;
+				var before = pending;
+				pending = null;
+				if (before !== JSON.stringify(items))
+					commit(before);
+				else
+					status();
+			};
+
+			var keychange = function() {
+				render();
+				status();
+				setTimeout2(self.ID + 'flush', flush, 600);
+			};
+
+			var history = function(from, to) {
+				flush();
+				if (!from.length)
+					return;
+				to.push(JSON.stringify(items));
+				items = JSON.parse(from.pop());
+				selected = -1;
+				render();
+				write();
+			};
+
+			var select = function(index, speak) {
+				selected = index >= 0 && index < items.length ? index : -1;
+				render();
+				status();
+				if (speak && selected !== -1)
+					announce('{0} ({1}/{2})'.format(describe(items[selected]), num(selected + 1), num(items.length)));
+			};
+
+			var settool = function(name, speak) {
+				if (TOOLS.indexOf(name) === -1)
+					name = 'rect';
+				tool = name;
+				for (var i = 0; i < TOOLS.length; i++)
+					self.tclass(cls + '-tool' + TOOLS[i], TOOLS[i] === name);
+				self.find(cls2 + '-tool').each(function() {
+					this.setAttribute('aria-pressed', this.getAttribute('data-tool') === name ? 'true' : 'false');
+				});
+				if (name !== 'select' && selected !== -1)
+					select(-1);
+				speak && announce(config[name] || name);
+			};
+
+			var remove = function() {
+				if (selected === -1 || config.readonly)
+					return;
+				flush();
+				var before = JSON.stringify(items);
+				var name = describe(items[selected]);
+				items.splice(selected, 1);
+				selected = -1;
+				render();
+				commit(before);
+				announce(name + ' - ' + config.remove);
+			};
+
+			/* ---------- moving and resizing ---------- */
+
+			var translate = function(item, dx, dy, origin) {
+				var o = origin || item;
+				var b = bbox(o, size().w, size().h);
+				// The shape stays inside the image
+				dx = clamp(dx, -b.x, 1 - b.x - b.w);
+				dy = clamp(dy, -b.y, 1 - b.y - b.h);
+				switch (item.type) {
+					case 'rect':
+					case 'ellipse':
+					case 'text':
+						item.x = r4(o.x + dx);
+						item.y = r4(o.y + dy);
+						break;
+					case 'arrow':
+						item.x1 = r4(o.x1 + dx);
+						item.y1 = r4(o.y1 + dy);
+						item.x2 = r4(o.x2 + dx);
+						item.y2 = r4(o.y2 + dy);
+						break;
+					case 'pen':
+						for (var i = 0; i < item.points.length; i++) {
+							item.points[i][0] = r4(o.points[i][0] + dx);
+							item.points[i][1] = r4(o.points[i][1] + dy);
+						}
+						break;
+				}
+			};
+
+			// Resizes by a handle: the opposite corner stays where it is
+			var resize = function(item, handle, px, py, origin) {
+				px = clamp(px, 0, 1);
+				py = clamp(py, 0, 1);
+				if (item.type === 'arrow') {
+					item[handle === 'p1' ? 'x1' : 'x2'] = r4(px);
+					item[handle === 'p1' ? 'y1' : 'y2'] = r4(py);
+					return;
+				}
+				var b = bbox(origin, 1, 1);
+				var fx = handle === 'nw' || handle === 'sw' ? b.x + b.w : b.x;
+				var fy = handle === 'nw' || handle === 'ne' ? b.y + b.h : b.y;
+				var nx = Math.min(fx, px);
+				var ny = Math.min(fy, py);
+				var nw = Math.max(0.005, Math.abs(px - fx));
+				var nh = Math.max(0.005, Math.abs(py - fy));
+				if (item.type === 'pen') {
+					for (var i = 0; i < item.points.length; i++) {
+						var p = origin.points[i];
+						item.points[i][0] = r4(nx + (b.w ? (p[0] - b.x) / b.w : 0) * nw);
+						item.points[i][1] = r4(ny + (b.h ? (p[1] - b.y) / b.h : 0) * nh);
+					}
+					return;
+				}
+				item.x = r4(nx);
+				item.y = r4(ny);
+				item.w = r4(nw);
+				item.h = r4(nh);
+			};
+
+			// The arrows of the keyboard: a move, or a change of the size with Alt
+			var nudge = function(dx, dy, grow) {
+				var item = items[selected];
+				if (!item)
+					return;
+				if (pending === null)
+					pending = JSON.stringify(items);
+				if (!grow) {
+					translate(item, dx, dy);
+				} else if (item.type === 'text') {
+					item.size = clamp(Math.round((item.size + (dx + dy > 0 ? 1 : -1) / scale()) * 10) / 10, 4, 2000);
+				} else if (item.type === 'arrow') {
+					item.x2 = r4(clamp(item.x2 + dx, 0, 1));
+					item.y2 = r4(clamp(item.y2 + dy, 0, 1));
+				} else {
+					var b = bbox(item, 1, 1);
+					resize(item, 'se', b.x + b.w + dx, b.y + b.h + dy, clone([item])[0]);
+				}
+				keychange();
+			};
+
+			/* ---------- drawing ---------- */
+
+			var point = function(e) {
+				var rect = els.stage.getBoundingClientRect();
+				return { x: clamp((e.clientX - rect.left) / rect.width, 0, 1), y: clamp((e.clientY - rect.top) / rect.height, 0, 1) };
+			};
+
+			var draft = function(p) {
+				var base = { type: tool, color: colour };
+				switch (tool) {
+					case 'rect':
+					case 'ellipse':
+						base.x = r4(p.x);
+						base.y = r4(p.y);
+						base.w = 0;
+						base.h = 0;
+						base.width = toimage(linewidth);
+						break;
+					case 'arrow':
+						base.x1 = base.x2 = r4(p.x);
+						base.y1 = base.y2 = r4(p.y);
+						base.width = toimage(linewidth);
+						break;
+					case 'pen':
+						base.points = [[r4(p.x), r4(p.y)]];
+						base.width = toimage(linewidth);
+						break;
+				}
+				return base;
+			};
+
+			var drawmove = function(d, start, p, e) {
+				switch (d.type) {
+					case 'rect':
+					case 'ellipse':
+						var w = Math.abs(p.x - start.x);
+						var h = Math.abs(p.y - start.y);
+						// Shift: a square or a circle
+						if (e.shiftKey) {
+							var s = size();
+							var m = Math.max(w * s.w, h * s.h);
+							w = m / s.w;
+							h = m / s.h;
+						}
+						d.x = r4(p.x < start.x ? start.x - w : start.x);
+						d.y = r4(p.y < start.y ? start.y - h : start.y);
+						d.w = r4(w);
+						d.h = r4(h);
+						break;
+					case 'arrow':
+						d.x2 = r4(p.x);
+						d.y2 = r4(p.y);
+						break;
+					case 'pen':
+						var last = d.points[d.points.length - 1];
+						var sz = size();
+						if (Math.abs(p.x - last[0]) * sz.w + Math.abs(p.y - last[1]) * sz.h >= 2)
+							d.points.push([r4(p.x), r4(p.y)]);
+						break;
+				}
+			};
+
+			var bigenough = function(d) {
+				var s = size();
+				switch (d.type) {
+					case 'rect':
+					case 'ellipse':
+						return d.w * s.w > 3 && d.h * s.h > 3;
+					case 'arrow':
+						return Math.abs(d.x2 - d.x1) * s.w + Math.abs(d.y2 - d.y1) * s.h > 6;
+					case 'pen':
+						return d.points.length > 1;
+				}
+				return false;
+			};
+
+			var add = function(item) {
+				var before = JSON.stringify(items);
+				items.push(item);
+				selected = -1;
+				render();
+				commit(before);
+				announce(describe(item) + ' (' + num(items.length) + ')');
+			};
+
+			/* ---------- text ---------- */
+
+			var opentext = function(x, y, index) {
+				closetext(false);
+				var s = size();
+				var current = index != null ? items[index] : null;
+				editing = { index: index != null ? index : -1, x: x, y: y };
+				var input = els.input;
+				input.value = current ? current.text : '';
+				input.style.left = Math.min(x * s.w, Math.max(0, s.w - 140)) + 'px';
+				input.style.top = Math.min(y * s.h, Math.max(0, s.h - 36)) + 'px';
+				input.style.color = '';
+				input.hidden = false;
+				input.focus();
+			};
+
+			var closetext = function(save) {
+				if (!editing)
+					return;
+				var e = editing;
+				var text = els.input.value.trim();
+				editing = null;
+				els.input.hidden = true;
+				if (!save)
+					return;
+				if (e.index !== -1) {
+					var item = items[e.index];
+					if (!item || item.text === text)
+						return;
+					var before = JSON.stringify(items);
+					if (text)
+						item.text = text;
+					else {
+						items.splice(e.index, 1);
+						selected = -1;
+					}
+					render();
+					commit(before);
+				} else if (text)
+					add({ type: 'text', x: r4(e.x), y: r4(e.y), text: text, color: colour, size: toimage(config.fontsize || 18) });
+			};
+
+			/* ---------- export ---------- */
+
+			// PNG of the image with the annotations at the natural size of the image: callback(dataurl) or callback(null)
+			self.export = function(callback, type) {
+				var img = els.image;
+				var nw = img.naturalWidth;
+				var nh = img.naturalHeight;
+				if (!config.src || !nw || !nh) {
+					callback && callback(null);
+					return;
+				}
+				var html = '';
+				for (var i = 0; i < items.length; i++)
+					html += shape(items[i], nw, nh, 1, false);
+				var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="{0}" height="{1}" viewBox="0 0 {0} {1}">{2}</svg>'.format(nw, nh, html);
+				var layer = new Image();
+				layer.onload = function() {
+					var canvas = document.createElement('canvas');
+					canvas.width = nw;
+					canvas.height = nh;
+					var c = canvas.getContext('2d');
+					try {
+						c.drawImage(img, 0, 0, nw, nh);
+						c.drawImage(layer, 0, 0, nw, nh);
+						callback && callback(canvas.toDataURL(type || 'image/png'));
+					} catch (e) {
+						// An image of another origin without CORS cannot be exported
+						callback && callback(null);
+					}
+				};
+				layer.onerror = function() {
+					callback && callback(null);
+				};
+				layer.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+			};
+
+			/* ---------- keyboard ---------- */
+
+			var keydown = function(e) {
+
+				if (config.readonly || e.target !== els.stage)
+					return;
+
+				var key = e.key;
+				var mod = e.ctrlKey || e.metaKey;
+				var lower = (key || '').toLowerCase();
+
+				if (mod && lower === 'z') {
+					e.preventDefault();
+					e.shiftKey ? history(redos, undos) : history(undos, redos);
+					return;
+				}
+
+				if (mod && lower === 'y') {
+					e.preventDefault();
+					history(redos, undos);
+					return;
+				}
+
+				if (mod || (e.altKey && key.indexOf('Arrow') !== 0))
+					return;
+
+				if (key.indexOf('Arrow') === 0) {
+					if (selected === -1)
+						return;
+					e.preventDefault();
+					var step = e.shiftKey ? 0.05 : 0.01;
+					var dx = key === 'ArrowLeft' ? -step : key === 'ArrowRight' ? step : 0;
+					var dy = key === 'ArrowUp' ? -step : key === 'ArrowDown' ? step : 0;
+					nudge(dx, dy, e.altKey);
+					return;
+				}
+
+				switch (key) {
+					case 'Delete':
+					case 'Backspace':
+						if (selected !== -1) {
+							e.preventDefault();
+							remove();
+						}
+						return;
+					case 'Escape':
+						if (selected !== -1) {
+							e.preventDefault();
+							flush();
+							select(-1);
+						}
+						return;
+					case 'Enter':
+						e.preventDefault();
+						if (tool === 'select') {
+							if (selected !== -1 && items[selected].type === 'text')
+								opentext(items[selected].x, items[selected].y, selected);
+							return;
+						}
+						// A shape of a default size in the middle of the image
+						if (tool === 'text') {
+							opentext(0.4, 0.45);
+							return;
+						}
+						if (tool === 'pen')
+							return;
+						var d = draft({ x: 0.35, y: 0.35 });
+						if (tool === 'arrow') {
+							d.x1 = 0.35;
+							d.y1 = 0.65;
+							d.x2 = 0.65;
+							d.y2 = 0.35;
+						} else {
+							d.w = 0.3;
+							d.h = 0.3;
+						}
+						add(d);
+						settool('select');
+						select(items.length - 1, true);
+						return;
+				}
+
+				if (key === 'n' || key === 'N') {
+					if (!items.length)
+						return;
+					e.preventDefault();
+					flush();
+					if (tool !== 'select')
+						settool('select');
+					var next = selected === -1 ? (e.shiftKey ? items.length - 1 : 0) : (selected + (e.shiftKey ? -1 : 1) + items.length) % items.length;
+					select(next, true);
+					return;
+				}
+
+				if (KEYS[lower] && !e.shiftKey) {
+					e.preventDefault();
+					flush();
+					settool(KEYS[lower], true);
+				}
+			};
+
+			self.make = function() {
+
+				// The label is the content of the tag (markup and @(...) translations are allowed)
+				label = self.html().trim();
+
+				var tools = '';
+				for (var i = 0; i < TOOLS.length; i++)
+					tools += '<button type="button" class="{0}-button {0}-tool" data-tool="{1}" aria-pressed="false" aria-keyshortcuts="{2}"><svg class="{0}-icon" viewBox="0 0 24 24" aria-hidden="true">{3}</svg></button>'.format(cls, TOOLS[i], SHORT[TOOLS[i]], ICONS[TOOLS[i]]);
+
+				self.aclass(cls);
+				self.html(('<div class="{0}-label"></div>' +
+					'<div class="{0}-bar" role="toolbar"><div class="{0}-group">' + tools + '</div>' +
+					'<div class="{0}-group"><input type="color" class="{0}-colour" /><select class="{0}-width"></select>' +
+					'<button type="button" class="{0}-button {0}-undo" aria-keyshortcuts="Control+Z Meta+Z"><i class="ti ti-undo" aria-hidden="true"></i></button>' +
+					'<button type="button" class="{0}-button {0}-redo" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"><i class="ti ti-redo" aria-hidden="true"></i></button>' +
+					'<button type="button" class="{0}-button {0}-remove" aria-keyshortcuts="Delete"><i class="ti ti-trash" aria-hidden="true"></i></button></div></div>' +
+					'<div class="{0}-area"><div class="{0}-stage" tabindex="0" role="application"><img class="{0}-image" alt="" draggable="false" /><svg class="{0}-svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg><div class="{0}-empty"></div><input type="text" class="{0}-input" hidden maxlength="500" /></div></div>' +
+					'<div class="{0}-sr {0}-status" role="status" aria-live="polite"></div>').format(cls));
+
+				var names = ['label', 'bar', 'colour', 'width', 'undo', 'redo', 'remove', 'stage', 'image', 'svg', 'empty', 'input', 'status'];
+				for (var j = 0; j < names.length; j++)
+					els[names[j]] = self.find(cls2 + '-' + names[j])[0];
+
+				els.label.innerHTML = label;
+				label = els.label.textContent.trim();
+
+				els.image.addEventListener('load', function() {
+					self.rclass(cls + '-noimage');
+					render();
+				});
+
+				els.image.addEventListener('error', function() {
+					self.aclass(cls + '-noimage');
+					render();
+				});
+
+				self.event('click', cls2 + '-tool', function() {
+					if (config.readonly)
+						return;
+					flush();
+					closetext(true);
+					settool(this.getAttribute('data-tool'));
+				});
+
+				self.event('click', cls2 + '-undo', function() {
+					config.readonly || history(undos, redos);
+				});
+
+				self.event('click', cls2 + '-redo', function() {
+					config.readonly || history(redos, undos);
+				});
+
+				self.event('click', cls2 + '-remove', remove);
+
+				// The colour and the width are for the next shapes and for the selected one
+				self.event('change', cls2 + '-colour', function() {
+					colour = this.value;
+					var item = items[selected];
+					if (item && !config.readonly && item.color !== colour) {
+						flush();
+						var before = JSON.stringify(items);
+						item.color = colour;
+						render();
+						commit(before);
+					}
+				});
+
+				self.event('change', cls2 + '-width', function() {
+					linewidth = +this.value || 4;
+					var item = items[selected];
+					if (item && !config.readonly && item.type !== 'text' && item.width !== toimage(linewidth)) {
+						flush();
+						var before = JSON.stringify(items);
+						item.width = toimage(linewidth);
+						render();
+						commit(before);
+					}
+				});
+
+				self.event('keydown', cls2 + '-stage', keydown);
+				self.event('blur', cls2 + '-stage', flush);
+
+				self.event('keydown', cls2 + '-input', function(e) {
+					if (e.key === 'Enter') {
+						e.preventDefault();
+						closetext(true);
+						els.stage.focus();
+					} else if (e.key === 'Escape') {
+						e.preventDefault();
+						closetext(false);
+						els.stage.focus();
+					}
+					e.stopPropagation();
+				});
+
+				self.event('blur', cls2 + '-input', function() {
+					closetext(true);
+				});
+
+				self.event('pointerdown', cls2 + '-input', function(e) {
+					e.stopPropagation();
+				});
+
+				self.event('dblclick', cls2 + '-svg', function(e) {
+					if (config.readonly || tool !== 'select')
+						return;
+					var g = $(e.target).closest('[data-index]')[0];
+					var index = g ? +g.getAttribute('data-index') : -1;
+					if (index !== -1 && items[index].type === 'text')
+						opentext(items[index].x, items[index].y, index);
+				});
+
+				self.event('pointerdown', cls2 + '-stage', function(e) {
+
+					if (config.readonly || !config.src || (e.pointerType === 'mouse' && e.button !== 0) || e.target === els.input)
+						return;
+
+					if (editing) {
+						closetext(true);
+						return;
+					}
+
+					flush();
+					e.preventDefault();
+					els.stage.focus();
+
+					var p = point(e);
+
+					if (tool === 'text') {
+						opentext(p.x, p.y);
+						return;
+					}
+
+					try {
+						els.stage.setPointerCapture(e.pointerId);
+					} catch (err) {}
+
+					if (tool === 'select') {
+						var handle = e.target.getAttribute && e.target.getAttribute('data-handle');
+						var g = $(e.target).closest('[data-index]')[0];
+						if (handle && selected !== -1) {
+							action = { type: 'resize', handle: handle, id: e.pointerId, before: JSON.stringify(items), origin: clone([items[selected]])[0] };
+							return;
+						}
+						if (g) {
+							var index = +g.getAttribute('data-index');
+							select(index, index !== selected);
+							action = { type: 'move', start: p, id: e.pointerId, before: JSON.stringify(items), origin: clone([items[index]])[0] };
+							return;
+						}
+						select(-1);
+						return;
+					}
+
+					action = { type: 'draw', start: p, id: e.pointerId, draft: draft(p) };
+					render();
+				});
+
+				self.event('pointermove', cls2 + '-stage', function(e) {
+					if (!action || action.id !== e.pointerId)
+						return;
+					var p = point(e);
+					var item = items[selected];
+					switch (action.type) {
+						case 'draw':
+							drawmove(action.draft, action.start, p, e);
+							break;
+						case 'move':
+							item && translate(item, p.x - action.start.x, p.y - action.start.y, action.origin);
+							action.moved = true;
+							break;
+						case 'resize':
+							item && resize(item, action.handle, p.x, p.y, action.origin);
+							action.moved = true;
+							break;
+					}
+					render();
+				});
+
+				self.event('pointerup pointercancel', cls2 + '-stage', function(e) {
+					if (!action || action.id !== e.pointerId)
+						return;
+					var a = action;
+					action = null;
+					if (a.type === 'draw') {
+						if (e.type === 'pointerup' && bigenough(a.draft))
+							add(a.draft);
+						else
+							render();
+						return;
+					}
+					if (a.moved && a.before !== JSON.stringify(items))
+						commit(a.before);
+					render();
+				});
+
+				if (window.ResizeObserver) {
+					observer = new ResizeObserver(function() {
+						render();
+						if (editing)
+							closetext(true);
+					});
+					observer.observe(els.stage);
+				}
+
+				colour = config.color || '#E53935';
+				linewidth = config.width || 4;
+				els.colour.value = /^#[0-9a-f]{6}$/i.test(colour) ? colour : '#E53935';
+				settool(config.tool);
+				status();
+			};
+
+			var widths = function() {
+				var list = (config.widths + '').split(',');
+				var html = '';
+				var found = false;
+				for (var i = 0; i < list.length; i++) {
+					var v = +list[i];
+					if (v > 0) {
+						html += '<option value="{0}">{1}</option>'.format(v, esc(num(v) + ' px'));
+						if (v === linewidth)
+							found = true;
+					}
+				}
+				if (!found)
+					html += '<option value="{0}">{1}</option>'.format(linewidth, esc(num(linewidth) + ' px'));
+				els.width.innerHTML = html;
+				els.width.value = linewidth + '';
+			};
+
+			self.configure = function(key, value, init) {
+				switch (key) {
+					case 'src':
+						self.tclass(cls + '-noimage', !value);
+						if (value)
+							els.image.src = value;
+						else
+							els.image.removeAttribute('src');
+						!init && render();
+						break;
+					case 'alt':
+						els.image.setAttribute('alt', value || '');
+						break;
+					case 'height':
+						els.image.style.maxHeight = value ? value + 'px' : '';
+						break;
+					case 'readonly':
+						self.tclass(cls + '-readonly', !!value);
+						if (value) {
+							els.stage.removeAttribute('tabindex');
+							els.stage.setAttribute('role', 'img');
+							select(-1);
+						} else {
+							els.stage.setAttribute('tabindex', '0');
+							els.stage.setAttribute('role', 'application');
+						}
+						!init && render();
+						break;
+					case 'tool':
+						!init && settool(value);
+						break;
+					case 'color':
+						if (!init) {
+							colour = value || '#E53935';
+							els.colour.value = /^#[0-9a-f]{6}$/i.test(colour) ? colour : '#E53935';
+						}
+						break;
+					case 'width':
+						if (!init)
+							linewidth = value || 4;
+						widths();
+						break;
+					case 'widths':
+					case 'locale':
+						widths();
+						break;
+					case 'select':
+					case 'rect':
+					case 'ellipse':
+					case 'arrow':
+					case 'pen':
+					case 'text':
+						var btn = self.find(cls2 + '-tool[data-tool="' + key + '"]')[0];
+						if (btn) {
+							btn.setAttribute('aria-label', value || '');
+							btn.setAttribute('title', (value || '') + ' (' + SHORT[key] + ')');
+						}
+						break;
+					case 'colour':
+					case 'linewidth':
+						els[key === 'colour' ? 'colour' : 'width'].setAttribute('aria-label', value || '');
+						els[key === 'colour' ? 'colour' : 'width'].setAttribute('title', value || '');
+						break;
+					case 'undo':
+					case 'redo':
+					case 'remove':
+						els[key].setAttribute('aria-label', value || '');
+						els[key].setAttribute('title', value || '');
+						break;
+					case 'placeholder':
+						els.input.setAttribute('placeholder', value || '');
+						els.input.setAttribute('aria-label', value || '');
+						break;
+					case 'empty':
+						els.empty.textContent = value || '';
+						break;
+					case 'count':
+						!init && status();
+						break;
+				}
+			};
+
+			// The model is an Array of annotations in relative coordinates (0-1 of the image)
+			self.setter = function(value) {
+				var json = JSON.stringify(value == null ? [] : value);
+				if (json === lastjson)
+					return;
+				// A change from outside: new annotations, a new history
+				lastjson = json;
+				items = normalize(value);
+				undos = [];
+				redos = [];
+				pending = null;
+				selected = -1;
+				action = null;
+				closetext(false);
+				render();
+				status();
+			};
+
+			self.destroy = function() {
+				observer && observer.disconnect();
+			};
+
+		});
+
+	</script>
+
+	<ui-component name="imageannotate" path="*review.notes" config="$id:review;height:84">Feedback on the page design</ui-component>
+
+	<div style="max-width:520px;margin-top:20px">
+		<ui-component name="imageannotate" path="*review.photo" config="$id:photo;readonly:true">Photo with notes (read only)</ui-component>
+	</div>
+
+	<ui-component name="imageannotate" path="*review.blank" config="$id:blank;tool:arrow;color:#1E66F5;width:6;widths:3,6,10;fontsize:22;change:onannotate">Your notes</ui-component>
+
+	<p style="font-size:12px;color:#777">
+		<button type="button" onclick="exportpng()">Export PNG</button>
+		<span class="export-info"></span>
+	</p>
+	<p><img class="export-result" alt="" style="max-width:300px;border:1px solid #DDD;display:none" /></p>
+
+	<script>
+
+		// The images are SVG data URLs made in the page, so the example works offline
+		function page() {
+			var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="360" viewBox="0 0 800 360">' +
+				'<rect width="800" height="360" fill="#F4F5F7"/>' +
+				'<rect width="800" height="64" fill="#FFFFFF"/><rect y="64" width="800" height="1" fill="#E1E3E8"/>' +
+				'<circle cx="52" cy="32" r="16" fill="#FF6B35"/><rect x="78" y="24" width="96" height="16" rx="4" fill="#2B2F3A"/>' +
+				'<rect x="520" y="26" width="56" height="12" rx="3" fill="#A3A8B4"/><rect x="596" y="26" width="56" height="12" rx="3" fill="#A3A8B4"/><rect x="672" y="20" width="96" height="24" rx="12" fill="#2B2F3A"/>' +
+				'<rect x="48" y="104" width="360" height="30" rx="5" fill="#2B2F3A"/><rect x="48" y="144" width="300" height="30" rx="5" fill="#2B2F3A"/>' +
+				'<rect x="48" y="196" width="330" height="10" rx="3" fill="#A3A8B4"/><rect x="48" y="214" width="300" height="10" rx="3" fill="#A3A8B4"/><rect x="48" y="232" width="250" height="10" rx="3" fill="#A3A8B4"/>' +
+				'<rect x="48" y="270" width="92" height="28" rx="6" fill="#FF6B35"/>' +
+				'<rect x="456" y="96" width="300" height="210" rx="14" fill="#DDE3F0"/><circle cx="606" cy="180" r="50" fill="#B8C4DE"/><path d="M486 296l80-90 60 60 40-40 70 70z" fill="#9AAAD0"/>' +
+				'</svg>';
+			return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+		}
+
+		function photo() {
+			var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560" viewBox="0 0 900 560">' +
+				'<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FB8E8"/><stop offset="1" stop-color="#DDEFFB"/></linearGradient></defs>' +
+				'<rect width="900" height="560" fill="url(#s)"/>' +
+				'<path d="M0 360L160 200 300 330 470 150 660 340 780 240 900 330V560H0z" fill="#6B8F71"/>' +
+				'<path d="M0 430Q220 370 450 420T900 410V560H0z" fill="#4E7553"/>' +
+				'<rect x="560" y="330" width="150" height="110" fill="#F3E6D0"/><path d="M545 335l90-70 90 70z" fill="#B5523B"/><rect x="618" y="380" width="34" height="60" fill="#7A4A35"/>' +
+				'</svg>';
+			return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+		}
+
+		// Annotations are relative to the image: x, y, w, h from 0 to 1
+		SET('*review.notes', [
+			{ type: 'ellipse', x: 0.03, y: 0.02, w: 0.205, h: 0.14, color: '#E53935', width: 5 },
+			{ type: 'rect', x: 0.045, y: 0.72, w: 0.145, h: 0.135, color: '#E53935', width: 6 },
+			{ type: 'arrow', x1: 0.32, y1: 0.88, x2: 0.2, y2: 0.8, color: '#E53935', width: 6 },
+			{ type: 'text', x: 0.33, y: 0.8, text: 'Bigger button', color: '#E53935', size: 34 },
+			{ type: 'pen', points: [[0.58, 0.9], [0.62, 0.87], [0.66, 0.91], [0.7, 0.87], [0.74, 0.91], [0.78, 0.87], [0.82, 0.9]], color: '#1E66F5', width: 5 }
+		]);
+
+		SET('*review.photo', [
+			{ type: 'ellipse', x: 0.6, y: 0.44, w: 0.22, h: 0.4, color: '#FFD60A', width: 7 },
+			{ type: 'text', x: 0.4, y: 0.86, text: 'The house', color: '#FFD60A', size: 36 },
+			{ type: 'arrow', x1: 0.2, y1: 0.12, x2: 0.5, y2: 0.24, color: '#FFFFFF', width: 5 }
+		]);
+
+		SET('*review.blank', []);
+
+		ON('ready', function() {
+			CONFIG('#review', { src: page(), alt: 'Draft of the home page' });
+			CONFIG('#photo', { src: photo(), alt: 'A house in the hills' });
+			CONFIG('#blank', { src: photo(), alt: 'A house in the hills' });
+		});
+
+		function onannotate(value, component) {
+			$('.export-info').text(value.length + ' annotation(s)');
+		}
+
+		function exportpng() {
+			FIND('#blank').export(function(url) {
+				$('.export-result').attr('src', url || '').css('display', url ? 'block' : 'none');
+				$('.export-info').text(url ? 'PNG: ' + Math.round(url.length / 1024) + ' kB' : 'The image cannot be exported');
+			});
+		}
+
+	</script>
+
+</body>
+</html>

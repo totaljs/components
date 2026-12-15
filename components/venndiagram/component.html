@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body>
+
+	<style component>
+
+		/* Set colours: slot 1 is the primary colour of the app, the rest is a colour-blind safe palette in a fixed order */
+		.ui-venndiagram { --vd1: var(--color); --vd2: #EB6834; --vd3: #1BAF7A; --vdbg: #FFF; position: relative; box-sizing: border-box; min-width: 0; padding: 16px 18px; border: 1px solid #E3E3E3; border-radius: var(--radius); background: #FFF; color: #1F1F1F; font-size: 13px; }
+		.ui-venndiagram-minimal { padding: 0; border-color: transparent; background: transparent; }
+		.ui-venndiagram-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 8px; }
+		.ui-venndiagram-notitle.ui-venndiagram-nolegend .ui-venndiagram-head { display: none; }
+		.ui-venndiagram-title { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 14px; }
+		.ui-venndiagram-notitle .ui-venndiagram-title { display: none; }
+		.ui-venndiagram-legend { display: flex; flex-wrap: wrap; gap: 2px 4px; }
+		.ui-venndiagram-nolegend .ui-venndiagram-legend { display: none; }
+		.ui-venndiagram-key { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+		.ui-venndiagram-key:hover { background: rgba(0, 0, 0, .05); }
+		.ui-venndiagram-key:focus-visible { outline: 2px solid var(--color); outline-offset: 1px; }
+		.ui-venndiagram-key svg { flex: 0 0 auto; width: 14px; height: 14px; overflow: visible; }
+		.ui-venndiagram-key[aria-pressed="false"] { color: #767676; text-decoration: line-through; }
+		.ui-venndiagram-key[aria-pressed="false"] svg { opacity: .35; }
+		.ui-venndiagram-body { position: relative; outline: none; border-radius: 4px; }
+		.ui-venndiagram-body:focus-visible { box-shadow: 0 0 0 2px var(--color); }
+		.ui-venndiagram-body svg { display: block; width: 100%; overflow: visible; }
+		.ui-venndiagram-circle { fill-opacity: .16; stroke-width: 2; transition: opacity .15s; }
+		.ui-venndiagram-region { fill: transparent; stroke: none; fill-rule: evenodd; }
+		.ui-venndiagram-region.ui-venndiagram-on { fill: rgba(0, 0, 0, .12); stroke: #1F1F1F; stroke-width: 2; }
+		.ui-venndiagram-count { fill: #1F1F1F; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--vdbg); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+		.ui-venndiagram-name { fill: #3D3D3D; font-size: 11px; font-weight: 600; }
+		.ui-venndiagram-name tspan { fill: #6B6B6B; font-weight: 400; font-variant-numeric: tabular-nums; }
+		.ui-venndiagram-active .ui-venndiagram-circle { opacity: .55; }
+		.ui-venndiagram-clickable .ui-venndiagram-body { cursor: pointer; }
+		.ui-venndiagram-tip { position: absolute; top: 0; left: 0; z-index: 5; display: none; min-width: 110px; max-width: 250px; padding: 7px 10px; border-radius: 8px; background: #1F1F1F; color: #FFF; font-size: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); pointer-events: none; }
+		.ui-venndiagram-hover .ui-venndiagram-tip { display: block; }
+		.ui-venndiagram-tip-title { margin-bottom: 3px; color: rgba(255, 255, 255, .8); white-space: normal; }
+		.ui-venndiagram-tip-row { display: flex; align-items: center; gap: 4px; line-height: 20px; white-space: nowrap; }
+		.ui-venndiagram-tip-row b { margin-left: auto; padding-left: 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
+		.ui-venndiagram-tip-list { margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(255, 255, 255, .2); color: rgba(255, 255, 255, .85); line-height: 17px; white-space: normal; overflow-wrap: anywhere; }
+		.ui-venndiagram-tip svg { flex: 0 0 auto; width: 12px; height: 12px; overflow: visible; }
+		.ui-venndiagram-nodata { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #767676; text-align: center; }
+		.ui-venndiagram-nodata i { font-size: 22px; opacity: .6; }
+		.ui-venndiagram-isempty .ui-venndiagram-nodata { display: flex; }
+		.ui-venndiagram-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+		@media (prefers-reduced-motion: reduce) {
+			.ui-venndiagram-circle { transition: none; }
+		}
+
+		/* Dark mode: the same hues stepped for a dark surface */
+		.ui-dark .ui-venndiagram { --vd2: #D95926; --vd3: #199E70; --vdbg: #252525; border-color: #3A3A3A; background: #252525; color: #EDEDED; }
+		.ui-dark .ui-venndiagram-minimal { --vdbg: #1A1A1A; border-color: transparent; background: transparent; }
+		.ui-dark .ui-venndiagram-circle { fill-opacity: .22; }
+		.ui-dark .ui-venndiagram-region.ui-venndiagram-on { fill: rgba(255, 255, 255, .14); stroke: #FFF; }
+		.ui-dark .ui-venndiagram-count { fill: #F2F2F2; }
+		.ui-dark .ui-venndiagram-name { fill: #D6D6D6; }
+		.ui-dark .ui-venndiagram-name tspan { fill: #A8A8A8; }
+		.ui-dark .ui-venndiagram-key:hover { background: rgba(255, 255, 255, .07); }
+		.ui-dark .ui-venndiagram-key[aria-pressed="false"] { color: #8A8A8A; }
+		.ui-dark .ui-venndiagram-tip { background: #F2F2F2; color: #1F1F1F; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); }
+		.ui-dark .ui-venndiagram-tip-title { color: #4A4A4A; }
+		.ui-dark .ui-venndiagram-tip-list { border-top-color: rgba(0, 0, 0, .15); color: #3D3D3D; }
+		.ui-dark .ui-venndiagram-nodata { color: #9A9A9A; }
+
+		@media (forced-colors: active) {
+			.ui-venndiagram { border: 1px solid CanvasText; }
+			.ui-venndiagram-tip { border: 1px solid CanvasText; }
+			.ui-venndiagram-circle { stroke: CanvasText; }
+			.ui-venndiagram-region.ui-venndiagram-on { stroke: Highlight; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('venndiagram', 'label:;style:card;height:240;proportional:true;counts:true;list:true;legend:true;format:number;decimals:0;compact:true;currency:EUR;locale:;empty:;click:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var TAU = Math.PI * 2;
+			var DASH = ['', '7 4', '2 3'];
+			var els = {};
+			var sets = [];
+			var inter = {};
+			var exact = null;
+			var hidden = {};
+			var shown = [];
+			var mask = 0;
+			var valid = true;
+			var regions = [];
+			var geo = null;
+			var drawn = {};
+			var anim = null;
+			var cursor = -1;
+			var label = '';
+			var fmt = {};
+			var observer = null;
+			var lastwidth = 0;
+			var ctx = null;
+
+			var esc = function(value) {
+				return (value == null ? '' : value + '').replace(/[&<>"']/g, function(c) {
+					return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '"' ? '&quot;' : '&#39;';
+				});
+			};
+
+			var locale = function() {
+				return config.locale || document.documentElement.lang || undefined;
+			};
+
+			var nf = function(options) {
+				try {
+					return new Intl.NumberFormat(locale(), options);
+				} catch (e) {
+					return new Intl.NumberFormat(undefined, options);
+				}
+			};
+
+			var prepare = function() {
+				var decimals = Math.max(0, config.decimals || 0);
+				var currency = config.format === 'currency';
+				var opt = { minimumFractionDigits: currency ? decimals : 0, maximumFractionDigits: decimals };
+				var copt = { notation: 'compact', maximumFractionDigits: 1 };
+				if (currency) {
+					opt.style = copt.style = 'currency';
+					opt.currency = copt.currency = config.currency || 'EUR';
+				}
+				fmt.full = nf(opt);
+				fmt.compact = config.compact ? nf(copt) : null;
+				fmt.percent = nf({ style: 'percent', maximumFractionDigits: Math.max(1, decimals) });
+			};
+
+			var format = function(n) {
+				if (n == null || n < 0)
+					return '—';
+				if (config.format === 'percent')
+					return fmt.percent.format(n / 100);
+				return (fmt.compact && Math.abs(n) >= 10000 ? fmt.compact : fmt.full).format(n);
+			};
+
+			var num = function(value) {
+				if (value == null || value === '')
+					return 0;
+				value = typeof value === 'number' ? value : +value;
+				return isFinite(value) ? value : 0;
+			};
+
+			var reduced = function() {
+				return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+			};
+
+			var measure = function(text, bold) {
+				if (!ctx)
+					ctx = document.createElement('canvas').getContext('2d');
+				ctx.font = (bold ? '600 ' : '') + '11px ' + (window.getComputedStyle(self.dom).fontFamily || 'sans-serif');
+				return ctx.measureText(text).width;
+			};
+
+			var ellipsis = function(text, max) {
+				return text.length > max ? text.substring(0, max - 1) + '…' : text;
+			};
+
+			var bits = function(m) {
+				var n = 0;
+				for (; m; m >>= 1)
+					n += m & 1;
+				return n;
+			};
+
+			// { sets: [{ id, name, size, members, color }], overlaps: [{ sets: [a, b], size }] }
+			var parse = function(value) {
+				var src = value || {};
+				var list = src.sets instanceof Array ? src.sets : [];
+				var index = {};
+				var i, j;
+				sets = [];
+				inter = {};
+				exact = null;
+
+				for (i = 0; i < list.length && sets.length < 3; i++) {
+					var s = list[i];
+					if (s == null || s === '')
+						continue;
+					if (typeof s !== 'object')
+						s = { id: s };
+					var key = s.id == null ? (s.name == null ? 's' + sets.length : s.name + '') : s.id + '';
+					if (index[key] != null)
+						continue;
+					index[key] = sets.length;
+					sets.push({ key: key, name: s.name == null ? key : s.name + '', size: num(s.size), members: s.members instanceof Array ? s.members : null, slot: sets.length, color: (/^#[0-9a-f]{3,8}$/i).test(s.color || '') ? s.color : '', item: s });
+				}
+
+				var members = false;
+				for (i = 0; i < sets.length; i++)
+					sets[i].members && (members = true);
+
+				if (members) {
+					// The members are the data: sizes, overlaps and the members of every region come from them
+					var who = {};
+					var order = [];
+					for (i = 0; i < sets.length; i++) {
+						var arr = sets[i].members || [];
+						for (j = 0; j < arr.length; j++) {
+							if (arr[j] == null || arr[j] === '')
+								continue;
+							var name = arr[j] + '';
+							if (who[name] == null) {
+								who[name] = 0;
+								order.push(name);
+							}
+							who[name] |= 1 << i;
+						}
+					}
+					exact = {};
+					for (i = 0; i < order.length; i++) {
+						var m = who[order[i]];
+						(exact[m] = exact[m] || []).push(order[i]);
+					}
+					for (i = 1; i < 8; i++) {
+						var total = 0;
+						for (var e in exact) {
+							((+e) & i) === i && (total += exact[e].length);
+						}
+						if (bits(i) > 1)
+							inter[i] = total;
+						else if (sets[[1, 2, 4].indexOf(i)])
+							sets[[1, 2, 4].indexOf(i)].size = total;
+					}
+				} else {
+					var overlaps = src.overlaps instanceof Array ? src.overlaps : [];
+					for (i = 0; i < overlaps.length; i++) {
+						var o = overlaps[i];
+						if (!o || !(o.sets instanceof Array))
+							continue;
+						var om = 0;
+						var ok = true;
+						for (j = 0; j < o.sets.length; j++) {
+							var at = index[o.sets[j] + ''];
+							at == null ? (ok = false) : (om |= 1 << at);
+						}
+						ok && bits(om) >= 2 && (inter[om] = num(o.size));
+					}
+				}
+
+				var keep = {};
+				for (i = 0; i < sets.length; i++)
+					hidden[sets[i].key] && (keep[sets[i].key] = 1);
+				hidden = keep;
+			};
+
+			var size = function(m) {
+				if (bits(m) === 1) {
+					for (var i = 0; i < sets.length; i++) {
+						if (m === 1 << i)
+							return sets[i].size;
+					}
+				}
+				return inter[m] || 0;
+			};
+
+			// Only in the region: inclusion and exclusion over the visible sets
+			var only = function(r) {
+				var total = 0;
+				for (var t = 1; t < 8; t++) {
+					if ((t & r) === r && (t & ~mask) === 0)
+						total += ((bits(t) - bits(r)) % 2 ? -1 : 1) * size(t);
+				}
+				return total;
+			};
+
+			var regionmembers = function(r) {
+				if (!exact)
+					return null;
+				var list = [];
+				for (var e in exact) {
+					((+e) & mask) === r && (list = list.concat(exact[e]));
+				}
+				return list;
+			};
+
+			var color = function(s) {
+				return s.color || 'var(--vd' + (s.slot + 1) + ')';
+			};
+
+			var swatch = function(s) {
+				return '<svg aria-hidden="true" focusable="false" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" style="fill:{0};fill-opacity:.25;stroke:{0};stroke-width:2"{1} /></svg>'.format(color(s), DASH[s.slot] ? ' stroke-dasharray="' + DASH[s.slot].replace(/\d+/g, function(n) {
+					return Math.max(1, Math.round(n / 2));
+				}) + '"' : '');
+			};
+
+			// The area of the lens of two circles at a distance
+			var lens = function(r1, r2, d) {
+				if (d >= r1 + r2)
+					return 0;
+				if (d <= Math.abs(r1 - r2))
+					return Math.PI * Math.pow(Math.min(r1, r2), 2);
+				var a = r1 * r1 * Math.acos((d * d + r1 * r1 - r2 * r2) / (2 * d * r1));
+				var b = r2 * r2 * Math.acos((d * d + r2 * r2 - r1 * r1) / (2 * d * r2));
+				return a + b - 0.5 * Math.sqrt(Math.max(0, (-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2)));
+			};
+
+			// The distance of two circles whose lens has the area of the overlap (exact, by bisection)
+			var distance = function(r1, r2, area) {
+				if (area <= 0)
+					return r1 + r2 + Math.min(r1, r2) * 0.15;
+				var lo = Math.abs(r1 - r2);
+				var hi = r1 + r2;
+				if (area >= Math.PI * Math.pow(Math.min(r1, r2), 2) - 1e-9)
+					return lo;
+				for (var i = 0; i < 60; i++) {
+					var mid = (lo + hi) / 2;
+					lens(r1, r2, mid) > area ? (lo = mid) : (hi = mid);
+				}
+				return (lo + hi) / 2;
+			};
+
+			// Circles in units: exact for 2 sets; for 3 sets the pairwise distances are fitted (the centre region is approximate)
+			var layout = function() {
+				var n = shown.length;
+				var c = [];
+				var i, j;
+				if (!config.proportional || !valid) {
+					var classic = n === 1 ? [[0, 0]] : n === 2 ? [[-0.5, 0], [0.5, 0]] : [[-0.5, -0.29], [0.5, -0.29], [0, 0.58]];
+					for (i = 0; i < n; i++)
+						c.push({ x: classic[i][0], y: classic[i][1], r: 1 });
+					return c;
+				}
+				var total = 0;
+				for (i = 0; i < n; i++)
+					total = Math.max(total, shown[i].size);
+				for (i = 0; i < n; i++)
+					c.push({ x: 0, y: 0, r: Math.sqrt(shown[i].size / total) });
+				if (n === 1)
+					return c;
+				var t = [];
+				for (i = 0; i < n; i++) {
+					t[i] = [];
+					for (j = 0; j < n; j++)
+						t[i][j] = i === j ? 0 : distance(c[i].r, c[j].r, size((1 << shown[i].slot) | (1 << shown[j].slot)) / total * Math.PI);
+				}
+				c[1].x = t[0][1];
+				if (n === 2)
+					return c;
+				var x = t[0][1] > 1e-9 ? (t[0][2] * t[0][2] - t[1][2] * t[1][2] + t[0][1] * t[0][1]) / (2 * t[0][1]) : t[0][2];
+				c[2].x = x;
+				c[2].y = Math.sqrt(Math.max(0, t[0][2] * t[0][2] - x * x)) || 0.01;
+				// The three distances cannot always be met at once: a short descent finds the closest triangle
+				for (var k = 0; k < 400; k++) {
+					var g = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+					for (i = 0; i < 3; i++) {
+						for (j = 0; j < 3; j++) {
+							if (i === j)
+								continue;
+							var dx = c[i].x - c[j].x;
+							var dy = c[i].y - c[j].y;
+							var d = Math.sqrt(dx * dx + dy * dy) || 1e-9;
+							var f = 2 * (d - t[i][j]) / d;
+							g[i].x += f * dx;
+							g[i].y += f * dy;
+						}
+					}
+					for (i = 0; i < 3; i++) {
+						c[i].x -= g[i].x * 0.05;
+						c[i].y -= g[i].y * 0.05;
+					}
+				}
+				// The third circle goes below the line of the first two
+				var ax = c[1].x - c[0].x;
+				var ay = c[1].y - c[0].y;
+				var al = Math.sqrt(ax * ax + ay * ay) || 1;
+				var cos = ax / al;
+				var sin = ay / al;
+				for (i = 0; i < 3; i++) {
+					var px = c[i].x - c[0].x;
+					var py = c[i].y - c[0].y;
+					c[i].x = px * cos + py * sin;
+					c[i].y = -px * sin + py * cos;
+				}
+				if (c[2].y < 0) {
+					for (i = 0; i < 3; i++)
+						c[i].y = -c[i].y;
+				}
+				return c;
+			};
+
+			// Which circles contain a point
+			var at = function(circles, x, y) {
+				var m = 0;
+				for (var i = 0; i < circles.length; i++) {
+					var dx = x - circles[i].x;
+					var dy = y - circles[i].y;
+					dx * dx + dy * dy < circles[i].r * circles[i].r && (m |= 1 << shown[i].slot);
+				}
+				return m;
+			};
+
+			// The outline of every region from arcs of the circles: an arc bounds the regions on both of its sides
+			var outlines = function(circles) {
+				var n = circles.length;
+				var arcs = {};
+				var i, j, k;
+				for (i = 0; i < n; i++) {
+					var ci = circles[i];
+					var cuts = [];
+					for (j = 0; j < n; j++) {
+						if (i === j)
+							continue;
+						var cj = circles[j];
+						var dx = cj.x - ci.x;
+						var dy = cj.y - ci.y;
+						var d = Math.sqrt(dx * dx + dy * dy);
+						if (d < 1e-9 || d >= ci.r + cj.r || d <= Math.abs(ci.r - cj.r))
+							continue;
+						var a = Math.atan2(dy, dx);
+						var h = Math.acos(Math.max(-1, Math.min(1, (d * d + ci.r * ci.r - cj.r * cj.r) / (2 * d * ci.r))));
+						cuts.push(a - h, a + h);
+					}
+					cuts = cuts.map(function(v) {
+						return ((v % TAU) + TAU) % TAU;
+					}).sort(function(a, b) {
+						return a - b;
+					});
+					var parts = [];
+					if (cuts.length) {
+						for (k = 0; k < cuts.length; k++)
+							parts.push([cuts[k], k + 1 < cuts.length ? cuts[k + 1] : cuts[0] + TAU]);
+					} else
+						parts.push([0, Math.PI], [Math.PI, TAU]);
+					for (k = 0; k < parts.length; k++) {
+						var p = parts[k];
+						if (p[1] - p[0] < 1e-9)
+							continue;
+						var mid = (p[0] + p[1]) / 2;
+						var others = 0;
+						var mx = ci.x + ci.r * Math.cos(mid);
+						var my = ci.y + ci.r * Math.sin(mid);
+						for (j = 0; j < n; j++) {
+							if (j !== i) {
+								var ex = mx - circles[j].x;
+								var ey = my - circles[j].y;
+								ex * ex + ey * ey < circles[j].r * circles[j].r && (others |= 1 << shown[j].slot);
+							}
+						}
+						var arc = { c: ci, a0: p[0], a1: p[1] };
+						var inside = others | (1 << shown[i].slot);
+						(arcs[inside] = arcs[inside] || []).push({ arc: arc, dir: 1 });
+						others && (arcs[others] = arcs[others] || []).push({ arc: arc, dir: -1 });
+					}
+				}
+				var paths = {};
+				for (var r in arcs)
+					paths[r] = chain(arcs[r]);
+				return paths;
+			};
+
+			var point = function(c, a) {
+				return { x: c.x + c.r * Math.cos(a), y: c.y + c.r * Math.sin(a) };
+			};
+
+			// Joins the arcs of a region end to start into closed loops
+			var chain = function(list) {
+				var ends = list.map(function(o) {
+					var s = point(o.arc.c, o.dir === 1 ? o.arc.a0 : o.arc.a1);
+					var e = point(o.arc.c, o.dir === 1 ? o.arc.a1 : o.arc.a0);
+					return { s: s, e: e, o: o, used: false };
+				});
+				var d = [];
+				var near = function(a, b) {
+					return Math.abs(a.x - b.x) < 0.05 && Math.abs(a.y - b.y) < 0.05;
+				};
+				for (var i = 0; i < ends.length; i++) {
+					if (ends[i].used)
+						continue;
+					var cur = ends[i];
+					var first = cur.s;
+					d.push('M' + first.x.toFixed(2) + ',' + first.y.toFixed(2));
+					for (var guard = 0; cur && guard < 20; guard++) {
+						cur.used = true;
+						var o = cur.o;
+						var r = o.arc.c.r.toFixed(2);
+						d.push('A' + r + ',' + r + ' 0 ' + (o.arc.a1 - o.arc.a0 > Math.PI ? 1 : 0) + ',' + (o.dir === 1 ? 1 : 0) + ' ' + cur.e.x.toFixed(2) + ',' + cur.e.y.toFixed(2));
+						if (near(cur.e, first))
+							break;
+						var next = null;
+						for (var j = 0; j < ends.length; j++) {
+							if (!ends[j].used && near(ends[j].s, cur.e)) {
+								next = ends[j];
+								break;
+							}
+						}
+						cur = next;
+					}
+					d.push('Z');
+				}
+				return d.join('');
+			};
+
+			// The point of every region farthest from the edges, for its count
+			var centres = function(circles) {
+				var x0 = Infinity;
+				var y0 = Infinity;
+				var x1 = -Infinity;
+				var y1 = -Infinity;
+				var i;
+				for (i = 0; i < circles.length; i++) {
+					var c = circles[i];
+					x0 = Math.min(x0, c.x - c.r);
+					y0 = Math.min(y0, c.y - c.r);
+					x1 = Math.max(x1, c.x + c.r);
+					y1 = Math.max(y1, c.y + c.r);
+				}
+				var stepx = (x1 - x0) / 56;
+				var stepy = (y1 - y0) / 56;
+				var best = {};
+				for (var gx = 0.5; gx < 56; gx++) {
+					for (var gy = 0.5; gy < 56; gy++) {
+						var x = x0 + gx * stepx;
+						var y = y0 + gy * stepy;
+						var m = 0;
+						var edge = Infinity;
+						for (i = 0; i < circles.length; i++) {
+							var dx = x - circles[i].x;
+							var dy = y - circles[i].y;
+							var d = Math.sqrt(dx * dx + dy * dy);
+							d < circles[i].r && (m |= 1 << shown[i].slot);
+							edge = Math.min(edge, Math.abs(d - circles[i].r));
+						}
+						if (m && (!best[m] || edge > best[m].edge))
+							best[m] = { x: x, y: y, edge: edge };
+					}
+				}
+				return best;
+			};
+
+			var title = function(r) {
+				var on = [];
+				var off = [];
+				for (var i = 0; i < shown.length; i++)
+					(r & (1 << shown[i].slot) ? on : off).push(shown[i].name);
+				return on.join(' ∩ ') + (off.length ? ' ∖ ' + off.join(' ∖ ') : '');
+			};
+
+			var renderlegend = function() {
+				var builder = [];
+				for (var i = 0; i < sets.length; i++) {
+					var s = sets[i];
+					builder.push('<button type="button" class="{0}-key" data-key="{1}" aria-pressed="{2}">{3}<span>{4}</span></button>'.format(cls, esc(s.key), hidden[s.key] ? 'false' : 'true', swatch(s), esc(s.name)));
+				}
+				els.legend.innerHTML = builder.join('');
+				self.tclass(cls + '-nolegend', !config.legend || sets.length < 2);
+			};
+
+			var check = function() {
+				// Impossible inputs (an overlap bigger than a set, a negative region) fall back to the classic layout
+				valid = true;
+				for (var i = 0; i < sets.length; i++)
+					sets[i].size > 0 || (valid = false);
+				var all = (1 << sets.length) - 1;
+				var keep = mask;
+				mask = all;
+				for (var r = 1; r <= all && valid; r++)
+					only(r) < -1e-9 && (valid = false);
+				mask = keep;
+			};
+
+			var draw = function(animate) {
+
+				var width = els.body.clientWidth;
+				var height = Math.max(120, config.height || 240);
+				var i;
+				lastwidth = width;
+				els.body.style.height = height + 'px';
+
+				shown = sets.filter(function(s) {
+					return !hidden[s.key];
+				});
+				mask = 0;
+				for (i = 0; i < shown.length; i++)
+					mask |= 1 << shown[i].slot;
+
+				check();
+
+				var empty = !sets.length;
+				self.tclass(cls + '-isempty', empty);
+				hidetip();
+
+				if (empty || !width || !shown.length) {
+					els.svg.innerHTML = '';
+					geo = null;
+					drawn = {};
+					regions = [];
+					rendertable();
+					return;
+				}
+
+				// The regions of the visible sets, the single sets first
+				regions = [];
+				for (var r = 1; r < 8; r++) {
+					if ((r & ~mask) === 0)
+						regions.push({ mask: r, count: only(r), total: size(r), members: regionmembers(r), title: title(r) });
+				}
+				regions.sort(function(a, b) {
+					return bits(a.mask) - bits(b.mask) || a.mask - b.mask;
+				});
+
+				var unit = layout();
+				var target = fitting(unit, width, height);
+
+				var b = [];
+				for (i = 0; i < shown.length; i++)
+					b.push('<circle class="{0}-circle" style="fill:{1};stroke:{1}"{2} />'.format(cls, color(shown[i]), DASH[shown[i].slot] ? ' stroke-dasharray="' + DASH[shown[i].slot] + '"' : ''));
+				for (i = 0; i < regions.length; i++)
+					b.push('<path class="{0}-region" data-r="{1}" />'.format(cls, regions[i].mask));
+				for (i = 0; i < regions.length; i++)
+					b.push('<text class="{0}-count" data-r="{1}" text-anchor="middle" dy="0.35em">{2}</text>'.format(cls, regions[i].mask, esc(format(regions[i].count))));
+				for (i = 0; i < shown.length; i++)
+					b.push('<text class="{0}-name">{1}<tspan dx="5">{2}</tspan></text>'.format(cls, esc(ellipsis(shown[i].name, 18)), esc(format(shown[i].size))));
+
+				els.svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+				els.svg.setAttribute('height', height);
+				els.svg.innerHTML = b.join('');
+				els.circles = els.svg.querySelectorAll(cls2 + '-circle');
+				els.regions = els.svg.querySelectorAll(cls2 + '-region');
+				els.counts = els.svg.querySelectorAll(cls2 + '-count');
+				els.names = els.svg.querySelectorAll(cls2 + '-name');
+
+				// The circles move from where they were; a new one grows from its centre
+				var from = target.map(function(c, n) {
+					var old = drawn[shown[n].key];
+					return old ? old : { x: c.x, y: c.y, r: 0, lx: c.lx, ly: c.ly, anchor: c.anchor };
+				});
+
+				anim && cancelAnimationFrame(anim);
+				anim = null;
+				if (animate && !reduced()) {
+					var start = Date.now();
+					var step = function() {
+						var t = Math.min(1, (Date.now() - start) / 500);
+						var e = 1 - Math.pow(1 - t, 3);
+						place(target.map(function(c, n) {
+							var f = from[n];
+							return { x: f.x + (c.x - f.x) * e, y: f.y + (c.y - f.y) * e, r: f.r + (c.r - f.r) * e, lx: f.lx + (c.lx - f.lx) * e, ly: f.ly + (c.ly - f.ly) * e, anchor: c.anchor };
+						}), t < 1);
+						anim = t < 1 ? requestAnimationFrame(step) : null;
+					};
+					step();
+				} else
+					place(target);
+
+				geo = { circles: target, centres: centres(target) };
+				drawn = {};
+				for (i = 0; i < shown.length; i++)
+					drawn[shown[i].key] = target[i];
+
+				rendertable();
+				cursor !== -1 && cursor < regions.length ? showregion(cursor, false) : (cursor = -1);
+			};
+
+			// Units to pixels: the circles and the names of the sets fit the box together
+			var fitting = function(unit, width, height) {
+				var n = unit.length;
+				var gx = 0;
+				var gy = 0;
+				var i;
+				for (i = 0; i < n; i++) {
+					gx += unit[i].x / n;
+					gy += unit[i].y / n;
+				}
+				var dirs = unit.map(function(c, k) {
+					var dx = c.x - gx;
+					var dy = c.y - gy;
+					var l = Math.sqrt(dx * dx + dy * dy);
+					if (l < 1e-6)
+						return n === 1 ? { x: 0, y: -1 } : k ? { x: 1, y: 0 } : { x: -1, y: 0 };
+					return { x: dx / l, y: dy / l };
+				});
+				var widths = shown.map(function(s) {
+					return measure(ellipsis(s.name, 18), true) + 5 + measure(format(s.size));
+				});
+				var x0, y0, x1, y1;
+				var scale = 1;
+				var out = [];
+				var bound = function(s) {
+					out = [];
+					x0 = y0 = Infinity;
+					x1 = y1 = -Infinity;
+					for (var k = 0; k < n; k++) {
+						var c = unit[k];
+						var d = dirs[k];
+						var cx = c.x * s;
+						var cy = c.y * s;
+						var r = c.r * s;
+						var anchor = d.x > 0.4 ? 'start' : d.x < -0.4 ? 'end' : 'middle';
+						var lx = cx + d.x * (r + 8);
+						var ly = cy + d.y * (r + 8) + (d.y > 0.4 ? 10 : d.y < -0.4 ? -3 : 4);
+						var w = widths[k];
+						var bx = anchor === 'start' ? lx : anchor === 'end' ? lx - w : lx - w / 2;
+						x0 = Math.min(x0, cx - r, bx);
+						x1 = Math.max(x1, cx + r, bx + w);
+						y0 = Math.min(y0, cy - r, ly - 11);
+						y1 = Math.max(y1, cy + r, ly + 3);
+						out.push({ x: cx, y: cy, r: r, lx: lx, ly: ly, anchor: anchor });
+					}
+				};
+				var ux0 = Infinity;
+				var ux1 = -Infinity;
+				var uy0 = Infinity;
+				var uy1 = -Infinity;
+				for (i = 0; i < n; i++) {
+					ux0 = Math.min(ux0, unit[i].x - unit[i].r);
+					ux1 = Math.max(ux1, unit[i].x + unit[i].r);
+					uy0 = Math.min(uy0, unit[i].y - unit[i].r);
+					uy1 = Math.max(uy1, unit[i].y + unit[i].r);
+				}
+				scale = Math.min((width - 8) / (ux1 - ux0), (height - 8) / (uy1 - uy0));
+				for (i = 0; i < 8; i++) {
+					bound(scale);
+					var ratio = Math.min((width - 4) / (x1 - x0), (height - 4) / (y1 - y0));
+					if (ratio > 0.995 && ratio < 1.005)
+						break;
+					scale = Math.max(4, scale * (1 + (ratio - 1) * 0.9));
+				}
+				bound(scale);
+				var ox = (width - (x1 - x0)) / 2 - x0;
+				var oy = (height - (y1 - y0)) / 2 - y0;
+				for (i = 0; i < out.length; i++) {
+					out[i].x += ox;
+					out[i].y += oy;
+					out[i].lx += ox;
+					out[i].ly += oy;
+				}
+				return out;
+			};
+
+			var place = function(circles, moving) {
+				var i;
+				for (i = 0; i < circles.length; i++) {
+					var c = circles[i];
+					els.circles[i].setAttribute('cx', c.x.toFixed(1));
+					els.circles[i].setAttribute('cy', c.y.toFixed(1));
+					els.circles[i].setAttribute('r', Math.max(0, c.r).toFixed(1));
+					els.names[i].setAttribute('x', c.lx.toFixed(1));
+					els.names[i].setAttribute('y', c.ly.toFixed(1));
+					els.names[i].setAttribute('text-anchor', c.anchor);
+				}
+				var paths = outlines(circles);
+				var best = moving ? {} : centres(circles);
+				for (i = 0; i < regions.length; i++) {
+					var r = regions[i].mask;
+					els.regions[i].setAttribute('d', paths[r] || '');
+					var p = best[r];
+					var show = config.counts && p && p.edge >= 8;
+					els.counts[i].style.display = show ? '' : 'none';
+					if (show) {
+						els.counts[i].setAttribute('x', p.x.toFixed(1));
+						els.counts[i].setAttribute('y', p.y.toFixed(1));
+					}
+				}
+			};
+
+			var rendertable = function() {
+				var rows = [];
+				var i;
+				for (i = 0; i < shown.length; i++)
+					rows.push('<tr><th scope="row">{0}</th><td>{1}</td></tr>'.format(esc(shown[i].name), esc(format(shown[i].size))));
+				for (i = 0; i < regions.length; i++)
+					rows.push('<tr><th scope="row">{0}</th><td>{1}</td></tr>'.format(esc(regions[i].title), esc(format(regions[i].count))));
+				els.table.innerHTML = rows.length ? '<table><caption>{0}</caption><tbody>{1}</tbody></table>'.format(esc(els.title.textContent.trim()), rows.join('')) : '';
+			};
+
+			var hidetip = function() {
+				self.rclass(cls + '-hover');
+				self.rclass(cls + '-active');
+				var on = els.svg.querySelectorAll(cls2 + '-on');
+				for (var i = 0; i < on.length; i++)
+					on[i].classList.remove(cls + '-on');
+			};
+
+			// One region: who is in it (and in no other visible set), its count and its members
+			var showregion = function(index, announce, x, y) {
+				var reg = regions[index];
+				if (!geo || !reg)
+					return;
+				for (var i = 0; i < els.regions.length; i++)
+					els.regions[i].classList.toggle(cls + '-on', i === index);
+				self.aclass(cls + '-active');
+				var p = geo.centres[reg.mask];
+				if (x == null) {
+					if (p) {
+						x = p.x;
+						y = p.y;
+					} else {
+						x = els.body.clientWidth / 2;
+						y = els.body.clientHeight / 2;
+					}
+				}
+				var marks = [];
+				for (i = 0; i < shown.length; i++)
+					reg.mask & (1 << shown[i].slot) && marks.push(swatch(shown[i]));
+				var list = '';
+				var spoken = '';
+				if (config.list && reg.members && reg.members.length) {
+					var names = reg.members.slice(0, 8);
+					var more = reg.members.length - names.length;
+					list = '<div class="{0}-tip-list">{1}{2}</div>'.format(cls, esc(names.join(', ')), more > 0 ? ' +' + more : '');
+					spoken = ': ' + names.join(', ') + (more > 0 ? ' +' + more : '');
+				}
+				els.tip.innerHTML = '<div class="{0}-tip-title">{1}</div><div class="{0}-tip-row">{2}<b>{3}</b></div>{4}'.format(cls, esc(reg.title), marks.join(''), esc(format(reg.count)), list);
+				self.aclass(cls + '-hover');
+				var w = els.body.clientWidth;
+				var h = els.body.clientHeight;
+				var tw = els.tip.offsetWidth;
+				var th = els.tip.offsetHeight;
+				var tx = x + 14 + tw > w ? x - 14 - tw : x + 14;
+				var ty = Math.max(-8, Math.min(h - th + 8, y - th / 2));
+				els.tip.style.transform = 'translate(' + Math.round(Math.max(-8, tx)) + 'px,' + Math.round(ty) + 'px)';
+				if (announce)
+					els.live.textContent = '{0}: {1}{2}'.format(reg.title, format(reg.count), spoken);
+			};
+
+			var find = function(e) {
+				if (!geo)
+					return -1;
+				var rect = els.body.getBoundingClientRect();
+				var m = at(geo.circles, e.clientX - rect.left, e.clientY - rect.top);
+				for (var i = 0; m && i < regions.length; i++) {
+					if (regions[i].mask === m)
+						return i;
+				}
+				return -1;
+			};
+
+			var run = function(index) {
+				var reg = regions[index];
+				if (!reg || !config.click)
+					return;
+				var ids = [];
+				var names = [];
+				for (var i = 0; i < shown.length; i++) {
+					if (reg.mask & (1 << shown[i].slot)) {
+						ids.push(shown[i].key);
+						names.push(shown[i].name);
+					}
+				}
+				self.EXEC(config.click, { sets: ids, names: names, size: reg.count, total: reg.total, members: reg.members ? reg.members.slice(0) : null }, self);
+			};
+
+			var setlabel = function() {
+				els.title.innerHTML = config.label || label;
+				var text = els.title.textContent.trim();
+				self.tclass(cls + '-notitle', !text);
+				text ? els.body.setAttribute('aria-label', text) : els.body.removeAttribute('aria-label');
+			};
+
+			self.make = function() {
+
+				label = self.html().trim();
+				self.aclass(cls);
+				self.html(('<div class="{0}-head"><div class="{0}-title"></div><div class="{0}-legend"></div></div>' +
+					'<div class="{0}-body" tabindex="0" role="group"><svg aria-hidden="true" focusable="false"></svg><div class="{0}-tip" aria-hidden="true"></div><div class="{0}-nodata"><i class="ti ti-circles" aria-hidden="true"></i><span></span></div></div>' +
+					'<div class="{0}-sr {0}-table"></div><div class="{0}-sr" aria-live="polite"></div>').format(cls));
+
+				els.title = self.find(cls2 + '-title')[0];
+				els.legend = self.find(cls2 + '-legend')[0];
+				els.body = self.find(cls2 + '-body')[0];
+				els.svg = self.find(cls2 + '-body svg')[0];
+				els.tip = self.find(cls2 + '-tip')[0];
+				els.empty = self.find(cls2 + '-nodata span')[0];
+				els.table = self.find(cls2 + '-table')[0];
+				els.live = self.find(cls2 + '-sr[aria-live]')[0];
+
+				prepare();
+
+				self.event('mousemove', cls2 + '-body', function(e) {
+					if (!geo || anim)
+						return;
+					var index = find(e);
+					if (index !== -1) {
+						var rect = els.body.getBoundingClientRect();
+						showregion(index, false, e.clientX - rect.left, e.clientY - rect.top);
+					} else if (document.activeElement !== els.body || cursor === -1)
+						hidetip();
+					else
+						showregion(cursor);
+				});
+
+				self.event('mouseleave', cls2 + '-body', function() {
+					document.activeElement === els.body && cursor !== -1 ? showregion(cursor) : hidetip();
+				});
+
+				self.event('click', cls2 + '-body', function(e) {
+					var index = find(e);
+					index !== -1 && run(index);
+				});
+
+				// The arrows go through the regions: the single sets first, then the overlaps
+				self.event('keydown', cls2 + '-body', function(e) {
+					if (!geo || !regions.length)
+						return;
+					var n = regions.length;
+					var first = cursor === -1;
+					var index = first ? 0 : cursor;
+					switch (e.key) {
+						case 'ArrowRight':
+						case 'ArrowDown':
+							index = first ? 0 : (index + 1) % n;
+							break;
+						case 'ArrowLeft':
+						case 'ArrowUp':
+							index = first ? 0 : (index - 1 + n) % n;
+							break;
+						case 'Home':
+							index = 0;
+							break;
+						case 'End':
+							index = n - 1;
+							break;
+						case 'Enter':
+						case ' ':
+							e.preventDefault();
+							!first && run(cursor);
+							return;
+						case 'Escape':
+							cursor = -1;
+							hidetip();
+							return;
+						default:
+							return;
+					}
+					e.preventDefault();
+					cursor = index;
+					showregion(index, true);
+				});
+
+				self.event('blur', cls2 + '-body', function() {
+					cursor = -1;
+					hidetip();
+				});
+
+				self.event('click', cls2 + '-key', function() {
+					var key = this.getAttribute('data-key');
+					if (hidden[key])
+						delete hidden[key];
+					else
+						hidden[key] = 1;
+					this.setAttribute('aria-pressed', hidden[key] ? 'false' : 'true');
+					cursor = -1;
+					draw(true);
+				});
+
+				if (window.ResizeObserver) {
+					observer = new ResizeObserver(function() {
+						els.body.clientWidth !== lastwidth && setTimeout2(self.ID + 'resize', draw, 60);
+					});
+					observer.observe(els.body);
+				}
+			};
+
+			self.configure = function(key, value, init) {
+				switch (key) {
+					case 'label':
+						setlabel();
+						!init && rendertable();
+						break;
+					case 'style':
+						self.tclass(cls + '-minimal', value === 'minimal');
+						break;
+					case 'empty':
+						els.empty.textContent = value || '';
+						break;
+					case 'click':
+						self.tclass(cls + '-clickable', !!value);
+						break;
+					case 'legend':
+						!init && renderlegend();
+						break;
+					case 'height':
+					case 'proportional':
+					case 'counts':
+					case 'list':
+						!init && draw(key === 'proportional');
+						break;
+					case 'format':
+					case 'decimals':
+					case 'compact':
+					case 'currency':
+					case 'locale':
+						if (!init) {
+							prepare();
+							draw();
+						}
+						break;
+				}
+			};
+
+			self.setter = function(value) {
+				parse(value);
+				renderlegend();
+				draw(true);
+			};
+
+			self.destroy = function() {
+				anim && cancelAnimationFrame(anim);
+				observer && observer.disconnect();
+				clearTimeout2(self.ID + 'resize');
+			};
+
+		});
+
+	</script>
+
+	<div style="max-width:960px;padding:12px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))">
+
+		<ui-component name="venndiagram" path="venn.channels" config="height:160;legend:false;click:onvennclick">Customers by channel</ui-component>
+
+		<ui-component name="venndiagram" path="venn.team" config="height:280">Skills of the team</ui-component>
+
+		<ui-component name="venndiagram" path="venn.two" config="height:220;style:minimal">Readers of two newsletters</ui-component>
+
+		<ui-component name="venndiagram" path="venn.wrong" config="height:220;empty:No data yet">Impossible numbers</ui-component>
+
+		<ui-component name="venndiagram" path="venn.empty" config="height:140;empty:No data yet">Empty</ui-component>
+
+	</div>
+
+	<script>
+
+		SET('venn.channels', {
+			sets: [{ id: 'web', name: 'Web', size: 1240 }, { id: 'shop', name: 'Shop', size: 860 }, { id: 'phone', name: 'Phone', size: 420 }],
+			overlaps: [
+				{ sets: ['web', 'shop'], size: 310 },
+				{ sets: ['web', 'phone'], size: 150 },
+				{ sets: ['shop', 'phone'], size: 120 },
+				{ sets: ['web', 'shop', 'phone'], size: 60 }
+			]
+		});
+
+		SET('venn.team', {
+			sets: [
+				{ id: 'js', name: 'JavaScript', members: ['Ana', 'Luis', 'Marta', 'Pablo', 'Sara', 'Iker', 'Nora'] },
+				{ id: 'sql', name: 'SQL', members: ['Marta', 'Pablo', 'Jon', 'Eva', 'Nora'] },
+				{ id: 'design', name: 'Design', members: ['Luis', 'Sara', 'Eva', 'Nora', 'Lucía'] }
+			]
+		});
+
+		SET('venn.two', {
+			sets: [{ id: 'a', name: 'Weekly', size: 48200 }, { id: 'b', name: 'Monthly', size: 21500 }],
+			overlaps: [{ sets: ['a', 'b'], size: 9300 }]
+		});
+
+		// The overlap is bigger than the second set: the diagram falls back to equal circles
+		SET('venn.wrong', {
+			sets: [{ id: 'a', name: 'Trial', size: 100 }, { id: 'b', name: 'Paid', size: 40 }],
+			overlaps: [{ sets: ['a', 'b'], size: 70 }]
+		});
+
+		SET('venn.empty', null);
+
+		function onvennclick(region, component) {
+			// e.g. open the list of customers: region.sets, region.size
+		}
+
+	</script>
+
+</body>
+</html>

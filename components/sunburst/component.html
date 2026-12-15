@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body>
+
+	<style component>
+
+		/* Branch colours: slot 1 is the primary colour of the app, the rest is a colour-blind safe palette in a fixed order */
+		.ui-sunburst { --sb1: var(--color); --sb2: #EB6834; --sb3: #1BAF7A; --sb4: #EDA100; --sb5: #E87BA4; --sb6: #008300; --sb7: #6250D6; --sb8: #E34948; --sbbg: #FFF; position: relative; box-sizing: border-box; min-width: 0; padding: 16px 18px; border: 1px solid #E3E3E3; border-radius: var(--radius); background: #FFF; color: #1F1F1F; font-size: 13px; }
+		.ui-sunburst-minimal { padding: 0; border-color: transparent; background: transparent; }
+		.ui-sunburst-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 10px; }
+		.ui-sunburst-notitle .ui-sunburst-top:has(.ui-sunburst-path:empty) { display: none; }
+		.ui-sunburst-title { font-weight: 600; font-size: 14px; }
+		.ui-sunburst-notitle .ui-sunburst-title { display: none; }
+		.ui-sunburst-path { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-size: 12px; }
+		.ui-sunburst-path:empty { display: none; }
+		.ui-sunburst-path button { padding: 3px 6px; border: 0; border-radius: 5px; background: transparent; color: var(--color); font: inherit; font-weight: 600; cursor: pointer; }
+		.ui-sunburst-path button:hover { background: rgba(var(--rgb), .1); }
+		.ui-sunburst-path button:focus-visible { outline: 2px solid var(--color); outline-offset: -2px; }
+		.ui-sunburst-path span { color: #5E5E5E; }
+		.ui-sunburst-path i { color: #8A8A8A; font-size: 10px; }
+		.ui-sunburst-content { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+		.ui-sunburst-body { position: relative; flex: 0 0 auto; outline: none; border-radius: 50%; }
+		.ui-sunburst-body:focus-visible { box-shadow: 0 0 0 2px var(--color); }
+		.ui-sunburst-body svg { display: block; width: 100%; height: 100%; overflow: visible; }
+		.ui-sunburst-seg { stroke: var(--sbbg); stroke-width: 1; transition: opacity .15s; }
+		.ui-sunburst-zoom { cursor: zoom-in; }
+		.ui-sunburst-clickable .ui-sunburst-leaf { cursor: pointer; }
+		.ui-sunburst-hub { fill: var(--sbbg); }
+		.ui-sunburst-up { cursor: zoom-out; }
+		.ui-sunburst-label { fill: #1F1F1F; font-size: 11px; font-weight: 600; pointer-events: none; transition: opacity .2s; }
+		.ui-sunburst-label.ui-sunburst-ink { fill: #FFF; }
+		.ui-sunburst-moving .ui-sunburst-label { opacity: 0; transition: none; }
+		.ui-sunburst-active .ui-sunburst-seg { opacity: .45; }
+		.ui-sunburst-active .ui-sunburst-seg.ui-sunburst-on { opacity: 1; }
+		.ui-sunburst-focus { fill: none; stroke: #1F1F1F; stroke-width: 2.5; pointer-events: none; }
+		.ui-sunburst-center { position: absolute; top: 50%; left: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transform: translate(-50%, -50%); pointer-events: none; }
+		.ui-sunburst-total { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+		.ui-sunburst-caption { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #5E5E5E; font-size: 11px; }
+		.ui-sunburst-back { color: var(--color); font-size: 11px; line-height: 1; }
+		.ui-sunburst-tip { position: absolute; top: 0; left: 0; z-index: 5; display: none; max-width: 260px; padding: 7px 10px; border-radius: 8px; background: #1F1F1F; color: #FFF; font-size: 12px; white-space: nowrap; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); pointer-events: none; }
+		.ui-sunburst-hover .ui-sunburst-tip { display: block; }
+		.ui-sunburst-tip div { overflow: hidden; text-overflow: ellipsis; color: rgba(255, 255, 255, .78); }
+		.ui-sunburst-legend { flex: 1 1 150px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+		.ui-sunburst-nolegend .ui-sunburst-legend { display: none; }
+		.ui-sunburst-key { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+		.ui-sunburst-key:hover { background: rgba(0, 0, 0, .05); }
+		.ui-sunburst-key:focus-visible { outline: 2px solid var(--color); outline-offset: -2px; }
+		.ui-sunburst-key[aria-pressed="false"] { color: #767676; }
+		.ui-sunburst-key[aria-pressed="false"] .ui-sunburst-name { text-decoration: line-through; }
+		.ui-sunburst-key[aria-pressed="false"] .ui-sunburst-swatch { opacity: .35; }
+		.ui-sunburst-swatch { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 3px; }
+		.ui-sunburst-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.ui-sunburst-value { flex: 0 0 auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+		.ui-sunburst-nodata { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #767676; text-align: center; }
+		.ui-sunburst-nodata i { font-size: 22px; opacity: .6; }
+		.ui-sunburst-isempty .ui-sunburst-nodata { display: flex; }
+		.ui-sunburst-isempty .ui-sunburst-center { display: none; }
+		.ui-sunburst-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+		@media (prefers-reduced-motion: reduce) {
+			.ui-sunburst-seg, .ui-sunburst-label { transition: none; }
+		}
+
+		/* Dark mode: the same hues stepped for a dark surface */
+		.ui-dark .ui-sunburst { --sb2: #D95926; --sb3: #199E70; --sb4: #C98500; --sb5: #D55181; --sb6: #0CA30C; --sb7: #9085E9; --sb8: #E66767; --sbbg: #252525; border-color: #3A3A3A; background: #252525; color: #EDEDED; }
+		.ui-dark .ui-sunburst-minimal { --sbbg: #1A1A1A; border-color: transparent; background: transparent; }
+		.ui-dark .ui-sunburst-path span, .ui-dark .ui-sunburst-caption { color: #ABABAB; }
+		.ui-dark .ui-sunburst-focus { stroke: #FFF; }
+		.ui-dark .ui-sunburst-key:hover { background: rgba(255, 255, 255, .07); }
+		.ui-dark .ui-sunburst-key[aria-pressed="false"] { color: #8A8A8A; }
+		.ui-dark .ui-sunburst-tip { background: #F2F2F2; color: #1F1F1F; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); }
+		.ui-dark .ui-sunburst-tip div { color: #5E5E5E; }
+		.ui-dark .ui-sunburst-nodata { color: #9A9A9A; }
+
+		@media (forced-colors: active) {
+			.ui-sunburst { border: 1px solid CanvasText; }
+			.ui-sunburst-seg { forced-color-adjust: none; stroke: CanvasText; }
+			.ui-sunburst-tip { border: 1px solid CanvasText; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('sunburst', 'label:;style:card;size:260;depth:3;legend:true;format:number;decimals:0;compact:true;currency:EUR;locale:;empty:;click:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var els = {};
+			var root = null;
+			var stack = [];
+			var segs = [];
+			var hidden = {};
+			var prev = {};
+			var anim = null;
+			var cursor = null;
+			var label = '';
+			var fmt = {};
+			var geo = null;
+			var watcher = null;
+
+			var esc = function(value) {
+				return (value == null ? '' : value + '').replace(/[&<>"']/g, function(c) {
+					return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '"' ? '&quot;' : '&#39;';
+				});
+			};
+
+			var locale = function() {
+				return config.locale || document.documentElement.lang || undefined;
+			};
+
+			var nf = function(options) {
+				try {
+					return new Intl.NumberFormat(locale(), options);
+				} catch (e) {
+					return new Intl.NumberFormat(undefined, options);
+				}
+			};
+
+			var prepare = function() {
+				var decimals = Math.max(0, config.decimals || 0);
+				var opt = { minimumFractionDigits: 0, maximumFractionDigits: decimals };
+				var copt = { notation: 'compact', maximumFractionDigits: 1 };
+				if (config.format === 'currency') {
+					opt.style = copt.style = 'currency';
+					opt.currency = copt.currency = config.currency || 'EUR';
+				}
+				fmt.full = nf(opt);
+				fmt.compact = config.compact ? nf(copt) : null;
+				fmt.share = nf({ style: 'percent', maximumFractionDigits: 1 });
+			};
+
+			var format = function(n) {
+				return (fmt.compact && Math.abs(n) >= 10000 ? fmt.compact : fmt.full).format(n);
+			};
+
+			var share = function(part, whole) {
+				return fmt.share.format(whole ? part / whole : 0);
+			};
+
+			var num = function(value) {
+				if (value == null || value === '')
+					return null;
+				value = typeof value === 'number' ? value : +value;
+				return isFinite(value) && value > 0 ? value : null;
+			};
+
+			var reduced = function() {
+				return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+			};
+
+			// A node: { name, value } or { name, children: [...] }; the value of a group is the sum of its children
+			var build = function(src, depth, parent, key) {
+				var node = { name: src && src.name != null ? src.name + '' : '', item: src, value: 0, children: null, parent: parent, depth: depth };
+				node.key = parent ? key + '\n' + node.name : '';
+				var list = src instanceof Array ? src : src && src.children instanceof Array ? src.children : null;
+				if (list && list.length && depth < 12) {
+					node.children = [];
+					for (var i = 0; i < list.length; i++) {
+						var child = build(list[i], depth + 1, node, node.key + '\n' + i);
+						if (child.value > 0) {
+							child.order = i;
+							node.children.push(child);
+							node.value += child.value;
+						}
+					}
+					node.children.sort(function(a, b) {
+						return b.value - a.value;
+					});
+					if (!node.children.length)
+						node.children = null;
+				} else
+					node.value = num(src && src.value) || 0;
+				return node;
+			};
+
+			// The branches of the first level can be hidden from the legend; the total follows
+			var apply = function() {
+				if (!root || !root.all)
+					return;
+				root.children = root.all.filter(function(n) {
+					return !hidden[n.key];
+				});
+				root.value = 0;
+				for (var i = 0; i < root.children.length; i++)
+					root.value += root.children[i].value;
+			};
+
+			var current = function() {
+				return stack.length ? stack[stack.length - 1] : root;
+			};
+
+			var branch = function(node) {
+				while (node.parent && node.parent.parent)
+					node = node.parent;
+				return node;
+			};
+
+			// The colour follows the branch; deeper rings are lighter shades of it, neighbours alternate a little
+			var color = function(node) {
+				var top = branch(node);
+				var base = 'var(--sb' + ((top.slot % 8) + 1) + ')';
+				if (node === top)
+					return base;
+				var index = node.parent.children ? node.parent.children.indexOf(node) : 0;
+				var mix = Math.max(38, 100 - (node.depth - 1) * 22 - (index % 2) * 10);
+				return 'color-mix(in srgb, ' + base + ' ' + mix + '%, var(--sbbg))';
+			};
+
+			var names = function(node, from) {
+				var list = [];
+				while (node && node !== from && node.parent) {
+					list.unshift(node.name);
+					node = node.parent;
+				}
+				return list;
+			};
+
+			var arc = function(r0, r1, a0, a1) {
+				var cx = geo.c;
+				var cy = geo.c;
+				// A full circle is drawn as two halves
+				if (a1 - a0 >= Math.PI * 2 - 0.0001)
+					return arc(r0, r1, a0, a0 + Math.PI) + arc(r0, r1, a0 + Math.PI, a1);
+				var large = a1 - a0 > Math.PI ? 1 : 0;
+				var p = function(r, a) {
+					return (cx + r * Math.sin(a)).toFixed(2) + ',' + (cy - r * Math.cos(a)).toFixed(2);
+				};
+				return 'M' + p(r1, a0) + 'A' + r1 + ',' + r1 + ' 0 ' + large + ' 1 ' + p(r1, a1) + 'L' + p(r0, a1) + 'A' + r0 + ',' + r0 + ' 0 ' + large + ' 0 ' + p(r0, a0) + 'Z';
+			};
+
+			var renderlegend = function() {
+				var list = root && root.all ? root.all : [];
+				var builder = [];
+				for (var i = 0; i < list.length; i++) {
+					var n = list[i];
+					builder.push('<li><button type="button" class="{0}-key" data-key="{1}" aria-pressed="{2}"><span class="{0}-swatch" style="background:{3}"></span><span class="{0}-name">{4}</span><span class="{0}-value">{5}</span></button></li>'.format(cls, esc(n.key), hidden[n.key] ? 'false' : 'true', 'var(--sb' + ((n.slot % 8) + 1) + ')', esc(n.name), esc(format(n.value))));
+				}
+				els.legend.innerHTML = builder.join('');
+				self.tclass(cls + '-nolegend', !config.legend || list.length < 2);
+			};
+
+			var renderpath = function() {
+				if (!stack.length) {
+					els.path.innerHTML = '';
+					return;
+				}
+				var builder = ['<button type="button" data-level="0">{0}</button>'.format(esc(root.name || els.title.textContent.trim() || '…'))];
+				for (var i = 0; i < stack.length; i++) {
+					builder.push('<i class="ti ti-chevron-right" aria-hidden="true"></i>');
+					builder.push(i === stack.length - 1 ? '<span aria-current="location">{0}</span>'.format(esc(stack[i].name)) : '<button type="button" data-level="{0}">{1}</button>'.format(i + 1, esc(stack[i].name)));
+				}
+				els.path.innerHTML = builder.join('');
+			};
+
+			var rendercenter = function() {
+				var node = current();
+				els.total.textContent = node && node.value ? format(node.value) : '';
+				els.caption.textContent = node ? (stack.length ? node.name : (root.name || '')) : '';
+				els.back.style.display = stack.length ? '' : 'none';
+			};
+
+			var rendertable = function() {
+				var node = current();
+				var rows = [];
+				var walk = function(n) {
+					for (var i = 0; n.children && i < n.children.length && rows.length < 500; i++) {
+						var c = n.children[i];
+						rows.push('<tr><th scope="row">{0}</th><td>{1}</td><td>{2}</td></tr>'.format(esc(names(c, node).join(' / ')), esc(format(c.value)), esc(share(c.value, node.value))));
+						walk(c);
+					}
+				};
+				node && walk(node);
+				els.table.innerHTML = '<table><caption>{0}</caption><tbody>{1}</tbody></table>'.format(esc(els.title.textContent.trim()), rows.join(''));
+			};
+
+			// The rings of the current node: every child takes an angle proportional to its value
+			var layout = function() {
+				var node = current();
+				var size = geo.size;
+				// The rings fill the circle: no empty ring when the tree is less deep than depth
+				var levels = function(n) {
+					var max = 0;
+					for (var i = 0; n.children && i < n.children.length; i++)
+						max = Math.max(max, levels(n.children[i]));
+					return n.children ? max + 1 : 0;
+				};
+				var depth = Math.max(1, Math.min(8, config.depth || 3, node ? levels(node) : 1));
+				var r = size / 2 - 2;
+				var hub = r * (depth > 3 ? 0.22 : depth > 2 ? 0.3 : 0.36);
+				var ring = (r - hub) / depth;
+				geo.hub = hub;
+				geo.ring = ring;
+				segs = [];
+				var visit = function(n, a0, a1, level) {
+					var angle = a0;
+					for (var i = 0; n.children && i < n.children.length; i++) {
+						var c = n.children[i];
+						var span = (a1 - a0) * c.value / n.value;
+						segs.push({ node: c, a0: angle, a1: angle + span, r0: hub + (level - 1) * ring, r1: hub + level * ring });
+						level < depth && visit(c, angle, angle + span, level + 1);
+						angle += span;
+					}
+				};
+				node && node.value && visit(node, 0, Math.PI * 2, 1);
+			};
+
+			var draw = function(animate) {
+
+				var size = Math.max(120, config.size || 260);
+				els.body.style.width = els.body.style.height = size + 'px';
+				geo = { size: size, c: size / 2 };
+				hide();
+				var node = current();
+				var empty = !node || !node.value;
+				self.tclass(cls + '-isempty', empty);
+				renderpath();
+				rendercenter();
+
+				anim && cancelAnimationFrame(anim);
+				anim = null;
+				self.rclass(cls + '-moving');
+
+				if (empty) {
+					els.svg.innerHTML = '';
+					els.table.innerHTML = '';
+					segs = [];
+					prev = {};
+					return;
+				}
+
+				layout();
+				var b = ['<circle class="{0}-hub{1}" data-hub="1" cx="{2}" cy="{2}" r="{3}" />'.format(cls, stack.length ? ' ' + cls + '-up' : '', geo.c, (geo.hub - 1).toFixed(2))];
+				var i;
+
+				for (i = 0; i < segs.length; i++) {
+					var s = segs[i];
+					if (s.a1 - s.a0 < 0.002)
+						continue;
+					b.push('<path class="{0}-seg {0}-{1}" data-seg="{2}" d="{3}" style="fill:{4}" />'.format(cls, s.node.children ? 'zoom' : 'leaf', i, arc(s.r0, s.r1, s.a0, s.a1), color(s.node)));
+				}
+
+				// A label when the name fits: along the radius in a narrow segment, along the ring in a wide one
+				for (i = 0; i < segs.length; i++) {
+					var g = segs[i];
+					var span = g.a1 - g.a0;
+					var mid = (g.a0 + g.a1) / 2;
+					var rm = (g.r0 + g.r1) / 2;
+					var thick = g.r1 - g.r0;
+					var text = g.node.name;
+					if (!text || thick < 14)
+						continue;
+					var radial = span * rm >= 13 ? Math.floor((thick - 8) / 6.4) : 0;
+					// A straight text along the ring may not leave the ring at its ends
+					var bend = Math.min(span / 2, Math.acos(Math.max(-1, 1 - Math.max(0, thick / 2 - 7) / rm)));
+					var tangent = span < Math.PI * 1.5 ? Math.floor((2 * rm * Math.sin(bend) - 8) / 6.4) : Math.floor((rm * 1.6) / 6.4);
+					var along = tangent > radial;
+					var chars = Math.max(radial, tangent);
+					// A name cut to less than 4 letters says nothing: then the tooltip and the table have it
+					if (text.length > chars && chars < 5)
+						continue;
+					if (text.length > chars)
+						text = text.substring(0, chars - 1) + '…';
+					var deg;
+					var x = geo.c + rm * Math.sin(mid);
+					var y = geo.c - rm * Math.cos(mid);
+					if (span >= Math.PI * 1.5) {
+						// A full ring (the only child) gets a horizontal label at the top
+						x = geo.c;
+						y = geo.c - rm;
+						deg = 0;
+					} else if (along) {
+						deg = mid * 180 / Math.PI;
+						if (mid > Math.PI / 2 && mid < Math.PI * 1.5)
+							deg += 180;
+					} else {
+						deg = mid * 180 / Math.PI - 90;
+						if (mid > Math.PI)
+							deg += 180;
+					}
+					b.push('<text class="{0}-label" data-label="{1}" x="{2}" y="{3}" dy="0.35em" text-anchor="middle" transform="rotate({4} {2} {3})">{5}</text>'.format(cls, i, x.toFixed(1), y.toFixed(1), deg.toFixed(1), esc(text)));
+				}
+
+				b.push('<path class="{0}-focus" style="display:none" />'.format(cls));
+				els.svg.setAttribute('viewBox', '0 0 ' + size + ' ' + size);
+				els.svg.innerHTML = b.join('');
+				els.focus = els.svg.querySelector(cls2 + '-focus');
+				els.hub = els.svg.querySelector(cls2 + '-hub');
+				els.center.style.maxWidth = (geo.hub * 1.7) + 'px';
+				els.total.style.fontSize = Math.round(Math.max(12, Math.min(22, geo.hub / 2.6))) + 'px';
+				ink();
+
+				// Real-time and zoom: segments move from their old angles; new ones grow from their start
+				var next = {};
+				for (i = 0; i < segs.length; i++)
+					next[segs[i].node.key] = { a0: segs[i].a0, a1: segs[i].a1, r0: segs[i].r0, r1: segs[i].r1 };
+
+				if (animate && !reduced() && Object.keys(prev).length) {
+					var from = {};
+					for (i = 0; i < segs.length; i++) {
+						var k = segs[i].node.key;
+						from[k] = prev[k] || { a0: segs[i].a0, a1: segs[i].a0, r0: segs[i].r0, r1: segs[i].r1 };
+					}
+					var paths = els.svg.querySelectorAll(cls2 + '-seg');
+					var start = Date.now();
+					self.aclass(cls + '-moving');
+					var step = function() {
+						var t = Math.min(1, (Date.now() - start) / 500);
+						var e = 1 - Math.pow(1 - t, 3);
+						for (var p = 0; p < paths.length; p++) {
+							var key = segs[+paths[p].getAttribute('data-seg')].node.key;
+							var a = from[key];
+							var z = next[key];
+							paths[p].setAttribute('d', arc(a.r0 + (z.r0 - a.r0) * e, a.r1 + (z.r1 - a.r1) * e, a.a0 + (z.a0 - a.a0) * e, a.a1 + (z.a1 - a.a1) * e));
+						}
+						if (t < 1)
+							anim = requestAnimationFrame(step);
+						else {
+							anim = null;
+							self.rclass(cls + '-moving');
+						}
+					};
+					step();
+				}
+
+				prev = next;
+				rendertable();
+
+				if (cursor) {
+					var again = null;
+					for (i = 0; i < segs.length; i++) {
+						if (segs[i].node.key === cursor.node.key)
+							again = segs[i];
+					}
+					cursor = again;
+					cursor && show(cursor, false);
+				}
+			};
+
+			// White or near-black text, whichever has more contrast on the colour of the segment
+			var ink = function() {
+				var list = els.svg.querySelectorAll(cls2 + '-label');
+				for (var i = 0; i < list.length; i++) {
+					var el = list[i];
+					var seg = els.svg.querySelector('[data-seg="' + el.getAttribute('data-label') + '"]');
+					if (!seg)
+						continue;
+					var bg = getComputedStyle(seg).fill;
+					var rgb = (bg.match(/[\d.]+/g) || [255, 255, 255]).map(Number);
+					// color-mix() is computed as color(srgb r g b) with channels from 0 to 1
+					if (bg.indexOf('color(') === 0)
+						rgb = rgb.map(function(v) {
+							return v * 255;
+						});
+					var lum = function(v) {
+						v /= 255;
+						return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+					};
+					var l = 0.2126 * lum(rgb[0]) + 0.7152 * lum(rgb[1]) + 0.0722 * lum(rgb[2]);
+					el.classList.toggle(cls + '-ink', 1.05 / (l + 0.05) > (l + 0.05) / 0.05);
+				}
+			};
+
+			var show = function(seg, announce, point) {
+				var node = seg.node;
+				var focus = current();
+				// The segment and its ancestors up to the centre
+				var on = {};
+				var n = node;
+				while (n && n !== focus) {
+					on[n.key] = 1;
+					n = n.parent;
+				}
+				var paths = els.svg.querySelectorAll(cls2 + '-seg');
+				for (var i = 0; i < paths.length; i++)
+					paths[i].classList.toggle(cls + '-on', !!on[segs[+paths[i].getAttribute('data-seg')].node.key]);
+				self.aclass(cls + '-active');
+				var where = names(node, focus).join(' / ');
+				var parent = node.parent === focus ? '' : '<div>{0}: {1}</div>'.format(esc(node.parent.name), esc(share(node.value, node.parent.value)));
+				els.tip.innerHTML = '<div>{0}</div><b>{1}</b> · {2}{3}'.format(esc(where), esc(format(node.value)), esc(share(node.value, focus.value)), parent);
+				self.aclass(cls + '-hover');
+				var mid = (seg.a0 + seg.a1) / 2;
+				var rm = (seg.r0 + seg.r1) / 2;
+				var x = point ? point.x : geo.c + rm * Math.sin(mid);
+				var y = point ? point.y : geo.c - rm * Math.cos(mid);
+				var tw = els.tip.offsetWidth;
+				var th = els.tip.offsetHeight;
+				var tx = x + 12;
+				var ty = y - th - 8;
+				var host = self.dom.getBoundingClientRect();
+				var box = els.body.getBoundingClientRect();
+				// The tooltip stays inside the component
+				var minx = host.left - box.left + 4;
+				var maxx = host.right - box.left - tw - 4;
+				tx = Math.max(minx, Math.min(maxx, tx));
+				if (ty < host.top - box.top)
+					ty = y + 12;
+				els.tip.style.transform = 'translate(' + Math.round(tx) + 'px,' + Math.round(ty) + 'px)';
+				if (!point) {
+					els.focus.setAttribute('d', arc(seg.r0 + 1, seg.r1 - 1, seg.a0 + 0.004, Math.max(seg.a0 + 0.008, seg.a1 - 0.004)));
+					els.focus.style.display = '';
+				} else
+					els.focus.style.display = 'none';
+				announce && (els.live.textContent = where + ': ' + format(node.value) + ', ' + share(node.value, focus.value));
+			};
+
+			var hide = function() {
+				var on = els.svg.querySelectorAll(cls2 + '-on');
+				for (var i = 0; i < on.length; i++)
+					on[i].classList.remove(cls + '-on');
+				self.rclass(cls + '-active');
+				self.rclass(cls + '-hover');
+				els.focus && (els.focus.style.display = 'none');
+			};
+
+			var zoom = function(node) {
+				if (!node || !node.children)
+					return;
+				var list = [];
+				var n = node;
+				while (n && n.parent) {
+					list.unshift(n);
+					n = n.parent;
+				}
+				stack = list;
+				cursor = null;
+				draw(true);
+				els.live.textContent = names(node).join(' / ') + ': ' + format(node.value);
+			};
+
+			var up = function(level) {
+				if (!stack.length)
+					return false;
+				stack = stack.slice(0, level == null ? stack.length - 1 : level);
+				cursor = null;
+				draw(true);
+				var node = current();
+				els.live.textContent = (stack.length ? names(node).join(' / ') : (root.name || els.title.textContent.trim())) + ': ' + format(node.value);
+				return true;
+			};
+
+			var activate = function(seg) {
+				if (!seg)
+					return;
+				if (seg.node.children)
+					zoom(seg.node);
+				else
+					config.click && self.EXEC(config.click, { name: seg.node.name, value: seg.node.value, path: names(seg.node), item: seg.node.item }, self);
+			};
+
+			// The segments of the same parent in the current view, in the order of the ring
+			var siblings = function(seg) {
+				return segs.filter(function(s) {
+					return s.node.parent === seg.node.parent && s.a1 - s.a0 >= 0.002;
+				});
+			};
+
+			var setlabel = function() {
+				els.title.innerHTML = config.label || label;
+				var text = els.title.textContent.trim();
+				self.tclass(cls + '-notitle', !text);
+				text ? els.body.setAttribute('aria-label', text) : els.body.removeAttribute('aria-label');
+			};
+
+			self.make = function() {
+
+				label = self.html().trim();
+				self.aclass(cls);
+				self.html(('<div class="{0}-top"><div class="{0}-title"></div><nav class="{0}-path"></nav></div><div class="{0}-content">' +
+					'<div class="{0}-body" tabindex="0" role="group"><svg aria-hidden="true" focusable="false"></svg><div class="{0}-center" aria-hidden="true"><div class="{0}-total"></div><div class="{0}-caption"></div><i class="ti ti-arrow-up {0}-back"></i></div><div class="{0}-tip" aria-hidden="true"></div><div class="{0}-nodata"><i class="ti ti-chart-pie" aria-hidden="true"></i><span></span></div></div>' +
+					'<ul class="{0}-legend"></ul></div><div class="{0}-sr {0}-table"></div><div class="{0}-sr" aria-live="polite"></div>').format(cls));
+
+				els.title = self.find(cls2 + '-title')[0];
+				els.path = self.find(cls2 + '-path')[0];
+				els.body = self.find(cls2 + '-body')[0];
+				els.svg = self.find(cls2 + '-body svg')[0];
+				els.center = self.find(cls2 + '-center')[0];
+				els.total = self.find(cls2 + '-total')[0];
+				els.caption = self.find(cls2 + '-caption')[0];
+				els.back = self.find(cls2 + '-back')[0];
+				els.tip = self.find(cls2 + '-tip')[0];
+				els.empty = self.find(cls2 + '-nodata span')[0];
+				els.legend = self.find(cls2 + '-legend')[0];
+				els.table = self.find(cls2 + '-table')[0];
+				els.live = self.find(cls2 + '-sr[aria-live]')[0];
+
+				prepare();
+
+				self.event('mousemove', cls2 + '-body', function(e) {
+					var t = e.target;
+					if (t.hasAttribute && t.hasAttribute('data-seg')) {
+						var rect = els.body.getBoundingClientRect();
+						cursor = null;
+						show(segs[+t.getAttribute('data-seg')], false, { x: e.clientX - rect.left, y: e.clientY - rect.top });
+					} else if (!cursor)
+						hide();
+				});
+
+				self.event('mouseleave', cls2 + '-body', function() {
+					document.activeElement !== els.body && hide();
+				});
+
+				self.event('click', cls2 + '-seg', function() {
+					activate(segs[+this.getAttribute('data-seg')]);
+				});
+
+				self.event('click', cls2 + '-hub', function() {
+					up();
+				});
+
+				self.event('click', cls2 + '-path button', function() {
+					up(+this.getAttribute('data-level'));
+					els.body.focus();
+				});
+
+				// Around the ring with left and right, out to the children with down, in to the parent with up
+				self.event('keydown', cls2 + '-body', function(e) {
+					if (!segs.length)
+						return;
+					var list, index, i;
+					switch (e.key) {
+						case 'ArrowRight':
+						case 'ArrowLeft':
+						case 'Home':
+						case 'End':
+							e.preventDefault();
+							if (!cursor) {
+								cursor = segs[0];
+							} else {
+								list = siblings(cursor);
+								index = list.indexOf(cursor);
+								if (e.key === 'Home')
+									index = 0;
+								else if (e.key === 'End')
+									index = list.length - 1;
+								else
+									index = (index + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length;
+								cursor = list[index];
+							}
+							show(cursor, true);
+							return;
+						case 'ArrowDown':
+							e.preventDefault();
+							if (!cursor)
+								cursor = segs[0];
+							else {
+								for (i = 0; i < segs.length; i++) {
+									if (segs[i].node.parent === cursor.node && segs[i].a1 - segs[i].a0 >= 0.002) {
+										cursor = segs[i];
+										break;
+									}
+								}
+							}
+							show(cursor, true);
+							return;
+						case 'ArrowUp':
+							e.preventDefault();
+							if (!cursor)
+								cursor = segs[0];
+							else {
+								for (i = 0; i < segs.length; i++) {
+									if (segs[i].node === cursor.node.parent) {
+										cursor = segs[i];
+										break;
+									}
+								}
+							}
+							show(cursor, true);
+							return;
+						case 'Enter':
+						case ' ':
+							e.preventDefault();
+							cursor && activate(cursor);
+							return;
+						case 'Backspace':
+						case 'Escape':
+							if (stack.length) {
+								e.preventDefault();
+								up();
+							} else {
+								cursor = null;
+								hide();
+							}
+							return;
+					}
+				});
+
+				self.event('blur', cls2 + '-body', function() {
+					cursor = null;
+					hide();
+				});
+
+				self.event('click', cls2 + '-key', function() {
+					var key = this.getAttribute('data-key');
+					if (hidden[key])
+						delete hidden[key];
+					else
+						hidden[key] = 1;
+					this.setAttribute('aria-pressed', hidden[key] ? 'false' : 'true');
+					// A hidden branch cannot stay zoomed in
+					if (stack.length && hidden[stack[0].key])
+						stack = [];
+					apply();
+					cursor = null;
+					draw(true);
+				});
+
+				self.event('mouseover focusin', cls2 + '-key', function() {
+					var key = this.getAttribute('data-key');
+					for (var i = 0; i < segs.length; i++) {
+						if (segs[i].node.key === key) {
+							show(segs[i], false, { x: geo.c, y: geo.c });
+							return;
+						}
+					}
+				});
+
+				self.event('mouseout focusout', cls2 + '-key', function() {
+					!cursor && hide();
+				});
+
+				// The ink of the labels follows the theme (APPEARANCE toggles "ui-dark" on the body)
+				if (window.MutationObserver) {
+					watcher = new MutationObserver(function() {
+						setTimeout2(self.ID + 'ink', ink, 50);
+					});
+					watcher.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+				}
+			};
+
+			self.configure = function(key, value, init) {
+				switch (key) {
+					case 'label':
+						setlabel();
+						!init && draw();
+						break;
+					case 'style':
+						self.tclass(cls + '-minimal', value === 'minimal');
+						break;
+					case 'empty':
+						els.empty.textContent = value || '';
+						break;
+					case 'click':
+						self.tclass(cls + '-clickable', !!value);
+						break;
+					case 'legend':
+						!init && renderlegend();
+						break;
+					case 'size':
+					case 'depth':
+						!init && draw();
+						break;
+					case 'format':
+					case 'decimals':
+					case 'compact':
+					case 'currency':
+					case 'locale':
+						if (!init) {
+							prepare();
+							renderlegend();
+							draw();
+						}
+						break;
+				}
+			};
+
+			self.setter = function(value) {
+				root = value ? build(value, 0, null, '') : null;
+				if (root && root.children) {
+					root.all = root.children.slice(0);
+					// The colour of a branch follows its place in the model, not its rank
+					for (var s = 0; s < root.all.length; s++)
+						root.all[s].slot = root.all[s].order;
+					var keep = {};
+					for (var h = 0; h < root.all.length; h++)
+						hidden[root.all[h].key] && (keep[root.all[h].key] = 1);
+					hidden = keep;
+					apply();
+				} else
+					hidden = {};
+
+				// The zoom is kept when the same groups still exist
+				var list = [];
+				var node = root;
+				for (var i = 0; node && i < stack.length; i++) {
+					var next = null;
+					for (var j = 0; node.children && j < node.children.length; j++) {
+						if (node.children[j].name === stack[i].name && node.children[j].children) {
+							next = node.children[j];
+							break;
+						}
+					}
+					if (!next)
+						break;
+					list.push(next);
+					node = next;
+				}
+				stack = list;
+				renderlegend();
+				draw(true);
+			};
+
+			self.destroy = function() {
+				anim && cancelAnimationFrame(anim);
+				watcher && watcher.disconnect();
+				clearTimeout2(self.ID + 'ink');
+			};
+
+		});
+
+	</script>
+
+	<div style="max-width:960px;padding:12px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))">
+
+		<ui-component name="sunburst" path="sun.site" config="size:160;depth:2;legend:false;click:onsegmentclick">Visits by section</ui-component>
+
+		<ui-component name="sunburst" path="sun.costs" config="size:280;format:currency;empty:No data yet">Costs</ui-component>
+
+		<ui-component name="sunburst" path="sun.empty" config="size:160;empty:No data yet">Empty</ui-component>
+
+	</div>
+
+	<script>
+
+		SET('sun.site', { name: 'Site', children: [
+			{ name: 'Blog', children: [{ name: 'Total.js 5', value: 6420 }, { name: 'Agentic web', value: 2210 }, { name: 'Flow', value: 980 }, { name: 'UI', value: 610 }] },
+			{ name: 'Docs', children: [{ name: 'Start', value: 4310 }, { name: 'API', value: 640 }, { name: 'Flow', value: 1210 }, { name: 'UI', value: 890 }] },
+			{ name: 'Home', value: 9840 },
+			{ name: 'Shop', children: [{ name: 'Pricing', value: 2980 }, { name: 'Features', value: 1720 }] },
+			{ name: 'About', children: [{ name: 'Contact', value: 1340 }, { name: 'Jobs', value: 210 }] }
+		] });
+
+		SET('sun.costs', { name: 'Total', children: [
+			{ name: 'Staff', children: [
+				{ name: 'Engineering', children: [{ name: 'Backend', value: 120000 }, { name: 'Frontend', value: 96000 }, { name: 'QA', value: 41000 }] },
+				{ name: 'Sales', children: [{ name: 'Spain', value: 52000 }, { name: 'Mexico', value: 31000 }] },
+				{ name: 'Support', value: 44000 }
+			] },
+			{ name: 'Cloud', children: [{ name: 'Servers', value: 38000 }, { name: 'Storage', value: 9000 }, { name: 'Network', value: 6000 }] },
+			{ name: 'Office', children: [{ name: 'Rent', value: 36000 }, { name: 'Energy', value: 7000 }] },
+			{ name: 'Marketing', children: [{ name: 'Ads', value: 22000 }, { name: 'Events', value: 14000 }] }
+		] });
+
+		SET('sun.empty', null);
+
+		function onsegmentclick(node, component) {
+			// e.g. open the page: node.name, node.value, node.path
+		}
+
+	</script>
+
+</body>
+</html>
