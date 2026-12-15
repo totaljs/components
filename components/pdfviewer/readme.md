@@ -6,7 +6,7 @@ version: 1
 darkmode: true
 license: https://www.totaljs.com/license/
 created: 2026-12-15 12:46
-updated: 2026-12-15 13:04
+updated: 2026-12-15 13:38
 jcomponent: v20
 ---
 
@@ -28,6 +28,7 @@ __What the browser's viewer does and what the component does__:
 - The page jump sets `#page=N` on the frame (supported by Chrome, Edge, Firefox and Safari). The field does not follow the scrolling of the viewer: it is a jump, not a page counter.
 - The number of pages next to the field is read from the file when it is possible (`/Count` of the page tree); in PDFs with compressed object streams it cannot be read and is not shown.
 - **Phones and tablets**: Android browsers and Safari on iPhone and iPad cannot show a whole PDF inside a page (they show nothing, or only the first page as an image). There the component shows the card with **Download** and **Open in a new tab**, and the system viewer opens the file. The same card is shown when `navigator.pdfViewerEnabled` is `false` (for example when the user turned the viewer off and PDFs are downloaded) and always with `inline:false`.
+- **Sandboxed iframes**: browsers do not show their PDF viewer inside an iframe with the `sandbox` attribute (Chrome blocks it), so there the component shows the card too. **Download** works when the iframe has `allow-downloads`; **Open in a new tab** needs `allow-popups` and `allow-popups-to-escape-sandbox`, because a new tab opened from a sandbox keeps the sandbox and cannot show the PDF either.
 
 __How the document is loaded__:
 
