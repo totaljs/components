@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body>
+
+	<style component>
+
+		.ui-sortablelist { --slbg: #FFF; --slline: #E3E3E3; --slmuted: #616161; --slitem: #FFF; box-sizing: border-box; min-width: 0; color: #1F1F1F; font-size: 13px; }
+		.ui-sortablelist-title { margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 14px; }
+		.ui-sortablelist-title:empty { display: none; }
+		.ui-sortablelist-scroll { max-height: var(--slh, none); overflow-y: auto; overscroll-behavior: contain; border-radius: var(--radius); }
+		.ui-sortablelist-list { display: flex; flex-direction: column; gap: 6px; min-height: 44px; margin: 0; padding: 0; list-style: none; }
+		.ui-sortablelist-row { display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 44px; padding: 4px 12px 4px 4px; border: 1px solid var(--slline); border-radius: var(--radius); background: var(--slitem); cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; }
+		.ui-sortablelist-handlemode .ui-sortablelist-row { cursor: default; touch-action: auto; user-select: auto; -webkit-user-select: auto; }
+		.ui-sortablelist-handle { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 32px; height: 36px; border-radius: 4px; color: var(--slmuted); font-size: 13px; }
+		.ui-sortablelist-handlemode .ui-sortablelist-handle { cursor: grab; touch-action: none; }
+		.ui-sortablelist-row:hover .ui-sortablelist-handle { color: var(--color); }
+		.ui-sortablelist-row:focus-visible { outline: 2px solid var(--color); outline-offset: 2px; }
+		.ui-sortablelist-content { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
+		.ui-sortablelist-icon { flex: 0 0 auto; width: 18px; color: var(--color); text-align: center; }
+		.ui-sortablelist-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.ui-sortablelist-lock { flex: 0 0 auto; color: var(--slmuted); font-size: 12px; }
+		.ui-sortablelist-locked .ui-sortablelist-row { border-style: dashed; background: transparent; cursor: default; touch-action: auto; }
+		.ui-sortablelist-locked .ui-sortablelist-handle { cursor: default; opacity: .7; }
+		.ui-sortablelist-grabbed .ui-sortablelist-row { border: 2px solid var(--color); padding: 3px 11px 3px 3px; background: rgba(var(--rgb), .08); box-shadow: 0 4px 14px rgba(0, 0, 0, .12); }
+		.ui-sortablelist-placeholder .ui-sortablelist-row { border: 2px dashed var(--color); padding: 3px 11px 3px 3px; background: rgba(var(--rgb), .05); box-shadow: none; }
+		.ui-sortablelist-placeholder .ui-sortablelist-row > * { visibility: hidden; }
+		.ui-sortablelist-empty { display: none; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box; border: 1px dashed var(--slline); border-radius: var(--radius); color: var(--slmuted); }
+		.ui-sortablelist-isempty .ui-sortablelist-empty { display: flex; }
+		.ui-sortablelist-isempty .ui-sortablelist-list { display: none; }
+		.ui-sortablelist-isempty.ui-sortablelist-target .ui-sortablelist-list { display: flex; }
+		.ui-sortablelist-isempty.ui-sortablelist-target .ui-sortablelist-empty { display: none; }
+		.ui-sortablelist-target .ui-sortablelist-list { outline: 2px dashed rgba(var(--rgb), .5); outline-offset: 3px; border-radius: var(--radius); }
+		.ui-sortablelist-dragging, .ui-sortablelist-dragging * { cursor: grabbing !important; }
+		.ui-sortablelist.ui-disabled .ui-sortablelist-row { cursor: not-allowed; opacity: .6; touch-action: auto; }
+		.ui-sortablelist-ghost { position: fixed; z-index: 1000; margin: 0; list-style: none; pointer-events: none; opacity: .95; transform: rotate(1.5deg); }
+		.ui-sortablelist-ghost .ui-sortablelist-row { box-shadow: 0 10px 24px rgba(0, 0, 0, .2); }
+		.ui-sortablelist-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+		@media (prefers-reduced-motion: reduce) {
+			.ui-sortablelist-ghost { transform: none; }
+		}
+
+		.ui-dark .ui-sortablelist { --slline: #404040; --slmuted: #ABABAB; --slitem: #2A2A2A; color: #EDEDED; }
+		.ui-dark .ui-sortablelist-grabbed .ui-sortablelist-row { box-shadow: 0 4px 14px rgba(0, 0, 0, .5); }
+		.ui-dark .ui-sortablelist-icon { color: #8FB8FF; }
+
+		@media (forced-colors: active) {
+			.ui-sortablelist-grabbed .ui-sortablelist-row, .ui-sortablelist-placeholder .ui-sortablelist-row { border-color: Highlight; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('sortablelist', 'label:;handle:false;group:;height:0;disabled:false;empty:No items;instructions:Press Space to pick up, the arrows to move, Space to drop, Escape to cancel;grabbed:{0} picked up, position {1} of {2};moved:{0}, position {1} of {2};movedto:{0} moved to {3}, position {1} of {2};dropped:{0} dropped, position {1} of {2};cancelled:{0} back at position {1};lockedtext:Locked;change:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var els = {};
+			var label = '';
+			var template = null;
+			var current = 0;
+			var press = null;
+			var api = {};
+
+			var esc = function(value) {
+				return (value == null ? '' : value + '').replace(/[&<>"']/g, function(c) {
+					return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '"' ? '&quot;' : '&#39;';
+				});
+			};
+
+			var items = function() {
+				var value = self.get();
+				return value instanceof Array ? value : [];
+			};
+
+			var nameof = function(item) {
+				return item != null && typeof(item) === 'object' ? (item.name == null ? '' : item.name + '') : item == null ? '' : item + '';
+			};
+
+			var islocked = function(item) {
+				return !!(item && typeof(item) === 'object' && item.locked);
+			};
+
+			// Locked items keep their index: only the unlocked ones change places
+			var slots = function(list) {
+				var out = [];
+				for (var i = 0; i < list.length; i++)
+					!islocked(list[i]) && out.push(i);
+				return out;
+			};
+
+			var arrange = function(list, from, to) {
+				var s = slots(list);
+				var seq = s.map(function(i) {
+					return list[i];
+				});
+				var item = seq.splice(s.indexOf(from), 1)[0];
+				seq.splice(s.indexOf(to), 0, item);
+				var out = list.slice(0);
+				for (var j = 0; j < s.length; j++)
+					out[s[j]] = seq[j];
+				return out;
+			};
+
+			var same = function(a, b) {
+				if (a.length !== b.length)
+					return false;
+				for (var i = 0; i < a.length; i++) {
+					if (a[i] !== b[i])
+						return false;
+				}
+				return true;
+			};
+
+			var itemhtml = function(item, index, mark) {
+				var locked = islocked(item);
+				var body;
+				if (template) {
+					body = template(item != null && typeof(item) === 'object' ? item : { name: nameof(item) }, { index: index, locked: locked });
+				} else {
+					var icon = item && typeof(item) === 'object' && item.icon ? '<i class="{0} {1}-icon" aria-hidden="true"></i>'.format(esc(self.icon(item.icon)), cls) : '';
+					body = icon + '<span class="{0}-name">{1}</span>'.format(cls, esc(nameof(item)));
+				}
+				var active = !config.disabled && !locked;
+				return ('<li class="{0}-item{1}{2}" data-index="{3}"><div class="{0}-row" role="button" tabindex="-1"{4}{5}><span class="{0}-handle" aria-hidden="true"><i class="ti ti-{6}"></i></span>' +
+					'<span class="{0}-content">{7}</span>{8}</div></li>').format(
+					cls, locked ? ' ' + cls + '-locked' : '', mark ? ' ' + cls + '-' + mark : '', index,
+					active ? ' aria-description="' + esc(config.instructions) + '"' : ' aria-disabled="true"',
+					mark === 'grabbed' ? ' aria-pressed="true"' : active ? ' aria-pressed="false"' : '',
+					locked ? 'lock' : 'bars', body,
+					locked ? '<span class="{0}-sr">, {1}</span>'.format(cls, esc(config.lockedtext)) : '');
+			};
+
+			var rows = function() {
+				return els.list.querySelectorAll(cls2 + '-row');
+			};
+
+			// One tab stop for the list: the last focused row
+			var roving = function() {
+				var all = rows();
+				current = Math.max(0, Math.min(current, all.length - 1));
+				for (var i = 0; i < all.length; i++)
+					all[i].setAttribute('tabindex', i === current && !config.disabled ? '0' : '-1');
+			};
+
+			// "mark" is the index of the moved item: "grabbed" when the keyboard moves it, "placeholder" under the pointer
+			var paint = function(list, index, mark) {
+				var focused = els.list.contains(document.activeElement);
+				var html = '';
+				for (var i = 0; i < list.length; i++)
+					html += itemhtml(list[i], i, i === index ? mark : '');
+				els.list.innerHTML = html;
+				self.tclass(cls + '-isempty', !list.length);
+				index >= 0 && (current = index);
+				roving();
+				// A new model keeps the focus in the list
+				if (focused) {
+					var row = rows()[current];
+					row && row.focus();
+				}
+			};
+
+			var focusrow = function(index) {
+				current = index;
+				roving();
+				var row = rows()[index];
+				row && row.focus();
+			};
+
+			var say = function(text) {
+				els.status.textContent = '';
+				setTimeout(function() {
+					els.status.textContent = text;
+				}, 30);
+			};
+
+			var title = function() {
+				return els.title.textContent.trim();
+			};
+
+			var commit = function(list, moved) {
+				var value = list.slice(0);
+				self.modify(value);
+				config.change && self.EXEC(config.change, value, moved, self);
+			};
+
+			// The other lists of the same group, in the order of the page
+			var group = function() {
+				if (!config.group)
+					return [api];
+				var out = [];
+				var all = document.querySelectorAll(cls2);
+				for (var i = 0; i < all.length; i++) {
+					var other = all[i].$sortablelist;
+					other && (other === api || (other.groupname() === config.group + '' && other.enabled())) && out.push(other);
+				}
+				return out;
+			};
+
+			// The preview of a move: within one list it keeps the locked items in place; to another list the item is inserted at "pos"
+			var compute = function(d) {
+				var src = d.src.items();
+				if (d.dst === d.src) {
+					var s = slots(src);
+					return { src: arrange(src, d.from, s[d.pos]), dst: null, index: s[d.pos] };
+				}
+				var without = src.slice(0);
+				without.splice(d.from, 1);
+				var dst = d.dst.items().slice(0);
+				dst.splice(d.pos, 0, d.item);
+				return { src: without, dst: dst, index: d.pos };
+			};
+
+			var show = function(d) {
+				var r = compute(d);
+				var mark = d.keyboard ? 'grabbed' : 'placeholder';
+				if (d.last && d.last !== d.src && d.last !== d.dst) {
+					d.last.paint(d.last.items(), -1);
+					d.last.target(false);
+					d.last.active = null;
+				}
+				if (r.dst) {
+					d.src.paint(r.src, -1);
+					d.dst.paint(r.dst, r.index, mark);
+					d.dst.target(true);
+					d.dst.active = d;
+				} else {
+					d.src.paint(r.src, r.index, mark);
+				}
+				d.src.target(false);
+				d.last = d.dst;
+				return r;
+			};
+
+			var position = function(d, r, key) {
+				var list = r.dst || r.src;
+				return (config[key] || '').format(nameof(d.item), r.index + 1, list.length, d.dst.title());
+			};
+
+			var finish = function(d) {
+				d.ghost && d.ghost.parentNode && d.ghost.parentNode.removeChild(d.ghost);
+				d.src.active = null;
+				d.dst.active = null;
+				d.dst.target(false);
+				d.last && (d.last.active = null);
+				self.rclass(cls + '-dragging');
+				document.documentElement.classList.remove(cls + '-dragging');
+			};
+
+			var cancel = function(d, quiet) {
+				finish(d);
+				d.src.paint(d.src.items(), -1);
+				d.dst !== d.src && d.dst.paint(d.dst.items(), -1);
+				if (!quiet) {
+					d.keyboard && d.src.focusrow(d.from);
+					d.src.say((config.cancelled || '').format(nameof(d.item), d.from + 1));
+				}
+			};
+
+			var drop = function(d) {
+				var r = compute(d);
+				finish(d);
+				if (r.dst) {
+					d.src.commit(r.src, d.item);
+					d.dst.commit(r.dst, d.item);
+				} else if (!same(r.src, d.src.items())) {
+					d.src.commit(r.src, d.item);
+				} else {
+					d.src.paint(d.src.items(), -1);
+				}
+				d.dst.focusrow(r.index);
+				d.dst.say(position(d, r, 'dropped'));
+			};
+
+			var start = function(index, keyboard) {
+				var list = items();
+				var item = list[index];
+				if (config.disabled || item === undefined || islocked(item))
+					return null;
+				var d = { src: api, dst: api, from: index, item: item, pos: slots(list).indexOf(index), keyboard: keyboard, last: null };
+				api.active = d;
+				return d;
+			};
+
+			// Keyboard: Space picks up and drops, the arrows move (left and right to the other lists of the group), Escape cancels
+			var onkey = function(e, row) {
+				var d = api.active;
+				var key = e.key;
+				var index = +$(row).closest(cls2 + '-item').attr('data-index');
+
+				if (d && d.keyboard) {
+					var r;
+					if (key === ' ' || key === 'Enter') {
+						e.preventDefault();
+						d.src.drop(d);
+					} else if (key === 'Escape') {
+						e.preventDefault();
+						d.src.cancel(d);
+					} else if (key === 'Tab') {
+						d.src.cancel(d, true);
+					} else if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'Home' || key === 'End') {
+						e.preventDefault();
+						var max = d.dst === d.src ? slots(d.src.items()).length - 1 : d.dst.items().length;
+						var pos = key === 'Home' ? 0 : key === 'End' ? max : d.pos + (key === 'ArrowDown' ? 1 : -1);
+						pos = Math.max(0, Math.min(max, pos));
+						if (pos !== d.pos) {
+							d.pos = pos;
+							r = d.src.show(d);
+							d.dst.focusrow(r.index);
+							d.dst.say(position(d, r, 'moved'));
+						}
+					} else if (key === 'ArrowLeft' || key === 'ArrowRight') {
+						e.preventDefault();
+						var lists = d.src.lists();
+						var at = lists.indexOf(d.dst) + (key === 'ArrowRight' ? 1 : -1);
+						var next = lists[at];
+						if (next) {
+							d.dst = next;
+							d.pos = next === d.src ? slots(d.src.items()).indexOf(d.from) : Math.min(index, next.items().length);
+							r = d.src.show(d);
+							d.dst.focusrow(r.index);
+							d.dst.say(position(d, r, next === d.src ? 'moved' : 'movedto'));
+						}
+					}
+					return;
+				}
+
+				if (key === ' ' || key === 'Enter') {
+					e.preventDefault();
+					var n = start(index, true);
+					if (n) {
+						var res = show(n);
+						focusrow(res.index);
+						say(position(n, res, 'grabbed'));
+					}
+				} else if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'Home' || key === 'End') {
+					e.preventDefault();
+					var count = rows().length;
+					var to = key === 'Home' ? 0 : key === 'End' ? count - 1 : index + (key === 'ArrowDown' ? 1 : -1);
+					to >= 0 && to < count && focusrow(to);
+				}
+			};
+
+			// Pointer: the row stays as a placeholder in the list and a copy follows the pointer
+			var findtarget = function(x, y) {
+				var el = document.elementFromPoint(x, y);
+				var root = el ? $(el).closest(cls2)[0] : null;
+				var target = root && root.$sortablelist;
+				return target && group().indexOf(target) !== -1 ? target : null;
+			};
+
+			var pointerpos = function(d, target, y) {
+				var src = d.src.items();
+				var all = target.listel().querySelectorAll(cls2 + '-item');
+				var pos = 0;
+				for (var i = 0; i < all.length; i++) {
+					if (all[i].classList.contains(cls + '-placeholder'))
+						continue;
+					var rect = all[i].getBoundingClientRect();
+					rect.top + rect.height / 2 < y && pos++;
+				}
+				if (target !== d.src)
+					return pos;
+				// "pos" is an index in the list without the moved item; within one list it is the count of unlocked items before it
+				var without = src.slice(0);
+				without.splice(d.from, 1);
+				var slot = 0;
+				for (var j = 0; j < pos && j < without.length; j++)
+					!islocked(without[j]) && slot++;
+				return Math.min(slot, slots(src).length - 1);
+			};
+
+			var autoscroll = function(target, y) {
+				var box = target.scrollel();
+				if (box.scrollHeight <= box.clientHeight)
+					return;
+				var rect = box.getBoundingClientRect();
+				if (y < rect.top + 30)
+					box.scrollTop -= 12;
+				else if (y > rect.bottom - 30)
+					box.scrollTop += 12;
+			};
+
+			var onmove = function(e) {
+				if (!press || e.pointerId !== press.id)
+					return;
+				var d = press.drag;
+				if (!d) {
+					if (Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y) < 5)
+						return;
+					d = start(press.index, false);
+					if (!d) {
+						press = null;
+						return;
+					}
+					press.drag = d;
+					var li = rows()[press.index].parentNode;
+					var rect = li.getBoundingClientRect();
+					var ghost = document.createElement('ul');
+					ghost.className = cls + '-ghost';
+					ghost.innerHTML = li.outerHTML;
+					ghost.style.width = rect.width + 'px';
+					ghost.setAttribute('aria-hidden', 'true');
+					ghost.setAttribute('inert', '');
+					self.dom.appendChild(ghost);
+					press.dx = press.x - rect.left;
+					press.dy = press.y - rect.top;
+					d.ghost = ghost;
+					self.aclass(cls + '-dragging');
+					document.documentElement.classList.add(cls + '-dragging');
+					show(d);
+				}
+				d.ghost.style.left = (e.clientX - press.dx) + 'px';
+				d.ghost.style.top = (e.clientY - press.dy) + 'px';
+				var target = findtarget(e.clientX, e.clientY) || d.dst;
+				autoscroll(target, e.clientY);
+				var pos = pointerpos(d, target, e.clientY);
+				if (target !== d.dst || pos !== d.pos) {
+					d.dst = target;
+					d.pos = pos;
+					show(d);
+				}
+			};
+
+			var onup = function(e) {
+				if (!press || e.pointerId !== press.id)
+					return;
+				var d = press.drag;
+				press = null;
+				try {
+					els.list.releasePointerCapture(e.pointerId);
+				} catch (err) {}
+				if (d && api.active === d)
+					e.type === 'pointerup' ? drop(d) : cancel(d);
+			};
+
+			self.make = function() {
+
+				var script = self.find('script[type="text/html"]');
+				if (script.length) {
+					template = Tangular.compile(script.html());
+					script.remove();
+				}
+
+				label = self.html().trim();
+				self.aclass(cls);
+				self.html('<div class="{0}-title"></div><div class="{0}-scroll"><ul class="{0}-list"></ul><div class="{0}-empty"></div></div><div class="{0}-sr" role="status" aria-live="assertive"></div>'.format(cls));
+
+				els.title = self.find(cls2 + '-title')[0];
+				els.scroll = self.find(cls2 + '-scroll')[0];
+				els.list = self.find(cls2 + '-list')[0];
+				els.empty = self.find(cls2 + '-empty')[0];
+				els.status = self.find(cls2 + '-sr')[0];
+
+				// The interface the lists of one group use to move an item between them (a property of the own element, no global state)
+				api.items = items;
+				api.paint = paint;
+				api.focusrow = focusrow;
+				api.say = say;
+				api.title = title;
+				api.commit = commit;
+				api.groupname = function() {
+					return config.group + '';
+				};
+				api.enabled = function() {
+					return !config.disabled;
+				};
+				api.target = function(on) {
+					self.tclass(cls + '-target', !!on);
+				};
+				api.listel = function() {
+					return els.list;
+				};
+				api.scrollel = function() {
+					return els.scroll;
+				};
+				api.show = show;
+				api.drop = drop;
+				api.cancel = cancel;
+				api.lists = group;
+				api.active = null;
+				self.dom.$sortablelist = api;
+
+				self.event('keydown', cls2 + '-row', function(e) {
+					var d = api.active;
+					// While an item from another list is here, that list handles the keys
+					if (d && d.keyboard && d.src !== api)
+						d.src.key(e, this);
+					else
+						onkey(e, this);
+				});
+
+				self.event('focusin', cls2 + '-row', function() {
+					if (!api.active) {
+						current = +$(this).closest(cls2 + '-item').attr('data-index');
+						roving();
+					}
+				});
+
+				self.event('pointerdown', cls2 + '-row', function(e) {
+					if (config.disabled || press || api.active || (e.pointerType === 'mouse' && e.button !== 0))
+						return;
+					if (config.handle && !$(e.target).closest(cls2 + '-handle').length)
+						return;
+					var index = +$(this).closest(cls2 + '-item').attr('data-index');
+					if (islocked(items()[index]))
+						return;
+					e.pointerType === 'mouse' && e.preventDefault();
+					this.focus();
+					press = { id: e.pointerId, x: e.clientX, y: e.clientY, index: index, drag: null };
+					try {
+						els.list.setPointerCapture(e.pointerId);
+					} catch (err) {}
+				});
+
+				els.list.addEventListener('pointermove', onmove);
+				els.list.addEventListener('pointerup', onup);
+				els.list.addEventListener('pointercancel', onup);
+
+				// Escape cancels a drag with the pointer
+				self.event('keydown', function(e) {
+					if (e.key === 'Escape' && press && press.drag) {
+						var d = press.drag;
+						press = null;
+						cancel(d);
+					}
+				});
+			};
+
+			api.key = function(e, row) {
+				onkey(e, row);
+			};
+
+			self.configure = function(key, value, init) {
+				switch (key) {
+					case 'label':
+						els.title.innerHTML = value || label;
+						var name = title();
+						name ? els.list.setAttribute('aria-label', name) : els.list.removeAttribute('aria-label');
+						break;
+					case 'handle':
+						self.tclass(cls + '-handlemode', !!value);
+						break;
+					case 'group':
+						self.attr('data-group', value || '');
+						break;
+					case 'height':
+						value ? self.dom.style.setProperty('--slh', value + 'px') : self.dom.style.removeProperty('--slh');
+						break;
+					case 'empty':
+						els.empty.textContent = value || '';
+						break;
+					case 'disabled':
+						self.tclass('ui-disabled', !!value);
+						els.list.setAttribute('aria-disabled', value ? 'true' : 'false');
+						if (!init) {
+							api.active && cancel(api.active, true);
+							paint(items(), -1);
+						}
+						break;
+					case 'instructions':
+					case 'lockedtext':
+						!init && !api.active && paint(items(), -1);
+						break;
+				}
+			};
+
+			// A change of the model during a move cancels the move
+			self.setter = function(value) {
+				var d = api.active;
+				if (d) {
+					press = null;
+					d.src.cancel(d, true);
+				}
+				paint(value instanceof Array ? value : [], -1);
+			};
+
+			self.destroy = function() {
+				var d = api.active;
+				d && d.ghost && d.ghost.parentNode && d.ghost.parentNode.removeChild(d.ghost);
+				document.documentElement.classList.remove(cls + '-dragging');
+				delete self.dom.$sortablelist;
+			};
+
+		});
+
+	</script>
+
+	<div style="max-width:960px;padding:8px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))">
+
+		<ui-component name="sortablelist" path="board.priorities" config="change:onorderchange">Priorities</ui-component>
+
+		<ui-component name="sortablelist" path="board.todo" config="group:kanban;handle:true;change:onorderchange">To do
+			<script type="text/html">
+				<span style="display:flex;flex-direction:column;min-width:0"><b>{{ name }}</b><small style="opacity:.75">{{ owner }} · {{ $.index + 1 }}</small></span>
+			</script>
+		</ui-component>
+
+		<ui-component name="sortablelist" path="board.done" config="group:kanban;handle:true;empty:Drop here;change:onorderchange">Done
+			<script type="text/html">
+				<span style="display:flex;flex-direction:column;min-width:0"><b>{{ name }}</b><small style="opacity:.75">{{ owner }} · {{ $.index + 1 }}</small></span>
+			</script>
+		</ui-component>
+
+		<ui-component name="sortablelist" path="board.locked" config="disabled:true">Archived order</ui-component>
+
+	</div>
+
+	<script>
+
+		SET('board.priorities', [
+			{ id: 1, name: 'Welcome screen', icon: 'ti ti-home', locked: true },
+			{ id: 2, name: 'Checkout', icon: 'ti ti-shopping-cart' },
+			{ id: 3, name: 'Search', icon: 'ti ti-search' },
+			{ id: 4, name: 'Notifications', icon: 'ti ti-bell' }
+		]);
+
+		SET('board.todo', [
+			{ id: 'a', name: 'Write the release notes', owner: 'Ana' },
+			{ id: 'b', name: 'Update the icons', owner: 'Marek' },
+			{ id: 'c', name: 'Test on Android', owner: 'Lucía' }
+		]);
+
+		SET('board.done', []);
+		SET('board.locked', ['January', 'February', 'March']);
+
+		function onorderchange(items, moved, component) {
+			// e.g. save the new order: items.map(function(item) { return item.id; })
+		}
+
+	</script>
+
+</body>
+</html>

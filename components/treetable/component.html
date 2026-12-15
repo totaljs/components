@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body>
+
+	<style component>
+
+		.ui-treetable { --ttguide: #D6D6D6; --ttbar: rgba(var(--rgb), .14); --ttmark: #FFE58A; box-sizing: border-box; min-width: 0; padding: 14px 16px; border: 1px solid #E3E3E3; border-radius: var(--radius); background: #FFF; color: #1F1F1F; font-size: 13px; }
+		.ui-treetable-minimal { padding: 0; border-color: transparent; background: transparent; }
+		.ui-treetable-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+		.ui-treetable-notop .ui-treetable-top { display: none; }
+		.ui-treetable-title { flex: 1 1 auto; font-weight: 600; font-size: 14px; }
+		.ui-treetable-title:empty { display: none; }
+		.ui-treetable-search { position: relative; flex: 0 1 220px; }
+		.ui-treetable-search i { position: absolute; top: 50%; left: 10px; transform: translateY(-50%); color: #707070; font-size: 12px; pointer-events: none; }
+		.ui-treetable-search input { box-sizing: border-box; width: 100%; height: 36px; padding: 0 10px 0 30px; border: 1px solid #C8C8C8; border-radius: 8px; background: #FFF; color: inherit; font: inherit; }
+		.ui-treetable-search input:focus { outline: 2px solid var(--color); outline-offset: -1px; border-color: transparent; }
+		.ui-treetable-nosearch .ui-treetable-search { display: none; }
+		.ui-treetable-all { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 1px solid #C8C8C8; border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+		.ui-treetable-all:hover { border-color: rgba(var(--rgb), .7); }
+		.ui-treetable-all:focus-visible { outline: 2px solid var(--color); outline-offset: 1px; }
+		.ui-treetable-all[hidden] { display: none; }
+		.ui-treetable-scroll { overflow: auto; }
+		.ui-treetable-table { width: 100%; border-collapse: collapse; }
+		.ui-treetable-table th, .ui-treetable-table td { height: 34px; padding: 0 10px; border-bottom: 1px solid #EFEFEF; text-align: left; white-space: nowrap; }
+		.ui-treetable-table th:first-child, .ui-treetable-table td:first-child { padding-left: 4px; }
+		.ui-treetable-table thead th { position: sticky; top: 0; z-index: 1; height: 32px; background: #FFF; color: #5A5A5A; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; border-bottom-color: #E0E0E0; }
+		.ui-treetable-minimal .ui-treetable-table thead th { background: transparent; }
+		.ui-treetable-table .ui-treetable-right { text-align: right; }
+		.ui-treetable-sort { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+		.ui-treetable-sort:focus-visible { outline: 2px solid var(--color); outline-offset: 2px; border-radius: 3px; }
+		.ui-treetable-sort i { width: 10px; font-size: 9px; opacity: 0; }
+		.ui-treetable-sort:hover i { opacity: .5; }
+		[aria-sort="ascending"] > .ui-treetable-sort i, [aria-sort="descending"] > .ui-treetable-sort i { opacity: 1; color: var(--color); }
+		.ui-treetable-table tbody tr { outline: none; }
+		.ui-treetable-table tbody tr:hover { background: rgba(0, 0, 0, .025); }
+		.ui-treetable-table tbody tr:focus-visible, .ui-treetable-table tbody td:focus-visible { outline: 2px solid var(--color); outline-offset: -2px; }
+		.ui-treetable-table tbody tr:focus-visible { background: rgba(var(--rgb), .07); }
+		.ui-treetable-clickable tbody tr { cursor: pointer; }
+		.ui-treetable-name { display: flex; align-items: center; min-width: 0; padding-left: calc(var(--d, 0) * 20px); background: repeating-linear-gradient(to right, transparent 0, transparent 13px, var(--ttguide) 13px, var(--ttguide) 14px, transparent 14px, transparent 20px) no-repeat 0 0 / calc(var(--d, 0) * 20px) 100%; }
+		.ui-treetable-table td:first-child { height: 34px; padding-top: 0; padding-bottom: 0; }
+		.ui-treetable-table td:first-child .ui-treetable-name { height: 35px; margin-bottom: -1px; }
+		.ui-treetable-toggle { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: 2px; border-radius: 6px; color: #5A5A5A; cursor: pointer; }
+		.ui-treetable-toggle:hover { background: rgba(var(--rgb), .12); color: var(--color); }
+		.ui-treetable-toggle i { font-size: 11px; transition: transform .15s; }
+		.ui-treetable-leaf .ui-treetable-toggle { visibility: hidden; }
+		[aria-expanded="true"] .ui-treetable-toggle i { transform: rotate(90deg); }
+		.ui-treetable-loading .ui-treetable-toggle i { animation: ui-treetable-spin .8s linear infinite; }
+		@keyframes ui-treetable-spin { to { transform: rotate(360deg); } }
+		.ui-treetable-label { overflow: hidden; text-overflow: ellipsis; }
+		.ui-treetable-parent .ui-treetable-label { font-weight: 600; }
+		.ui-treetable-label mark { border-radius: 2px; background: var(--ttmark); color: inherit; }
+		.ui-treetable-num { font-variant-numeric: tabular-nums; }
+		.ui-treetable-barcell { min-width: 120px; }
+		.ui-treetable-barwrap { display: flex; align-items: center; gap: 10px; }
+		.ui-treetable-track { flex: 1 1 auto; min-width: 36px; height: 6px; border-radius: 3px; background: var(--ttbar); overflow: hidden; }
+		.ui-treetable-bar { display: block; height: 100%; border-radius: 3px; background: var(--color); }
+		.ui-treetable-barwrap > span:last-child { flex: 0 0 auto; }
+		.ui-treetable-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+		.ui-treetable-empty { display: none; align-items: center; justify-content: center; gap: 8px; padding: 18px; color: #707070; }
+		.ui-treetable-empty i { font-size: 18px; opacity: .7; }
+		.ui-treetable-isempty .ui-treetable-empty { display: flex; }
+		.ui-treetable-isempty .ui-treetable-table tbody { display: none; }
+		.ui-treetable.ui-disabled { opacity: .6; }
+		.ui-treetable.ui-disabled .ui-treetable-toggle, .ui-treetable.ui-disabled tbody tr { cursor: default; }
+
+		@media (prefers-reduced-motion: reduce) {
+			.ui-treetable-toggle i { transition: none; }
+			.ui-treetable-loading .ui-treetable-toggle i { animation: none; }
+		}
+
+		.ui-dark .ui-treetable { --ttguide: #4A4A4A; --ttbar: rgba(255, 255, 255, .1); --ttmark: #7A6514; border-color: #3A3A3A; background: #252525; color: #EDEDED; }
+		.ui-dark .ui-treetable-minimal { border-color: transparent; background: transparent; }
+		.ui-dark .ui-treetable-search i { color: #A0A0A0; }
+		.ui-dark .ui-treetable-search input { border-color: #505050; background: #1E1E1E; }
+		.ui-dark .ui-treetable-all { border-color: #505050; }
+		.ui-dark .ui-treetable-table th, .ui-dark .ui-treetable-table td { border-bottom-color: #333; }
+		.ui-dark .ui-treetable-table thead th { background: #252525; color: #B0B0B0; border-bottom-color: #3A3A3A; }
+		.ui-dark .ui-treetable-minimal .ui-treetable-table thead th { background: transparent; }
+		.ui-dark .ui-treetable-table tbody tr:hover { background: rgba(255, 255, 255, .04); }
+		.ui-dark .ui-treetable-toggle { color: #B0B0B0; }
+		.ui-dark .ui-treetable-empty { color: #A0A0A0; }
+
+		@media (forced-colors: active) {
+			.ui-treetable { border: 1px solid CanvasText; }
+			.ui-treetable-name { background: none; }
+			.ui-treetable-track { border: 1px solid CanvasText; }
+			.ui-treetable-bar { background: CanvasText; }
+			.ui-treetable-label mark { background: Highlight; color: HighlightText; }
+			.ui-treetable-table tbody tr:focus-visible, .ui-treetable-table tbody td:focus-visible { outline-color: Highlight; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('treetable', 'label:;style:card;columns:;search:;expandall:;collapseall:;expand:1;sums:false;height:0;sort:;locale:;currency:EUR;empty:;disabled:false;click:;load:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var els = {};
+			var columns = [];
+			var roots = [];
+			var all = [];
+			var byid = {};
+			var opened = {};
+			var seen = {};
+			var loaded = {};
+			var fmt = {};
+			var collator = null;
+			var sortby = null;
+			var sortdir = 1;
+			var query = '';
+			var searchopen = {};
+			var label = '';
+			var cur = { k: -1, c: -1 };
+			var token = 0;
+			var colpath = '';
+			var NUMERIC = { number: 1, bar: 1 };
+
+			var esc = function(value) {
+				return (value == null ? '' : value + '').replace(/[&<>"']/g, function(c) {
+					return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '"' ? '&quot;' : '&#39;';
+				});
+			};
+
+			var locale = function() {
+				return config.locale || document.documentElement.lang || undefined;
+			};
+
+			var num = function(value) {
+				if (value == null || value === '')
+					return null;
+				value = typeof value === 'number' ? value : +value;
+				return isFinite(value) ? value : null;
+			};
+
+			// One Intl formatter per column format, created once
+			var formatter = function(type, format) {
+				var key = type + '/' + format;
+				if (fmt[key])
+					return fmt[key];
+				var opt;
+				if (type === 'date') {
+					opt = format === 'datetime' ? { dateStyle: 'medium', timeStyle: 'short' } : format === 'time' ? { timeStyle: 'short' } : format === 'month' ? { year: 'numeric', month: 'long' } : format === 'year' ? { year: 'numeric' } : { dateStyle: 'medium' };
+					try {
+						fmt[key] = new Intl.DateTimeFormat(locale(), opt);
+					} catch (e) {
+						fmt[key] = new Intl.DateTimeFormat(undefined, opt);
+					}
+					return fmt[key];
+				}
+				// Words separated by a space: 0-9 (decimals), percent, compact, currency or a currency code
+				opt = { maximumFractionDigits: 2 };
+				format.split(/\s+/).forEach(function(word) {
+					if ((/^\d$/).test(word))
+						opt.minimumFractionDigits = opt.maximumFractionDigits = +word;
+					else if (word === 'percent') {
+						opt.style = 'percent';
+						opt.maximumFractionDigits = Math.min(opt.maximumFractionDigits, 1);
+					} else if (word === 'compact') {
+						opt.notation = 'compact';
+						opt.maximumFractionDigits = 1;
+					} else if (word === 'currency' || (/^[A-Z]{3}$/).test(word)) {
+						opt.style = 'currency';
+						opt.currency = word === 'currency' ? config.currency || 'EUR' : word;
+						if (opt.minimumFractionDigits == null)
+							opt.minimumFractionDigits = 0;
+					}
+				});
+				try {
+					fmt[key] = new Intl.NumberFormat(locale(), opt);
+				} catch (e) {
+					fmt[key] = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+				}
+				return fmt[key];
+			};
+
+			var todate = function(value) {
+				if (value == null || value === '')
+					return null;
+				var d = value instanceof Date ? value : new Date(value);
+				return isNaN(d.getTime()) ? null : d;
+			};
+
+			var format = function(column, value) {
+				if (column.type === 'date') {
+					var d = todate(value);
+					return d ? formatter('date', column.format).format(d) : '—';
+				}
+				if (NUMERIC[column.type]) {
+					var n = num(value);
+					if (n == null)
+						return '—';
+					return formatter('number', column.format).format((/\bpercent\b/).test(column.format) ? n / 100 : n);
+				}
+				return value == null ? '' : value + '';
+			};
+
+			// Columns: [{ id, name, type, align, format, sum }]
+			var parsecolumns = function(list) {
+				columns = [];
+				list = list instanceof Array ? list : [];
+				for (var i = 0; i < list.length; i++) {
+					var c = list[i] || {};
+					if (c.id == null)
+						continue;
+					var type = c.type === 'number' || c.type === 'bar' || c.type === 'date' ? c.type : 'text';
+					columns.push({ id: c.id + '', name: c.name == null ? c.id + '' : c.name + '', type: type, format: c.format == null ? '' : c.format + '', sum: c.sum !== false, right: c.align ? c.align === 'right' : !!NUMERIC[type] });
+				}
+				if (!columns.length)
+					columns.push({ id: 'name', name: '', type: 'text', format: '', sum: false, right: false });
+				if (sortby && !columns.some(function(c) {
+					return c.id === sortby;
+				}))
+					sortby = null;
+			};
+
+			var newnode = function(item, parent) {
+				var node = { k: all.length, id: item.id == null ? 'k' + all.length : item.id + '', row: item, parent: parent || null, kids: null, lazy: false, loading: false, depth: 0, v: {} };
+				all.push(node);
+				if (byid[node.id] == null)
+					byid[node.id] = node;
+				return node;
+			};
+
+			// Nested children (item.children) and flat rows (item.parentid) are both read
+			var walk = function(list, parent) {
+				var out = [];
+				for (var i = 0; i < list.length; i++) {
+					var item = list[i];
+					if (!item || typeof item !== 'object')
+						continue;
+					var node = newnode(item, parent);
+					out.push(node);
+					var children = item.children;
+					if (children === true && loaded[node.id])
+						children = loaded[node.id];
+					if (children instanceof Array)
+						node.kids = walk(children, node);
+					else if (children === true)
+						node.lazy = true;
+				}
+				return out;
+			};
+
+			var setdepth = function(list, depth) {
+				for (var i = 0; i < list.length; i++) {
+					list[i].depth = depth;
+					list[i].kids && setdepth(list[i].kids, depth + 1);
+				}
+			};
+
+			var parse = function(value) {
+				all = [];
+				byid = {};
+				token++;
+				var list = walk(value instanceof Array ? value : [], null);
+				roots = [];
+				for (var i = 0; i < list.length; i++) {
+					var node = list[i];
+					var pid = node.row.parentid;
+					var parent = pid == null || pid === '' ? null : byid[pid + ''];
+					// A cycle (a row that is its own ancestor) makes the row a root
+					var p = parent;
+					while (p && p !== node)
+						p = p.parent;
+					if (parent && !p && parent !== node) {
+						node.parent = parent;
+						(parent.kids = parent.kids || []).push(node);
+					} else
+						roots.push(node);
+				}
+				setdepth(roots, 0);
+				for (var j = 0; j < all.length; j++) {
+					var n = all[j];
+					if (!seen[n.id]) {
+						seen[n.id] = 1;
+						if (n.row.open != null ? !!n.row.open : n.depth < config.expand)
+							opened[n.id] = 1;
+					}
+				}
+				sum();
+			};
+
+			var haskids = function(node) {
+				return !!((node.kids && node.kids.length) || (node.lazy && config.load));
+			};
+
+			// Values of the rows; with "sums" a parent shows the sum of its children
+			var sum = function() {
+				var calc = function(node) {
+					var i, j;
+					if (node.kids)
+						for (i = 0; i < node.kids.length; i++)
+							calc(node.kids[i]);
+					for (j = 0; j < columns.length; j++) {
+						var c = columns[j];
+						if (NUMERIC[c.type] && config.sums && c.sum && node.kids && node.kids.length) {
+							var s = null;
+							for (i = 0; i < node.kids.length; i++) {
+								var x = node.kids[i].v[c.id];
+								if (x != null)
+									s = (s || 0) + x;
+							}
+							node.v[c.id] = s;
+						} else
+							node.v[c.id] = NUMERIC[c.type] ? num(node.row[c.id]) : node.row[c.id];
+					}
+				};
+				for (var i = 0; i < roots.length; i++)
+					calc(roots[i]);
+			};
+
+			var sortcolumn = null;
+
+			var compare = function(a, b) {
+				var column = sortcolumn;
+				if (!column)
+					return 0;
+				var x = a.v[sortby];
+				var y = b.v[sortby];
+				if (NUMERIC[column.type] || column.type === 'date') {
+					if (column.type === 'date') {
+						x = todate(x);
+						y = todate(y);
+						x = x ? x.getTime() : null;
+						y = y ? y.getTime() : null;
+					}
+					// Empty values always go last
+					if (x == null)
+						return y == null ? 0 : 1;
+					if (y == null)
+						return -1;
+					return (x - y) * sortdir;
+				}
+				return collator.compare(x == null ? '' : x + '', y == null ? '' : y + '') * sortdir;
+			};
+
+			// Search: the rows that match and their ancestors
+			var search = function() {
+				var i;
+				for (i = 0; i < all.length; i++) {
+					all[i].hit = false;
+					all[i].anc = false;
+				}
+				if (!query)
+					return;
+				var q = query.toLocaleLowerCase(locale());
+				var text = columns.filter(function(c, index) {
+					return index === 0 || c.type === 'text';
+				});
+				for (i = 0; i < all.length; i++) {
+					var node = all[i];
+					for (var j = 0; j < text.length; j++) {
+						var value = node.row[text[j].id];
+						if (value != null && (value + '').toLocaleLowerCase(locale()).indexOf(q) !== -1) {
+							node.hit = true;
+							for (var p = node.parent; p && !p.anc; p = p.parent)
+								p.anc = true;
+							break;
+						}
+					}
+				}
+			};
+
+			var children = function(node) {
+				var list = node ? node.kids || [] : roots;
+				if (query && (!node || node.anc))
+					list = list.filter(function(n) {
+						return n.hit || n.anc;
+					});
+				if (sortby && sortcolumn) {
+					list = list.slice(0);
+					// A stable sort: equal values keep the order of the model
+					list.sort(function(a, b) {
+						return compare(a, b) || a.k - b.k;
+					});
+				}
+				return list;
+			};
+
+			var isopen = function(node) {
+				if (!haskids(node) || !node.kids)
+					return false;
+				if (query)
+					return searchopen[node.id] != null ? !!searchopen[node.id] : node.anc;
+				return !!opened[node.id];
+			};
+
+			var highlight = function(text) {
+				var value = esc(text);
+				if (!query)
+					return value;
+				var l = locale();
+				var lower = text.toLocaleLowerCase(l);
+				var q = query.toLocaleLowerCase(l);
+				var index = lower.indexOf(q);
+				// Only when the lower case has the same length, so the positions are the same
+				if (index === -1 || lower.length !== text.length)
+					return value;
+				return esc(text.substring(0, index)) + '<mark>' + esc(text.substring(index, index + q.length)) + '</mark>' + esc(text.substring(index + q.length));
+			};
+
+			var rowhtml = function(node, pos, size, max, b) {
+				var expandable = haskids(node);
+				var open = isopen(node);
+				b.push('<tr role="row" tabindex="-1" data-k="{0}" aria-level="{1}" aria-posinset="{2}" aria-setsize="{3}"{4} class="{5}{6}"{7}>'.format(node.k, node.depth + 1, pos, size, expandable ? ' aria-expanded="' + open + '"' : '', expandable ? cls + '-parent' : cls + '-leaf', node.loading ? ' ' + cls + '-loading' : '', node.loading ? ' aria-busy="true"' : ''));
+				for (var j = 0; j < columns.length; j++) {
+					var c = columns[j];
+					var value = node.v[c.id];
+					if (j === 0) {
+						b.push('<td role="gridcell" tabindex="-1"><span class="{0}-name" style="--d:{1}"><span class="{0}-toggle" aria-hidden="true"><i class="ti {2}"></i></span><span class="{0}-label">{3}</span></span></td>'.format(cls, node.depth, node.loading ? 'ti-spinner' : 'ti-chevron-right', highlight(format(c, value))));
+						continue;
+					}
+					if (c.type === 'bar') {
+						var n = num(value);
+						var width = n != null && max[c.id] > 0 ? Math.max(0, n / max[c.id] * 100) : 0;
+						b.push('<td role="gridcell" tabindex="-1" class="{0}-right {0}-num {0}-barcell"><span class="{0}-barwrap"><span class="{0}-track" aria-hidden="true"><span class="{0}-bar" style="width:{1}%"></span></span><span>{2}</span></span></td>'.format(cls, width.toFixed(1), esc(format(c, value))));
+					} else if (c.type === 'text')
+						b.push('<td role="gridcell" tabindex="-1"{0}>{1}</td>'.format(c.right ? ' class="' + cls + '-right"' : '', highlight(format(c, value))));
+					else
+						b.push('<td role="gridcell" tabindex="-1" class="{0}{1}">{2}</td>'.format(c.right ? cls + '-right ' : '', cls + '-num', esc(format(c, value))));
+				}
+				b.push('</tr>');
+			};
+
+			// The rows of a list of siblings and of their open descendants
+			var rows = function(node, b) {
+				var list = children(node);
+				var max = {};
+				for (var j = 0; j < columns.length; j++) {
+					if (columns[j].type === 'bar') {
+						var m = 0;
+						for (var i = 0; i < list.length; i++)
+							m = Math.max(m, list[i].v[columns[j].id] || 0);
+						max[columns[j].id] = m;
+					}
+				}
+				for (var k = 0; k < list.length; k++) {
+					rowhtml(list[k], k + 1, list.length, max, b);
+					isopen(list[k]) && rows(list[k], b);
+				}
+			};
+
+			var head = function() {
+				var b = [];
+				sortcolumn = null;
+				for (var i = 0; i < columns.length; i++)
+					if (columns[i].id === sortby)
+						sortcolumn = columns[i];
+				for (var j = 0; j < columns.length; j++) {
+					var c = columns[j];
+					var sorted = sortby === c.id;
+					b.push('<th scope="col" role="columnheader" aria-sort="{0}"{1}><button type="button" class="{2}-sort" data-id="{3}">{4}<i class="ti {5}" aria-hidden="true"></i></button></th>'.format(sorted ? (sortdir === 1 ? 'ascending' : 'descending') : 'none', c.right ? ' class="' + cls + '-right"' : '', cls, esc(c.id), esc(c.name), sorted && sortdir === -1 ? 'ti-arrow-down' : 'ti-arrow-up'));
+				}
+				els.head.innerHTML = '<tr role="row">' + b.join('') + '</tr>';
+			};
+
+			var focuscell = function(move) {
+				var tr = cur.k === -1 ? null : els.body.querySelector('tr[data-k="' + cur.k + '"]');
+				if (!tr) {
+					tr = els.body.firstElementChild;
+					cur.k = tr ? +tr.getAttribute('data-k') : -1;
+					cur.c = -1;
+				}
+				var old = els.body.querySelectorAll('[tabindex="0"]');
+				for (var i = 0; i < old.length; i++)
+					old[i].setAttribute('tabindex', '-1');
+				if (!tr)
+					return;
+				var el = cur.c === -1 ? tr : tr.cells[cur.c];
+				el.setAttribute('tabindex', '0');
+				move && el.focus();
+			};
+
+			var render = function() {
+				var had = els.table.contains(document.activeElement) && document.activeElement !== els.head && !els.head.contains(document.activeElement);
+				search();
+				var b = [];
+				rows(null, b);
+				els.body.innerHTML = b.join('');
+				self.tclass(cls + '-isempty', !els.body.firstElementChild);
+				focuscell(had);
+			};
+
+			// Opening or closing one row changes only its descendants in the DOM
+			var toggle = function(node, open) {
+				if (!haskids(node) || config.disabled)
+					return;
+				if (open == null)
+					open = !isopen(node);
+				if (open && !node.kids) {
+					lazy(node);
+					return;
+				}
+				if (open === isopen(node))
+					return;
+				if (query)
+					searchopen[node.id] = open ? 1 : 0;
+				else if (open)
+					opened[node.id] = 1;
+				else
+					delete opened[node.id];
+				var tr = els.body.querySelector('tr[data-k="' + node.k + '"]');
+				if (!tr)
+					return;
+				tr.setAttribute('aria-expanded', open ? 'true' : 'false');
+				if (open) {
+					var b = [];
+					rows(node, b);
+					tr.insertAdjacentHTML('afterend', b.join(''));
+				} else {
+					var level = node.depth + 1;
+					var next = tr.nextElementSibling;
+					while (next && +next.getAttribute('aria-level') > level) {
+						var remove = next;
+						next = next.nextElementSibling;
+						if (remove.contains(document.activeElement)) {
+							cur.k = node.k;
+							cur.c = -1;
+							tr.focus();
+						}
+						els.body.removeChild(remove);
+					}
+				}
+			};
+
+			var lazy = function(node) {
+				if (node.loading || !config.load)
+					return;
+				node.loading = true;
+				var t = token;
+				var tr = els.body.querySelector('tr[data-k="' + node.k + '"]');
+				if (tr) {
+					tr.classList.add(cls + '-loading');
+					tr.setAttribute('aria-busy', 'true');
+					var icon = tr.querySelector(cls2 + '-toggle i');
+					icon && (icon.className = 'ti ti-spinner');
+				}
+				self.EXEC(config.load, node.row, function(list) {
+					// A new model or a removed instance ignores the old answer
+					if (t !== token || !els.body)
+						return;
+					node.loading = false;
+					list = list instanceof Array ? list : [];
+					loaded[node.id] = list;
+					node.lazy = false;
+					node.kids = walk(list, node);
+					setdepth(node.kids, node.depth + 1);
+					node.kids.forEach(function(n) {
+						seen[n.id] = 1;
+					});
+					opened[node.id] = 1;
+					if (query)
+						searchopen[node.id] = 1;
+					sum();
+					render();
+				});
+			};
+
+			var setall = function(open) {
+				if (query) {
+					for (var i = 0; i < all.length; i++)
+						searchopen[all[i].id] = open ? 1 : 0;
+				} else {
+					opened = {};
+					if (open)
+						for (var j = 0; j < all.length; j++)
+							if (all[j].kids && all[j].kids.length)
+								opened[all[j].id] = 1;
+				}
+				render();
+			};
+
+			var node = function(el) {
+				var tr = el.closest ? el.closest('tr[data-k]') : null;
+				return tr ? all[+tr.getAttribute('data-k')] : null;
+			};
+
+			var run = function(n) {
+				n && config.click && !config.disabled && self.EXEC(config.click, n.row, self);
+			};
+
+			var oncolumns = function(list) {
+				parsecolumns(list);
+				head();
+				sum();
+				render();
+			};
+
+			var setlabel = function() {
+				els.title.innerHTML = config.label || label;
+				var text = els.title.textContent.trim();
+				text ? els.table.setAttribute('aria-label', text) : els.table.removeAttribute('aria-label');
+				self.tclass(cls + '-notop', !text && !config.search && !config.expandall && !config.collapseall);
+			};
+
+			self.make = function() {
+
+				label = self.html().trim();
+				self.aclass(cls);
+				self.html(('<div class="{0}-top"><div class="{0}-title"></div><label class="{0}-search"><i class="ti ti-search" aria-hidden="true"></i><input type="search" autocomplete="off" /></label>' +
+					'<button type="button" class="{0}-all" data-all="1"><i class="ti ti-plus-square" aria-hidden="true"></i><span></span></button><button type="button" class="{0}-all" data-all="0"><i class="ti ti-minus-square" aria-hidden="true"></i><span></span></button></div>' +
+					'<div class="{0}-scroll"><table class="{0}-table" role="treegrid"><thead></thead><tbody></tbody></table></div>' +
+					'<div class="{0}-empty"><i class="ti ti-folder-open" aria-hidden="true"></i><span></span></div>').format(cls));
+
+				els.title = self.find(cls2 + '-title')[0];
+				els.input = self.find(cls2 + '-search input')[0];
+				els.scroll = self.find(cls2 + '-scroll')[0];
+				els.table = self.find(cls2 + '-table')[0];
+				els.head = els.table.tHead;
+				els.body = els.table.tBodies[0];
+				els.empty = self.find(cls2 + '-empty span')[0];
+				els.expand = self.find(cls2 + '-all[data-all="1"]')[0];
+				els.collapse = self.find(cls2 + '-all[data-all="0"]')[0];
+
+				try {
+					collator = new Intl.Collator(locale(), { numeric: true, sensitivity: 'base' });
+				} catch (e) {
+					collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+				}
+
+				parsecolumns(null);
+
+				self.event('click', cls2 + '-sort', function() {
+					var id = this.getAttribute('data-id');
+					var column = columns.filter(function(c) {
+						return c.id === id;
+					})[0];
+					if (sortby === id)
+						sortdir = -sortdir;
+					else {
+						sortby = id;
+						// Numbers start from the biggest, texts from A
+						sortdir = column && NUMERIC[column.type] ? -1 : 1;
+					}
+					head();
+					render();
+					var button = els.head.querySelector(cls2 + '-sort[data-id="' + id.replace(/["\\]/g, '\\$&') + '"]');
+					button && button.focus();
+				});
+
+				self.event('input', cls2 + '-search input', function() {
+					query = this.value.trim();
+					searchopen = {};
+					setTimeout2(self.ID + 'search', render, 150);
+				});
+
+				self.event('click', cls2 + '-all', function() {
+					!config.disabled && setall(this.getAttribute('data-all') === '1');
+				});
+
+				self.event('click', 'tbody tr', function(e) {
+					var n = node(e.target);
+					if (!n)
+						return;
+					var td = e.target.closest('td');
+					cur.k = n.k;
+					cur.c = -1;
+					focuscell(false);
+					if (e.target.closest(cls2 + '-toggle')) {
+						toggle(n);
+						return;
+					}
+					run(n);
+					if (!config.click && td && td.cellIndex === 0)
+						toggle(n);
+				});
+
+				self.event('focusin', 'tbody', function(e) {
+					var n = node(e.target);
+					if (!n)
+						return;
+					cur.k = n.k;
+					cur.c = e.target.tagName === 'TD' ? e.target.cellIndex : -1;
+					focuscell(false);
+				});
+
+				// The keyboard of the ARIA treegrid pattern: the rows and then the cells
+				self.event('keydown', 'tbody', function(e) {
+					var n = node(e.target);
+					if (!n)
+						return;
+					var tr = e.target.closest('tr');
+					var cells = tr.cells.length;
+					var rowmode = cur.c === -1;
+					var target = null;
+					var i;
+					switch (e.key) {
+						case 'ArrowDown':
+						case 'ArrowUp':
+							target = e.key === 'ArrowDown' ? tr.nextElementSibling : tr.previousElementSibling;
+							break;
+						case 'PageDown':
+						case 'PageUp':
+							target = tr;
+							for (i = 0; i < 10; i++) {
+								var step = e.key === 'PageDown' ? target.nextElementSibling : target.previousElementSibling;
+								if (!step)
+									break;
+								target = step;
+							}
+							break;
+						case 'ArrowRight':
+							if (rowmode) {
+								if (haskids(n) && !isopen(n))
+									toggle(n, true);
+								else
+									cur.c = 0;
+							} else if (cur.c < cells - 1)
+								cur.c++;
+							break;
+						case 'ArrowLeft':
+							if (rowmode) {
+								if (isopen(n))
+									toggle(n, false);
+								else if (n.parent && els.body.querySelector('tr[data-k="' + n.parent.k + '"]'))
+									cur.k = n.parent.k;
+							} else
+								cur.c--;
+							break;
+						case 'Home':
+						case 'End':
+							if (rowmode || e.ctrlKey || e.metaKey)
+								target = e.key === 'Home' ? els.body.firstElementChild : els.body.lastElementChild;
+							else
+								cur.c = e.key === 'Home' ? 0 : cells - 1;
+							break;
+						case 'Enter':
+							if (config.click)
+								run(n);
+							else
+								toggle(n);
+							break;
+						case ' ':
+							toggle(n);
+							break;
+						default:
+							return;
+					}
+					e.preventDefault();
+					if (target)
+						cur.k = +target.getAttribute('data-k');
+					focuscell(true);
+				});
+			};
+
+			self.configure = function(key, value, init) {
+				switch (key) {
+					case 'label':
+						setlabel();
+						break;
+					case 'style':
+						self.tclass(cls + '-minimal', value === 'minimal');
+						break;
+					case 'columns':
+						colpath && self.unwatch(colpath, oncolumns);
+						colpath = value || '';
+						colpath && self.watch(colpath, oncolumns, true);
+						break;
+					case 'search':
+						els.input.setAttribute('placeholder', value || '');
+						els.input.setAttribute('aria-label', value || '');
+						self.tclass(cls + '-nosearch', !value);
+						setlabel();
+						break;
+					case 'expandall':
+					case 'collapseall':
+						var button = key === 'expandall' ? els.expand : els.collapse;
+						button.querySelector('span').textContent = value || '';
+						button.hidden = !value;
+						setlabel();
+						break;
+					case 'height':
+						els.scroll.style.maxHeight = value > 0 ? value + 'px' : '';
+						break;
+					case 'sort':
+						var parts = (value || '').split(' ');
+						sortby = parts[0] || null;
+						sortdir = parts[1] === 'desc' ? -1 : 1;
+						!init && head();
+						!init && render();
+						break;
+					case 'empty':
+						els.empty.textContent = value || '';
+						break;
+					case 'click':
+						self.tclass(cls + '-clickable', !!value);
+						break;
+					case 'disabled':
+						self.tclass('ui-disabled', !!value);
+						els.input.disabled = !!value;
+						els.expand.disabled = !!value;
+						els.collapse.disabled = !!value;
+						value ? els.table.setAttribute('aria-disabled', 'true') : els.table.removeAttribute('aria-disabled');
+						break;
+					case 'locale':
+					case 'currency':
+						fmt = {};
+						!init && render();
+						break;
+					case 'sums':
+						!init && sum();
+						!init && render();
+						break;
+				}
+			};
+
+			self.setter = function(value) {
+				parse(value);
+				head();
+				render();
+			};
+
+			// Public methods
+			self.expandall = function() {
+				setall(true);
+			};
+
+			self.collapseall = function() {
+				setall(false);
+			};
+
+			// Opens the row and its ancestors, and scrolls to it
+			self.expand = function(id) {
+				var n = byid[id + ''];
+				if (!n)
+					return;
+				for (var p = n; p; p = p.parent)
+					if (p.kids && p.kids.length)
+						opened[p.id] = 1;
+				if (query) {
+					query = '';
+					els.input.value = '';
+				}
+				render();
+				var tr = els.body.querySelector('tr[data-k="' + n.k + '"]');
+				if (tr) {
+					cur.k = n.k;
+					cur.c = -1;
+					focuscell(false);
+					tr.scrollIntoView({ block: 'nearest' });
+				}
+				n.lazy && toggle(n, true);
+			};
+
+			self.destroy = function() {
+				token++;
+				clearTimeout2(self.ID + 'search');
+				els = {};
+			};
+
+		});
+
+	</script>
+
+	<div style="max-width:960px;padding:8px;display:grid;gap:16px">
+
+		<ui-component name="treetable" path="tt.budget" config="columns:tt.budgetcols;sums:true;expand:0;style:minimal;click:onbudgetclick"></ui-component>
+
+		<ui-component name="treetable" path="tt.files" config="columns:tt.filecols;search:Search files;expandall:Expand all;collapseall:Collapse all;sums:true;sort:size desc;load:onfilesload;empty:No files">Project files</ui-component>
+
+		<ui-component name="treetable" path="tt.big" config="columns:tt.bigcols;search:Search;expandall:Expand all;collapseall:Collapse all;sums:true;height:360;expand:0">5,000 rows (flat model with parentid)</ui-component>
+
+		<ui-component name="treetable" path="tt.budget2" config="columns:tt.budgetcols;disabled:true;expand:2;sums:true">Budget (disabled)</ui-component>
+
+	</div>
+
+	<script>
+
+		// Nested model: every row can have "children"
+		SET('tt.budgetcols', [
+			{ id: 'name', name: 'Area' },
+			{ id: 'amount', name: 'Amount', type: 'bar', format: 'EUR' }
+		]);
+
+		SET('tt.budget', [
+			{ id: 'mk', name: 'Marketing', open: true, children: [
+				{ id: 'mk1', name: 'Ads', amount: 42000 },
+				{ id: 'mk2', name: 'Events', amount: 18500 },
+				{ id: 'mk3', name: 'Content', amount: 9800 }
+			] },
+			{ id: 'rd', name: 'Development', children: [
+				{ id: 'rd1', name: 'Salaries', amount: 210000 },
+				{ id: 'rd2', name: 'Cloud', amount: 26400 }
+			] }
+		]);
+
+		SET('tt.budget2', GET('tt.budget').concat([
+			{ id: 'op', name: 'Operations' },
+			{ id: 'op1', parentid: 'op', name: 'Office', amount: 31000 },
+			{ id: 'op2', parentid: 'op', name: 'Legal', amount: 7200 }
+		]));
+
+		SET('tt.filecols', [
+			{ id: 'name', name: 'Name' },
+			{ id: 'size', name: 'Size', type: 'number', format: 'compact' },
+			{ id: 'modified', name: 'Modified', type: 'date' },
+			{ id: 'owner', name: 'Owner' }
+		]);
+
+		// "children: true" is a folder whose rows are loaded when it is opened
+		SET('tt.files', [
+			{ id: 'src', name: 'src', owner: 'Ana', children: [
+				{ id: 'src/app.js', name: 'app.js', size: 48200, modified: '2026-11-30', owner: 'Ana' },
+				{ id: 'src/ui', name: 'ui', owner: 'Luis', children: [
+					{ id: 'src/ui/grid.js', name: 'grid.js', size: 120400, modified: '2026-12-02', owner: 'Luis' },
+					{ id: 'src/ui/tree.js', name: 'tree.js', size: 86100, modified: '2026-12-10', owner: 'Luis' }
+				] }
+			] },
+			{ id: 'docs', name: 'docs', owner: 'Marta', children: [
+				{ id: 'docs/readme.md', name: 'readme.md', size: 9100, modified: '2026-12-12', owner: 'Marta' }
+			] },
+			{ id: 'assets', name: 'assets (loaded on demand)', owner: 'Ana', children: true },
+			{ id: 'package.json', name: 'package.json', size: 1200, modified: '2026-12-01', owner: 'Ana' }
+		]);
+
+		function onfilesload(row, next) {
+			// e.g. AJAX('GET /api/files/?parent=' + encodeURIComponent(row.id), next);
+			setTimeout(function() {
+				next([
+					{ id: row.id + '/logo.svg', name: 'logo.svg', size: 6400, modified: '2026-10-04', owner: 'Ana' },
+					{ id: row.id + '/hero.jpg', name: 'hero.jpg', size: 482000, modified: '2026-11-18', owner: 'Ana' },
+					{ id: row.id + '/icons', name: 'icons', owner: 'Ana', children: true }
+				]);
+			}, 400);
+		}
+
+		function onbudgetclick(row, component) {
+			// e.g. open the detail of the row: row.id, row.name
+		}
+
+		// Flat model: every row points to its parent with "parentid"
+		SET('tt.bigcols', [
+			{ id: 'name', name: 'Item' },
+			{ id: 'qty', name: 'Quantity', type: 'number' },
+			{ id: 'value', name: 'Value', type: 'bar', format: 'EUR' },
+			{ id: 'date', name: 'Date', type: 'date' }
+		]);
+
+		(function() {
+			var rows = [];
+			for (var r = 0; r < 10; r++) {
+				rows.push({ id: 'r' + r, name: 'Region ' + (r + 1) });
+				for (var s = 0; s < 20; s++) {
+					rows.push({ id: 'r' + r + 's' + s, parentid: 'r' + r, name: 'Store ' + (r + 1) + '.' + (s + 1) });
+					for (var p = 0; p < 24; p++)
+						rows.push({ id: 'r' + r + 's' + s + 'p' + p, parentid: 'r' + r + 's' + s, name: 'Product ' + (p + 1), qty: (r * 7 + s * 3 + p * 11) % 90 + 1, value: ((r + 1) * (s + 3) * (p + 5)) % 4000 + 50, date: new Date(2026, (s + p) % 12, (p % 27) + 1) });
+				}
+			}
+			SET('tt.big', rows);
+		})();
+
+	</script>
+
+</body>
+</html>
