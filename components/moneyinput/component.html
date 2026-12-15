@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body>
+
+	<style component>
+
+		.ui-moneyinput { margin-bottom: var(--margin); font-size: 14px; color: #1F1F1F; }
+		.ui-moneyinput-label { margin-bottom: 5px; font-size: 12px; color: #5E5E5E; cursor: default; }
+		.ui-moneyinput-label:empty { display: none; }
+		.ui-moneyinput-required .ui-moneyinput-label:after { content: ' *'; color: #C62828; }
+		.ui-moneyinput-control { display: flex; align-items: center; height: 44px; box-sizing: border-box; border: 1px solid #D4D4D4; border-radius: var(--radius); background: #FFF; overflow: hidden; transition: border-color .15s, box-shadow .15s; cursor: text; }
+		.ui-moneyinput-control:focus-within { border-color: var(--color); box-shadow: 0 0 0 3px rgba(var(--rgb), .2); }
+		.ui-moneyinput-symbol { flex: none; align-self: stretch; display: flex; align-items: center; min-width: 20px; justify-content: center; padding: 0 12px; background: rgba(0, 0, 0, .035); color: #555; font-weight: 600; }
+		.ui-moneyinput-symbol:first-child { border-right: 1px solid #E6E6E6; }
+		.ui-moneyinput-symbol:last-child { border-left: 1px solid #E6E6E6; }
+		.ui-moneyinput-input { flex: 1; width: 100%; min-width: 0; height: 100%; box-sizing: border-box; margin: 0; padding: 0 12px; border: 0; outline: none; background: transparent; color: inherit; font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; text-align: right; }
+		.ui-moneyinput-input::placeholder { color: #9A9A9A; }
+		.ui-moneyinput-negative .ui-moneyinput-input { color: #C62828; }
+		.ui-moneyinput-invalid .ui-moneyinput-control { border-color: #C62828; }
+		.ui-moneyinput.ui-disabled { opacity: .5; }
+		.ui-moneyinput.ui-disabled * { cursor: not-allowed; }
+
+		.ui-dark .ui-moneyinput { color: #EDEDED; }
+		.ui-dark .ui-moneyinput-label { color: #ABABAB; }
+		.ui-dark .ui-moneyinput-control { border-color: #484848; background: #252525; }
+		.ui-dark .ui-moneyinput-control:focus-within { border-color: var(--color); }
+		.ui-dark .ui-moneyinput-symbol { background: rgba(255, 255, 255, .05); border-color: #3A3A3A; color: #B8B8B8; }
+		.ui-dark .ui-moneyinput-input::placeholder { color: #707070; }
+		.ui-dark .ui-moneyinput-negative .ui-moneyinput-input { color: #EF5350; }
+		.ui-dark .ui-moneyinput-required .ui-moneyinput-label:after { color: #EF5350; }
+		.ui-dark .ui-moneyinput-invalid .ui-moneyinput-control { border-color: #EF5350; }
+
+		@media (prefers-reduced-motion: reduce) {
+			.ui-moneyinput-control { transition: none; }
+		}
+
+		@media (forced-colors: active) {
+			.ui-moneyinput-control:focus-within { outline: 2px solid Highlight; outline-offset: 1px; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('moneyinput', 'label:;currency:EUR;locale:;decimals:;min:;max:;negative:false;disabled:false;required:false;change:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var els = {};
+
+			var num = function(v) {
+				return v === '' || v == null || v === false || isNaN(+v) ? null : +v;
+			};
+
+			var locale = function() {
+				return config.locale || document.documentElement.lang || undefined;
+			};
+
+			var intl = function(options) {
+				try {
+					return new Intl.NumberFormat(locale(), options);
+				} catch (e) {
+					try {
+						return new Intl.NumberFormat(undefined, options);
+					} catch (e2) {
+						delete options.currency;
+						options.style = 'decimal';
+						return new Intl.NumberFormat(undefined, options);
+					}
+				}
+			};
+
+			var currency = function() {
+				return String(config.currency || 'EUR').toUpperCase();
+			};
+
+			// The decimals of the currency (2 for EUR, 0 for JPY, 3 for KWD), unless "decimals" says otherwise
+			var decimals = function() {
+				if (num(config.decimals) != null)
+					return Math.max(0, Math.min(10, Math.round(+config.decimals)));
+				return intl({ style: 'currency', currency: currency() }).resolvedOptions().maximumFractionDigits;
+			};
+
+			var text = function(value, grouping) {
+				var d = decimals();
+				return intl({ minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: grouping }).format(value);
+			};
+
+			var round = function(v) {
+				return +(+v).toFixed(decimals());
+			};
+
+			var clamp = function(v) {
+				var min = num(config.min);
+				var max = num(config.max);
+				if (!config.negative && v < 0)
+					v = -v;
+				if (min != null && v < min)
+					v = min;
+				if (max != null && v > max)
+					v = max;
+				return v;
+			};
+
+			var groupsep = function() {
+				var parts = intl({ useGrouping: true }).formatToParts(10000);
+				for (var i = 0; i < parts.length; i++) {
+					if (parts[i].type === 'group')
+						return parts[i].value;
+				}
+				return '';
+			};
+
+			// "1234,5", "1234.5", "1.234,50", "1,234.50", "1 234,5": the last separator is the decimal one when both are
+			// there; one alone is decimal unless it repeats or it is the group separator of the locale before three
+			// digits ("1,000" in English, "1.000" in Spanish). Returns undefined when it is not an amount
+			var parse = function(input) {
+				var value = String(input || '').replace(/[\s  '’]/g, '');
+				if (!value)
+					return null;
+				var negative = (/^[-−]/).test(value) || (/^\(.*\)$/).test(value);
+				value = value.replace(/^[-−+(]|\)$/g, '');
+				if (!(/^[\d.,]+$/).test(value) || !(/\d/).test(value))
+					return;
+				var dot = value.lastIndexOf('.');
+				var comma = value.lastIndexOf(',');
+				var sep = dot > comma ? '.' : ',';
+				var other = sep === '.' ? ',' : '.';
+				if (dot !== -1 && comma !== -1)
+					value = value.split(other).join('').replace(sep, '.');
+				else if (value.split(sep).length > 2 || (value.length - value.indexOf(sep) === 4 && sep === groupsep() && decimals() !== 3))
+					value = value.split(sep).join('');
+				else
+					value = value.replace(sep, '.');
+				if (!(/^\d*\.?\d*$/).test(value))
+					return;
+				value = parseFloat(value);
+				if (isNaN(value))
+					return;
+				return clamp(round(negative ? -value : value));
+			};
+
+			var labeltext = function() {
+				var tmp = document.createElement('div');
+				tmp.innerHTML = config.label || els.labelhtml || '';
+				return (tmp.textContent || '').trim();
+			};
+
+			var focused = function() {
+				return document.activeElement === els.input;
+			};
+
+			var commit = function() {
+				var value = parse(els.input.value);
+				if (value === undefined || value === num(self.get())) {
+					self.refresh();
+					return;
+				}
+				self.modify(value);
+				config.change && self.EXEC(config.change, value, self);
+			};
+
+			// The symbol where the locale writes it ("12,00 €" after, "€12.00" before), and the name for the screen reader
+			var symbol = function() {
+				var parts;
+				try {
+					parts = intl({ style: 'currency', currency: currency(), currencyDisplay: 'narrowSymbol' }).formatToParts(1);
+				} catch (e) {
+					parts = intl({ style: 'currency', currency: currency() }).formatToParts(1);
+				}
+				var sign = currency();
+				var before = false;
+				var number = false;
+				for (var i = 0; i < parts.length; i++) {
+					if (parts[i].type === 'integer')
+						number = true;
+					else if (parts[i].type === 'currency') {
+						sign = parts[i].value;
+						before = !number;
+					}
+				}
+				els.symbol.textContent = sign;
+				if (before)
+					els.control.insertBefore(els.symbol, els.input);
+				else
+					els.control.appendChild(els.symbol);
+
+				var name = currency();
+				try {
+					name = new Intl.DisplayNames(locale() ? [locale()] : undefined, { type: 'currency' }).of(currency()) || name;
+				} catch (e) {}
+				var label = labeltext();
+				els.input.setAttribute('aria-label', label ? label + ' (' + name + ')' : name);
+				els.input.setAttribute('inputmode', config.negative ? 'text' : (decimals() ? 'decimal' : 'numeric'));
+				els.input.placeholder = text(0, true);
+			};
+
+			self.make = function() {
+
+				els.labelhtml = self.dom.innerHTML.trim();
+				self.aclass(cls);
+				self.html('<div class="{0}-label"></div><div class="{0}-control"><input type="text" class="{0}-input" autocomplete="off" spellcheck="false" /><span class="{0}-symbol" aria-hidden="true"></span></div>'.format(cls));
+
+				els.label = self.find(cls2 + '-label')[0];
+				els.control = self.find(cls2 + '-control')[0];
+				els.input = self.find(cls2 + '-input')[0];
+				els.symbol = self.find(cls2 + '-symbol')[0];
+
+				self.event('click', cls2 + '-label,' + cls2 + '-symbol', function() {
+					els.input.focus();
+				});
+
+				// Focused: the plain number to edit; blurred: the number with the separators of the locale
+				self.event('focus', cls2 + '-input', function() {
+					var value = num(self.get());
+					els.input.value = value == null ? '' : text(value, false);
+					els.input.select();
+				});
+
+				self.event('blur', cls2 + '-input', function() {
+					self.refresh();
+				});
+				self.event('change', cls2 + '-input', commit);
+
+				self.event('keydown', cls2 + '-input', function(e) {
+					if (e.key === 'Enter') {
+						commit();
+						els.input.select();
+					} else if (e.key === 'Escape' && els.input.value !== els.shown) {
+						e.preventDefault();
+						self.refresh();
+						els.input.select();
+					}
+				});
+
+				symbol();
+			};
+
+			self.setter = function(value) {
+				value = num(value);
+				var shown = value == null ? '' : text(value, !focused());
+				els.shown = shown;
+				els.input.value = shown;
+				self.tclass(cls + '-negative', value != null && value < 0);
+			};
+
+			self.validate = function(value) {
+				return config.disabled || !config.required || num(value) != null;
+			};
+
+			self.state = function(type) {
+				if (type) {
+					var invalid = !!(config.required && self.isInvalid());
+					self.tclass(cls + '-invalid', invalid);
+					els.input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+				}
+			};
+
+			self.configure = function(key, value, init) {
+				switch (key) {
+					case 'label':
+						els.label.innerHTML = value || els.labelhtml;
+						!init && symbol();
+						break;
+					case 'currency':
+					case 'locale':
+					case 'decimals':
+					case 'negative':
+						if (!init) {
+							symbol();
+							self.refresh();
+						}
+						break;
+					case 'disabled':
+						self.tclass('ui-disabled', !!value);
+						els.input.disabled = !!value;
+						break;
+					case 'required':
+						self.tclass(cls + '-required', !!value);
+						els.input.setAttribute('aria-required', value ? 'true' : 'false');
+						!init && self.state(1);
+						break;
+				}
+			};
+
+		});
+
+	</script>
+
+	<div style="padding: 20px">
+
+		<ui-component name="moneyinput" path="*form.price" config="required:true;change:onprice">Price</ui-component>
+
+		<ui-component name="moneyinput" path="*form.budget" config="currency:USD;locale:en-US;max:1000000">Budget</ui-component>
+
+		<ui-component name="moneyinput" path="*form.balance" config="currency:JPY;negative:true">Balance</ui-component>
+
+		<ui-component name="moneyinput" path="*form.paid" config="disabled:true">Paid</ui-component>
+
+	</div>
+
+	<script>
+
+		SET('*form.price', 1249.5);
+		SET('*form.budget', 25000);
+		SET('*form.balance', -3200);
+		SET('*form.paid', 80);
+
+		function onprice(value, component) {
+			// e.g. recalculate the total
+		}
+
+	</script>
+
+</body>
+</html>

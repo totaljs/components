@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body>
+
+	<style component>
+
+		.ui-mentioninput { position: relative; margin-bottom: var(--margin); font-size: 14px; color: #1F1F1F; }
+		.ui-mentioninput-label { margin-bottom: 6px; font-size: 12px; font-weight: 600; color: #6B6B6B; }
+		.ui-mentioninput-label:empty { display: none; }
+		.ui-mentioninput-field { position: relative; border-radius: 10px; background: #FFF; }
+		/* The textarea and the backdrop have the same box and font: the backdrop paints the text and the mentions,
+		   the textarea on top keeps the caret, the selection and the input */
+		.ui-mentioninput-input, .ui-mentioninput-backdrop { box-sizing: border-box; width: 100%; margin: 0; padding: 11px 12px; border: 1px solid transparent; border-radius: 10px; font: inherit; font-size: 14px; line-height: 20px; letter-spacing: normal; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; tab-size: 4; }
+		.ui-mentioninput-backdrop { position: absolute; inset: 0; color: #1F1F1F; overflow: hidden; pointer-events: none; }
+		.ui-mentioninput-input { position: relative; display: block; min-height: 44px; border-color: #DADADA; background: transparent; color: transparent; caret-color: #1F1F1F; resize: none; overflow: hidden; outline: none; }
+		.ui-mentioninput-input::placeholder { color: #9A9A9A; }
+		.ui-mentioninput-input:focus { border-color: var(--color); box-shadow: 0 0 0 3px rgba(var(--rgb), .2); }
+		.ui-mentioninput-input::selection { background: rgba(var(--rgb), .3); }
+		.ui-mentioninput-backdrop mark { border-radius: 4px; background: rgba(var(--rgb), .14); box-shadow: 0 0 0 1px rgba(var(--rgb), .14); color: var(--color); }
+		.ui-mentioninput-backdrop mark.ui-mentioninput-tag { background: rgba(120, 120, 120, .14); box-shadow: 0 0 0 1px rgba(120, 120, 120, .14); color: #5A5A5A; }
+
+		.ui-mentioninput-list { position: absolute; z-index: 60; left: 0; top: 100%; width: 260px; max-width: 100%; max-height: 264px; box-sizing: border-box; margin: 4px 0 0; padding: 4px; overflow-y: auto; border: 1px solid #E3E3E3; border-radius: 10px; background: #FFF; box-shadow: 0 12px 32px rgba(0, 0, 0, .14); list-style: none; }
+		.ui-mentioninput-list[hidden] { display: none; }
+		.ui-mentioninput-option { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 7px; cursor: pointer; }
+		.ui-mentioninput-option[aria-selected="true"] { background: rgba(var(--rgb), .12); }
+		.ui-mentioninput-option span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.ui-mentioninput-avatar { flex: none; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: rgba(var(--rgb), .15); color: var(--color); font-size: 11px; font-weight: 700; line-height: 28px; text-align: center; text-transform: uppercase; }
+		.ui-mentioninput-option i { flex: none; width: 28px; text-align: center; color: #8A8A8A; }
+
+		.ui-mentioninput-invalid .ui-mentioninput-input { border-color: #E5484D; }
+		.ui-mentioninput.ui-disabled { opacity: .55; }
+		.ui-mentioninput.ui-disabled .ui-mentioninput-input { cursor: not-allowed; }
+
+		.ui-dark .ui-mentioninput { color: #E6E6E6; }
+		.ui-dark .ui-mentioninput-label { color: #A0A0A0; }
+		.ui-dark .ui-mentioninput-field { background: #1E1E1E; }
+		.ui-dark .ui-mentioninput-backdrop { color: #E6E6E6; }
+		.ui-dark .ui-mentioninput-input { border-color: #444; caret-color: #E6E6E6; }
+		.ui-dark .ui-mentioninput-input::placeholder { color: #777; }
+		.ui-dark .ui-mentioninput-backdrop mark { background: rgba(var(--rgb), .25); box-shadow: 0 0 0 1px rgba(var(--rgb), .25); color: #9EC1FF; }
+		.ui-dark .ui-mentioninput-backdrop mark.ui-mentioninput-tag { background: rgba(255, 255, 255, .1); box-shadow: 0 0 0 1px rgba(255, 255, 255, .1); color: #C8C8C8; }
+		.ui-dark .ui-mentioninput-list { border-color: #3A3A3A; background: #252525; box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
+		.ui-dark .ui-mentioninput-option[aria-selected="true"] { background: rgba(var(--rgb), .25); }
+
+		/* High contrast: the textarea shows its own text, the backdrop is not needed */
+		@media (forced-colors: active) {
+			.ui-mentioninput-backdrop { display: none; }
+			.ui-mentioninput-input { color: CanvasText; }
+			.ui-mentioninput-option[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('mentioninput', 'placeholder:;source:;tags:;limit:8;rows:2;mentions:;disabled:false;required:false;change:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var els = {};
+			var text = '';
+			var marks = [];
+			var last = null;
+			var label = '';
+			var open = null;
+			var items = [];
+			var active = 0;
+			var request = 0;
+			var observer = null;
+			var TOKEN = /([@#])\[((?:\\.|[^\]\\])*)\]\(((?:\\.|[^)\\])*)\)/g;
+
+			var encode = function(value) {
+				return Thelpers.encode(value == null ? '' : value + '');
+			};
+
+			var unescape = function(value) {
+				return value.replace(/\\(.)/g, '$1');
+			};
+
+			// "Anna Novak" -> "AN", only the words that start with a letter or a digit
+			var initials = function(name) {
+				return name.split(/\s+/).filter(function(word) {
+					return (/^[0-9A-Za-z\u00C0-\uFFFF]/).test(word);
+				}).map(function(word) {
+					return word.charAt(0);
+				}).join('').substring(0, 2);
+			};
+
+			var plain = function(value) {
+				var output = (value + '').toLowerCase();
+				return output.normalize ? output.normalize('NFD').replace(/[̀-ͯ]/g, '') : output;
+			};
+
+			// The model "Hi @[Anna Novak](12)" -> the text "Hi @Anna Novak" and its mentions
+			var parse = function(model) {
+				var output = '';
+				var list = [];
+				var index = 0;
+				var m;
+				TOKEN.lastIndex = 0;
+				while ((m = TOKEN.exec(model))) {
+					output += model.substring(index, m.index);
+					var name = unescape(m[2]);
+					list.push({ start: output.length, end: output.length + 1 + name.length, trigger: m[1], name: name, id: unescape(m[3]) });
+					output += m[1] + name;
+					index = m.index + m[0].length;
+				}
+				output += model.substring(index);
+				text = output;
+				marks = list;
+			};
+
+			var serialize = function() {
+				var output = '';
+				var index = 0;
+				for (var i = 0; i < marks.length; i++) {
+					var mark = marks[i];
+					output += text.substring(index, mark.start) + mark.trigger + '[' + mark.name.replace(/[\\\]]/g, '\\$&') + '](' + (mark.id + '').replace(/[\\)]/g, '\\$&') + ')';
+					index = mark.end;
+				}
+				return output + text.substring(index);
+			};
+
+			var render = function() {
+				var builder = [];
+				var index = 0;
+				for (var i = 0; i < marks.length; i++) {
+					var mark = marks[i];
+					builder.push(encode(text.substring(index, mark.start)));
+					builder.push('<mark class="{0}">{1}</mark>'.format(mark.trigger === '#' ? cls + '-tag' : cls + '-mention', encode(text.substring(mark.start, mark.end))));
+					index = mark.end;
+				}
+				builder.push(encode(text.substring(index)));
+				// A last empty line needs a character to have a height
+				els.backdrop.innerHTML = builder.join('') + '​';
+			};
+
+			var grow = function() {
+				var input = els.input;
+				input.style.height = 'auto';
+				input.style.height = input.scrollHeight + 2 + 'px';
+			};
+
+			// The mentions follow an edit: the ones before and after the change move, a changed one becomes plain text
+			var follow = function(value) {
+				var prev = text;
+				var p = 0;
+				var max = Math.min(prev.length, value.length);
+				while (p < max && prev.charAt(p) === value.charAt(p))
+					p++;
+				var s = 0;
+				while (s < max - p && prev.charAt(prev.length - 1 - s) === value.charAt(value.length - 1 - s))
+					s++;
+				var oldend = prev.length - s;
+				var delta = value.length - prev.length;
+				var list = [];
+				for (var i = 0; i < marks.length; i++) {
+					var mark = marks[i];
+					if (mark.end <= p)
+						list.push(mark);
+					else if (mark.start >= oldend) {
+						mark.start += delta;
+						mark.end += delta;
+						list.push(mark);
+					}
+				}
+				text = value;
+				marks = list;
+			};
+
+			var ids = function() {
+				var output = [];
+				for (var i = 0; i < marks.length; i++) {
+					if (marks[i].trigger === '@' && output.indexOf(marks[i].id) === -1)
+						output.push(marks[i].id);
+				}
+				return output;
+			};
+
+			var commit = function() {
+				var value = serialize();
+				if (value === last)
+					return;
+				last = value;
+				self.modify(value);
+				config.mentions && SET(self.makepath(config.mentions), ids());
+				config.change && self.EXEC(config.change, value, self);
+			};
+
+			var close = function() {
+				if (!open && els.list.hidden)
+					return;
+				open = null;
+				items = [];
+				request++;
+				els.list.hidden = true;
+				els.list.innerHTML = '';
+				els.input.setAttribute('aria-expanded', 'false');
+				els.input.removeAttribute('aria-activedescendant');
+			};
+
+			// The position of the caret in the field, measured in the backdrop
+			var caret = function(pos) {
+				els.backdrop.innerHTML = encode(text.substring(0, pos)) + '<span>​</span>';
+				var span = els.backdrop.lastChild;
+				var point = { left: span.offsetLeft, top: span.offsetTop + span.offsetHeight };
+				render();
+				return point;
+			};
+
+			var highlight = function(index) {
+				var options = els.list.children;
+				if (!options.length)
+					return;
+				active = (index + options.length) % options.length;
+				for (var i = 0; i < options.length; i++)
+					options[i].setAttribute('aria-selected', i === active ? 'true' : 'false');
+				els.input.setAttribute('aria-activedescendant', options[active].id);
+				var el = options[active];
+				if (el.offsetTop < els.list.scrollTop)
+					els.list.scrollTop = el.offsetTop - 4;
+				else if (el.offsetTop + el.offsetHeight > els.list.scrollTop + els.list.clientHeight)
+					els.list.scrollTop = el.offsetTop + el.offsetHeight - els.list.clientHeight + 4;
+			};
+
+			var show = function(list) {
+				items = [];
+				if (list instanceof Array) {
+					for (var i = 0; i < list.length && items.length < (config.limit || 8); i++) {
+						var item = list[i];
+						if (item && item.name != null && item.name !== '')
+							items.push({ id: item.id === undefined ? item.name : item.id, name: item.name + '', avatar: item.avatar || '' });
+					}
+				}
+				if (!items.length || !open) {
+					els.list.hidden = true;
+					els.input.setAttribute('aria-expanded', 'false');
+					els.input.removeAttribute('aria-activedescendant');
+					return;
+				}
+				var builder = [];
+				for (var j = 0; j < items.length; j++) {
+					var it = items[j];
+					var avatar;
+					if (open.trigger === '#')
+						avatar = '<i class="ti ti-hashtag" aria-hidden="true"></i>';
+					else if (it.avatar)
+						avatar = '<img class="{0}-avatar" src="{1}" alt="" />'.format(cls, encode(it.avatar));
+					else
+						avatar = '<span class="{0}-avatar" aria-hidden="true">{1}</span>'.format(cls, encode(initials(it.name)));
+					builder.push('<li role="option" class="{0}-option" data-index="{1}" aria-selected="false">{2}<span>{3}</span></li>'.format(cls, j, avatar, encode(it.name)));
+				}
+				els.list.innerHTML = builder.join('');
+				// Unique ids of this instance for aria-activedescendant
+				for (var k = 0; k < els.list.children.length; k++)
+					els.list.children[k].id = self.ID + '-option' + k;
+				var point = caret(open.start);
+				var width = els.field.offsetWidth;
+				els.list.hidden = false;
+				var left = Math.max(0, Math.min(point.left, width - els.list.offsetWidth));
+				els.list.style.left = left + 'px';
+				els.list.style.top = (point.top + 4) + 'px';
+				els.input.setAttribute('aria-expanded', 'true');
+				highlight(0);
+			};
+
+			var search = function() {
+				var source = open.trigger === '#' ? config.tags : config.source;
+				var id = ++request;
+				var query = open.query;
+				var data = source ? GET(self.makepath(source)) : null;
+				if (typeof data === 'function') {
+					data(query, function(list) {
+						id === request && show(list);
+					}, self);
+				} else if (data instanceof Array) {
+					var q = plain(query);
+					show(data.filter(function(item) {
+						return item && item.name != null && plain(item.name).indexOf(q) !== -1;
+					}));
+				} else
+					show(null);
+			};
+
+			// A trigger at the start of a word before the caret opens the suggestions: "@an" -> "an"
+			var detect = function() {
+				var input = els.input;
+				if (config.disabled || input.selectionStart !== input.selectionEnd) {
+					close();
+					return;
+				}
+				var pos = input.selectionStart;
+				var found = null;
+				for (var i = pos - 1; i >= 0 && pos - i <= 40; i--) {
+					var c = text.charAt(i);
+					if (/\s/.test(c))
+						break;
+					if ((c === '@' && config.source) || (c === '#' && config.tags)) {
+						if (i === 0 || /[\s([{"']/.test(text.charAt(i - 1)))
+							found = { trigger: c, start: i, end: pos, query: text.substring(i + 1, pos) };
+						break;
+					}
+				}
+				if (found) {
+					for (var j = 0; j < marks.length; j++) {
+						if (found.start < marks[j].end && found.end > marks[j].start) {
+							found = null;
+							break;
+						}
+					}
+				}
+				if (!found) {
+					close();
+					return;
+				}
+				if (open && open.trigger === found.trigger && open.start === found.start && open.query === found.query)
+					return;
+				open = found;
+				search();
+			};
+
+			var pick = function(index) {
+				var item = items[index];
+				if (!item || !open || config.disabled)
+					return;
+				var insert = open.trigger + item.name;
+				var after = text.substring(open.end);
+				var space = after.charAt(0) === ' ' ? '' : ' ';
+				var delta = insert.length + space.length - (open.end - open.start);
+				for (var i = 0; i < marks.length; i++) {
+					if (marks[i].start >= open.end) {
+						marks[i].start += delta;
+						marks[i].end += delta;
+					}
+				}
+				marks.push({ start: open.start, end: open.start + insert.length, trigger: open.trigger, name: item.name, id: item.id });
+				marks.sort(function(a, b) {
+					return a.start - b.start;
+				});
+				text = text.substring(0, open.start) + insert + space + after;
+				var pos = open.start + insert.length + 1;
+				close();
+				els.input.value = text;
+				els.input.setSelectionRange(pos, pos);
+				render();
+				grow();
+				commit();
+			};
+
+			self.make = function() {
+
+				// The label is the content of the tag (markup and @(...) translations are allowed)
+				label = self.html().trim();
+
+				self.aclass(cls);
+				self.html('<div class="{0}-label"></div><div class="{0}-field"><div class="{0}-backdrop" aria-hidden="true"></div><textarea class="{0}-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{1}-list" spellcheck="true"></textarea><ul class="{0}-list" role="listbox" hidden></ul></div>'.format(cls, self.ID));
+
+				els.label = self.find(cls2 + '-label')[0];
+				els.field = self.find(cls2 + '-field')[0];
+				els.backdrop = self.find(cls2 + '-backdrop')[0];
+				els.input = self.find(cls2 + '-input')[0];
+				els.list = self.find(cls2 + '-list')[0];
+				els.list.id = self.ID + '-list';
+
+				els.label.innerHTML = label;
+				label = els.label.textContent.trim();
+				if (label) {
+					els.input.setAttribute('aria-label', label);
+					els.list.setAttribute('aria-label', label);
+				}
+
+				self.event('input', cls2 + '-input', function() {
+					if (config.disabled)
+						return;
+					follow(this.value);
+					render();
+					grow();
+					commit();
+					detect();
+				});
+
+				self.event('click', cls2 + '-input', detect);
+
+				self.event('keyup', cls2 + '-input', function(e) {
+					if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End')
+						detect();
+				});
+
+				self.event('keydown', cls2 + '-input', function(e) {
+					if (els.list.hidden)
+						return;
+					switch (e.key) {
+						case 'ArrowDown':
+						case 'ArrowUp':
+							e.preventDefault();
+							highlight(active + (e.key === 'ArrowDown' ? 1 : -1));
+							break;
+						case 'Enter':
+						case 'Tab':
+							e.preventDefault();
+							pick(active);
+							break;
+						case 'Escape':
+							e.preventDefault();
+							e.stopPropagation();
+							close();
+							break;
+					}
+				});
+
+				self.event('blur', cls2 + '-input', close);
+
+				// mousedown keeps the focus in the textarea
+				self.event('mousedown', cls2 + '-option', function(e) {
+					e.preventDefault();
+					pick(+this.getAttribute('data-index'));
+				});
+
+				self.event('mousemove', cls2 + '-option', function() {
+					var index = +this.getAttribute('data-index');
+					index !== active && highlight(index);
+				});
+
+				if (window.ResizeObserver) {
+					observer = new ResizeObserver(function() {
+						grow();
+					});
+					observer.observe(els.field);
+				}
+			};
+
+			self.configure = function(key, value) {
+				switch (key) {
+					case 'placeholder':
+						els.input.setAttribute('placeholder', value || '');
+						break;
+					case 'rows':
+						els.input.setAttribute('rows', value || 2);
+						grow();
+						break;
+					case 'disabled':
+						self.tclass('ui-disabled', !!value);
+						els.input.disabled = !!value;
+						value && close();
+						break;
+					case 'required':
+						els.input.setAttribute('aria-required', value ? 'true' : 'false');
+						break;
+				}
+			};
+
+			// The model is a string with the mentions as tokens: "@[Name](id)" and "#[Name](id)"
+			self.setter = function(value) {
+				value = value == null ? '' : value + '';
+				if (value === last)
+					return;
+				last = value;
+				parse(value);
+				close();
+				els.input.value = text;
+				render();
+				grow();
+			};
+
+			self.validate = function(value) {
+				return config.disabled || !config.required || !!(value && (value + '').trim());
+			};
+
+			self.state = function(type) {
+				if (type) {
+					var invalid = config.required ? self.isInvalid() : false;
+					self.tclass(cls + '-invalid', invalid);
+					els.input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+				}
+			};
+
+			self.destroy = function() {
+				observer && observer.disconnect();
+				request++;
+			};
+
+		});
+
+	</script>
+
+	<div style="padding: 16px; max-width: 520px">
+
+		<ui-component name="mentioninput" path="*form.comment" config="placeholder:Write a comment, @ to mention;source:people;tags:searchtags;rows:3;mentions:*form.mentioned;change:oncomment">Comment</ui-component>
+
+		<ui-component name="mentioninput" path="*form.note" config="placeholder:A note for the team;source:people;required:true">Note</ui-component>
+
+		<ui-component name="mentioninput" path="*form.locked" config="source:people;disabled:true">Locked</ui-component>
+
+		<p style="font: 12px Menlo, monospace; color: #777; word-break: break-all">Model: <span class="model-value"></span><br />Mentioned ids: <span class="mentioned-value"></span></p>
+
+	</div>
+
+	<script>
+
+		// A data-source: { id, name, avatar }; the avatar is optional (without it the initials are shown)
+		SET('people', [
+			{ id: 'u1', name: 'Anna Novak' },
+			{ id: 'u2', name: 'Bruno García' },
+			{ id: 'u3', name: 'Chloé Martin' },
+			{ id: 'u4', name: 'Daniel Kováč' },
+			{ id: 'u5', name: 'Elena Rossi' },
+			{ id: 'u6', name: 'Farid <script>Haddad' }
+		]);
+
+		// A search function: function(query, next, component); it can be asynchronous (a request to the server)
+		function searchtags(query, next) {
+			var list = ['design', 'release', 'bug', 'docs', 'meeting'].filter(function(tag) {
+				return tag.indexOf(query.toLowerCase()) !== -1;
+			}).map(function(tag) {
+				return { id: tag, name: tag };
+			});
+			setTimeout(function() {
+				next(list);
+			}, 120);
+		}
+
+		SET('*form.comment', 'Thanks @[Anna Novak](u1), the #[release](release) notes are ready. ');
+		SET('*form.note', '');
+		SET('*form.locked', 'Approved by @[Elena Rossi](u5).');
+
+		function oncomment(value, component) {
+			$('.model-value').text(value);
+			$('.mentioned-value').text(JSON.stringify(GET('*form.mentioned')));
+		}
+
+		// The preview shows the suggestions: it types "@e" at the end of the first comment
+		setTimeout(function() {
+			var input = document.querySelector('.ui-mentioninput-input');
+			if (!input)
+				return;
+			input.focus();
+			input.value += '@e';
+			input.setSelectionRange(input.value.length, input.value.length);
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+		}, 500);
+
+	</script>
+
+</body>
+</html>

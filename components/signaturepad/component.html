@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body>
+
+	<style component>
+
+		.ui-signaturepad { margin-bottom: var(--margin); font-size: 13px; color: #1F1F1F; }
+		.ui-signaturepad-label { margin-bottom: 6px; font-size: 12px; font-weight: 600; color: #6B6B6B; }
+		.ui-signaturepad-label:empty { display: none; }
+		.ui-signaturepad-pad { position: relative; border: 1px solid #DADADA; border-radius: 10px; background: #FFF; overflow: hidden; touch-action: none; cursor: crosshair; }
+		.ui-signaturepad-pad:focus-within { border-color: var(--color); }
+		.ui-signaturepad-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+		/* The guide line and the hint; the hint hides when there is a signature */
+		.ui-signaturepad-line { position: absolute; left: 22px; right: 22px; bottom: 30%; border-bottom: 1px dashed #C8C8C8; pointer-events: none; }
+		.ui-signaturepad-line::before { content: '\00D7'; position: absolute; left: -2px; bottom: 2px; font-size: 18px; line-height: 1; color: #B0B0B0; }
+		.ui-signaturepad-hint { position: absolute; left: 0; right: 0; top: 70%; padding-top: 8px; text-align: center; color: #9A9A9A; font-size: 12px; pointer-events: none; transition: opacity .2s; }
+		.ui-signaturepad-signed .ui-signaturepad-hint { opacity: 0; }
+		.ui-signaturepad-bar { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+		.ui-signaturepad-typed { flex: 1; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #DADADA; border-radius: 8px; background: #FFF; color: inherit; font: inherit; }
+		.ui-signaturepad-typed:focus { outline: none; border-color: var(--color); box-shadow: 0 0 0 3px rgba(var(--rgb), .2); }
+		.ui-signaturepad-notyped .ui-signaturepad-typed { display: none; }
+		.ui-signaturepad-notyped .ui-signaturepad-bar { justify-content: flex-end; }
+		.ui-signaturepad-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; padding: 0 12px; border: 1px solid #DADADA; border-radius: 8px; background: #FFF; color: inherit; font: inherit; cursor: pointer; }
+		.ui-signaturepad-button:hover:not(:disabled) { border-color: var(--color); color: var(--color); }
+		.ui-signaturepad-button:focus { outline: none; }
+		.ui-signaturepad-button:focus-visible { outline: 2px solid var(--color); outline-offset: 2px; }
+		.ui-signaturepad-button:disabled { opacity: .45; cursor: default; }
+		.ui-signaturepad-invalid .ui-signaturepad-pad { border-color: #E5484D; }
+		.ui-signaturepad.ui-disabled { opacity: .55; }
+		.ui-signaturepad.ui-disabled .ui-signaturepad-pad { cursor: not-allowed; }
+
+		/* Dark mode: only the pad changes. The stored image keeps the dark ink on transparent, on screen it is inverted */
+		.ui-dark .ui-signaturepad { color: #E6E6E6; }
+		.ui-dark .ui-signaturepad-label { color: #A0A0A0; }
+		.ui-dark .ui-signaturepad-pad { border-color: #444; background: #1E1E1E; }
+		.ui-dark .ui-signaturepad-canvas { filter: invert(1) hue-rotate(180deg); }
+		.ui-dark .ui-signaturepad-line { border-color: #4A4A4A; }
+		.ui-dark .ui-signaturepad-line::before, .ui-dark .ui-signaturepad-hint { color: #777; }
+		.ui-dark .ui-signaturepad-typed, .ui-dark .ui-signaturepad-button { border-color: #444; background: #262626; }
+		/* With a "background" the pad is paper in both modes and the ink is shown as it is */
+		.ui-dark .ui-signaturepad-paper .ui-signaturepad-canvas { filter: none; }
+		.ui-dark .ui-signaturepad-paper .ui-signaturepad-line { border-color: rgba(0, 0, 0, .25); }
+		.ui-dark .ui-signaturepad-paper .ui-signaturepad-hint, .ui-dark .ui-signaturepad-paper .ui-signaturepad-line::before { color: rgba(0, 0, 0, .45); }
+
+		@media (prefers-reduced-motion: reduce) {
+			.ui-signaturepad-hint { transition: none; }
+		}
+
+		@media (forced-colors: active) {
+			.ui-signaturepad-canvas { forced-color-adjust: none; }
+			.ui-signaturepad-pad { border-color: CanvasText; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('signaturepad', 'placeholder:Sign here;undo:Undo;clear:Clear;typed:false;name:Or type your name;color:#1B1F3B;width:2.5;background:;height:160;disabled:false;required:false;change:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var els = {};
+			var ctx = null;
+			var strokes = [];
+			var stroke = null;
+			var base = null;
+			var typed = '';
+			var last = null;
+			var loading = 0;
+			var label = '';
+			var observer = null;
+			var ratio = 1;
+			var FONT = '"Segoe Script", "Bradley Hand", "Snell Roundhand", "Brush Script MT", "Lucida Handwriting", cursive';
+
+			var size = function() {
+				return { w: els.pad.clientWidth, h: els.pad.clientHeight };
+			};
+
+			// The width of a segment: the pressure of a pen, or the speed of a mouse or a finger (faster is thinner)
+			var thickness = function(prev, point) {
+				var w = config.width || 2.5;
+				if (point.pressure != null)
+					return w * (0.35 + point.pressure * 1.3);
+				var dx = point.x - prev.x;
+				var dy = point.y - prev.y;
+				var dt = Math.max(1, point.t - prev.t);
+				var speed = Math.sqrt(dx * dx + dy * dy) / dt;
+				var target = w * Math.max(0.45, Math.min(1.25, 1.3 - speed * 0.35));
+				// Smooth the change of the width
+				return prev.w == null ? target : prev.w * 0.6 + target * 0.4;
+			};
+
+			// Quadratic curves through the middle points of the line: a smooth stroke
+			var draw = function(c, s) {
+				var p = s.points;
+				c.strokeStyle = config.color || '#1B1F3B';
+				c.fillStyle = config.color || '#1B1F3B';
+				c.lineCap = 'round';
+				c.lineJoin = 'round';
+				if (p.length === 1) {
+					c.beginPath();
+					c.arc(p[0].x, p[0].y, (config.width || 2.5) * 0.6, 0, Math.PI * 2);
+					c.fill();
+					return;
+				}
+				for (var i = 1; i < p.length; i++) {
+					var a = p[i - 1];
+					var b = p[i];
+					var start = i === 1 ? a : { x: (p[i - 2].x + a.x) / 2, y: (p[i - 2].y + a.y) / 2 };
+					var end = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+					if (i === p.length - 1)
+						end = b;
+					c.beginPath();
+					c.lineWidth = b.w;
+					c.moveTo(start.x, start.y);
+					c.quadraticCurveTo(a.x, a.y, end.x, end.y);
+					c.stroke();
+				}
+			};
+
+			var drawtyped = function(c, w, h) {
+				var fontsize = Math.min(h * 0.42, 54);
+				c.font = '{0}px {1}'.format(Math.round(fontsize), FONT);
+				var width = c.measureText(typed).width;
+				var max = w - 40;
+				if (width > max) {
+					fontsize = fontsize * max / width;
+					c.font = '{0}px {1}'.format(Math.round(fontsize), FONT);
+				}
+				c.fillStyle = config.color || '#1B1F3B';
+				c.textAlign = 'center';
+				c.textBaseline = 'alphabetic';
+				c.fillText(typed, w / 2, h * 0.7 - 6);
+			};
+
+			var drawbase = function(c, w, h) {
+				// The image of the model keeps its proportions and is centred
+				var scale = Math.min(w / base.width, h / base.height);
+				var bw = base.width * scale;
+				var bh = base.height * scale;
+				c.drawImage(base, (w - bw) / 2, (h - bh) / 2, bw, bh);
+			};
+
+			var paint = function(c, w, h) {
+				base && drawbase(c, w, h);
+				typed && drawtyped(c, w, h);
+				for (var i = 0; i < strokes.length; i++)
+					draw(c, strokes[i]);
+				stroke && draw(c, stroke);
+			};
+
+			var redraw = function() {
+				var s = size();
+				ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+				ctx.clearRect(0, 0, s.w, s.h);
+				paint(ctx, s.w, s.h);
+			};
+
+			var resize = function() {
+				var s = size();
+				ratio = Math.min(window.devicePixelRatio || 1, 2);
+				var w = Math.round(s.w * ratio);
+				var h = Math.round(s.h * ratio);
+				if (els.canvas.width !== w || els.canvas.height !== h) {
+					els.canvas.width = w;
+					els.canvas.height = h;
+				}
+				redraw();
+			};
+
+			var isempty = function() {
+				return !base && !typed && !strokes.length;
+			};
+
+			// PNG with a transparent background (or the "background" colour), the size of the pad x devicePixelRatio
+			var exportpng = function() {
+				if (isempty())
+					return '';
+				var s = size();
+				var canvas = document.createElement('canvas');
+				canvas.width = Math.round(s.w * ratio);
+				canvas.height = Math.round(s.h * ratio);
+				var c = canvas.getContext('2d');
+				c.setTransform(ratio, 0, 0, ratio, 0, 0);
+				if (config.background) {
+					c.fillStyle = config.background;
+					c.fillRect(0, 0, s.w, s.h);
+				}
+				paint(c, s.w, s.h);
+				return canvas.toDataURL('image/png');
+			};
+
+			var status = function() {
+				var signed = !isempty();
+				self.tclass(cls + '-signed', signed);
+				els.undo.disabled = !!config.disabled || (!strokes.length && !typed);
+				els.clear.disabled = !!config.disabled || !signed;
+				els.typed.disabled = !!config.disabled;
+				els.canvas.setAttribute('aria-label', (label ? label + ': ' : '') + (signed ? (typed || '✓') : config.placeholder || ''));
+			};
+
+			var commit = function() {
+				var value = exportpng();
+				last = value;
+				status();
+				self.modify(value);
+				config.change && self.EXEC(config.change, value, self);
+			};
+
+			var point = function(e) {
+				var rect = els.pad.getBoundingClientRect();
+				return { x: e.clientX - rect.left, y: e.clientY - rect.top, t: e.timeStamp || Date.now(), pressure: e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : null };
+			};
+
+			var add = function(e) {
+				var list = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+				if (!list || !list.length)
+					list = [e];
+				for (var i = 0; i < list.length; i++) {
+					var p = point(list[i]);
+					var prev = stroke.points[stroke.points.length - 1];
+					if (Math.abs(p.x - prev.x) + Math.abs(p.y - prev.y) < 1.2)
+						continue;
+					p.w = thickness(prev, p);
+					stroke.points.push(p);
+				}
+			};
+
+			self.make = function() {
+
+				// The label is the content of the tag (markup and @(...) translations are allowed)
+				label = self.html().trim();
+
+				self.aclass(cls);
+				self.html('<div class="{0}-label"></div><div class="{0}-pad"><div class="{0}-line" aria-hidden="true"></div><div class="{0}-hint" aria-hidden="true"></div><canvas class="{0}-canvas" role="img"></canvas></div><div class="{0}-bar"><input type="text" class="{0}-typed" autocomplete="name" maxlength="60" /><button type="button" class="{0}-button {0}-undo"><i class="ti ti-undo" aria-hidden="true"></i></button><button type="button" class="{0}-button {0}-clear"><i class="ti ti-trash" aria-hidden="true"></i></button></div>'.format(cls));
+
+				els.label = self.find(cls2 + '-label')[0];
+				els.pad = self.find(cls2 + '-pad')[0];
+				els.hint = self.find(cls2 + '-hint')[0];
+				els.canvas = self.find(cls2 + '-canvas')[0];
+				els.typed = self.find(cls2 + '-typed')[0];
+				els.undo = self.find(cls2 + '-undo')[0];
+				els.clear = self.find(cls2 + '-clear')[0];
+				ctx = els.canvas.getContext('2d');
+
+				els.label.innerHTML = label;
+				label = els.label.textContent.trim();
+
+				self.event('pointerdown', cls2 + '-pad', function(e) {
+					if (config.disabled || (e.pointerType === 'mouse' && e.button !== 0))
+						return;
+					e.preventDefault();
+					// Drawing replaces a typed name
+					if (typed) {
+						typed = '';
+						els.typed.value = '';
+					}
+					try {
+						els.pad.setPointerCapture(e.pointerId);
+					} catch (err) {}
+					var p = point(e);
+					p.w = p.pressure != null ? (config.width || 2.5) * (0.35 + p.pressure * 1.3) : (config.width || 2.5);
+					stroke = { points: [p], id: e.pointerId };
+					redraw();
+				});
+
+				self.event('pointermove', cls2 + '-pad', function(e) {
+					if (!stroke || stroke.id !== e.pointerId)
+						return;
+					e.preventDefault();
+					add(e);
+					redraw();
+				});
+
+				self.event('pointerup pointercancel', cls2 + '-pad', function(e) {
+					if (!stroke || stroke.id !== e.pointerId)
+						return;
+					strokes.push(stroke);
+					stroke = null;
+					redraw();
+					commit();
+				});
+
+				self.event('click', cls2 + '-undo', function() {
+					if (config.disabled)
+						return;
+					if (strokes.length)
+						strokes.pop();
+					else if (typed) {
+						typed = '';
+						els.typed.value = '';
+					}
+					redraw();
+					commit();
+				});
+
+				self.event('click', cls2 + '-clear', function() {
+					if (config.disabled)
+						return;
+					strokes = [];
+					base = null;
+					typed = '';
+					els.typed.value = '';
+					loading++;
+					redraw();
+					commit();
+				});
+
+				// The typed name replaces the drawing
+				self.event('input', cls2 + '-typed', function() {
+					if (config.disabled)
+						return;
+					typed = this.value.trim();
+					strokes = [];
+					base = null;
+					loading++;
+					redraw();
+					setTimeout2(self.ID + 'typed', commit, 300);
+				});
+
+				if (window.ResizeObserver) {
+					observer = new ResizeObserver(resize);
+					observer.observe(els.pad);
+				}
+			};
+
+			self.configure = function(key, value, init) {
+				switch (key) {
+					case 'placeholder':
+						els.hint.textContent = value || '';
+						!init && status();
+						break;
+					case 'undo':
+					case 'clear':
+						els[key].setAttribute('aria-label', value || '');
+						els[key].setAttribute('title', value || '');
+						break;
+					case 'name':
+						els.typed.setAttribute('placeholder', value || '');
+						els.typed.setAttribute('aria-label', value || '');
+						break;
+					case 'typed':
+						self.tclass(cls + '-notyped', !value);
+						break;
+					case 'height':
+						els.pad.style.height = (value || 160) + 'px';
+						!init && resize();
+						break;
+					case 'background':
+						els.pad.style.backgroundColor = value || '';
+						self.tclass(cls + '-paper', !!value);
+						break;
+					case 'color':
+					case 'width':
+						!init && redraw();
+						break;
+					case 'disabled':
+						self.tclass('ui-disabled', !!value);
+						!init && status();
+						break;
+					case 'required':
+						!init && self.validate2();
+						break;
+				}
+			};
+
+			// The model is a PNG data URL (or any image URL); '' is no signature
+			self.setter = function(value) {
+				if (value === last && last !== null) {
+					status();
+					return;
+				}
+				last = value || '';
+				strokes = [];
+				stroke = null;
+				typed = '';
+				els.typed.value = '';
+				base = null;
+				var id = ++loading;
+				if (value && typeof value === 'string') {
+					var img = new Image();
+					img.onload = function() {
+						if (id !== loading)
+							return;
+						base = img;
+						resize();
+						status();
+					};
+					img.src = value;
+				}
+				resize();
+				status();
+			};
+
+			self.validate = function(value) {
+				return config.disabled || !config.required || !!value;
+			};
+
+			self.state = function(type) {
+				if (type)
+					self.tclass(cls + '-invalid', config.required ? self.isInvalid() : false);
+			};
+
+			self.destroy = function() {
+				observer && observer.disconnect();
+				clearTimeout2(self.ID + 'typed');
+				loading++;
+			};
+
+		});
+
+	</script>
+
+	<div style="padding: 16px; max-width: 520px">
+
+		<ui-component name="signaturepad" path="*form.signature" config="height:118;change:onsignature">Signature</ui-component>
+
+		<ui-component name="signaturepad" path="*form.approval" config="typed:true;required:true;color:#0B3D91;width:2;background:#FFFDF5">Approved by</ui-component>
+
+		<ui-component name="signaturepad" path="*form.locked" config="disabled:true;height:100">Signed</ui-component>
+
+	</div>
+
+	<script>
+
+		SET('*form.signature', '');
+		SET('*form.approval', '');
+		SET('*form.locked', '');
+
+		function onsignature(value, component) {
+			// value is '' or 'data:image/png;base64,...'
+		}
+
+		// The preview shows a signature drawn by the code (the same pointer events as a hand)
+		setTimeout(function() {
+			var pad = document.querySelector('.ui-signaturepad-pad');
+			if (!pad)
+				return;
+			var rect = pad.getBoundingClientRect();
+			var fire = function(type, x, y, t) {
+				pad.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: rect.left + x, clientY: rect.top + y, isPrimary: true, button: 0 }));
+			};
+			var line = function(points) {
+				fire('pointerdown', points[0][0], points[0][1]);
+				for (var i = 1; i < points.length; i++)
+					fire('pointermove', points[i][0], points[i][1]);
+				fire('pointerup', points[points.length - 1][0], points[points.length - 1][1]);
+			};
+			// A capital letter and a few loops, like a handwritten name
+			line([[52, 96], [58, 70], [66, 40], [72, 30], [76, 42], [80, 70], [84, 96]]);
+			line([[58, 72], [70, 66], [84, 64]]);
+			var path = [];
+			for (var a = 0; a <= Math.PI * 6.5; a += 0.15)
+				path.push([96 + a * 8 - 15 * Math.sin(a), 74 - 16 * Math.cos(a) * (1 - a / 50) - a * 0.4]);
+			line(path);
+			line([[70, 100], [140, 95], [210, 92], [262, 90]]);
+		}, 400);
+
+	</script>
+
+</body>
+</html>

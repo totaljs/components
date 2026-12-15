@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body>
+
+	<style component>
+
+		.ui-imagecompare { margin-bottom: var(--margin); font-size: 12px; color: #1F1F1F; }
+		.ui-imagecompare-frame { position: relative; overflow: hidden; border-radius: 10px; background: #EFEFEF; cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+		.ui-imagecompare-vertical .ui-imagecompare-frame { cursor: ns-resize; touch-action: pan-x; }
+		.ui-imagecompare-frame img { display: block; width: 100%; height: auto; pointer-events: none; -webkit-user-drag: none; }
+		.ui-imagecompare-fixed .ui-imagecompare-frame img { height: 100%; object-fit: cover; }
+		.ui-imagecompare-frame .ui-imagecompare-before { position: absolute; inset: 0; height: 100%; object-fit: cover; }
+		.ui-imagecompare-noimage .ui-imagecompare-frame { min-height: 120px; }
+
+		/* The divider: a line with a round handle in the middle */
+		.ui-imagecompare-divider { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; pointer-events: none; }
+		.ui-imagecompare-divider::before { content: ''; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: #FFF; box-shadow: 0 0 4px rgba(0, 0, 0, .35); }
+		.ui-imagecompare-vertical .ui-imagecompare-divider { top: 50%; bottom: auto; left: 0; right: 0; width: auto; height: 0; }
+		.ui-imagecompare-vertical .ui-imagecompare-divider::before { top: -1px; bottom: auto; left: 0; right: 0; width: auto; height: 2px; }
+		.ui-imagecompare-handle { position: absolute; top: 50%; left: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #FFF; color: #2A2A2A; box-shadow: 0 2px 10px rgba(0, 0, 0, .3); font-size: 16px; pointer-events: auto; cursor: inherit; }
+		.ui-imagecompare-vertical .ui-imagecompare-handle { top: 0; left: 50%; }
+		.ui-imagecompare-handle:focus { outline: none; }
+		.ui-imagecompare-handle:focus-visible { box-shadow: 0 0 0 3px #FFF, 0 0 0 6px var(--color), 0 2px 10px rgba(0, 0, 0, .3); }
+
+		.ui-imagecompare-tag { position: absolute; top: 10px; padding: 4px 9px; border-radius: 6px; background: rgba(0, 0, 0, .55); color: #FFF; font-weight: 600; letter-spacing: .02em; pointer-events: none; transition: opacity .2s; }
+		.ui-imagecompare-tag:empty { display: none; }
+		.ui-imagecompare-tagbefore { left: 10px; }
+		.ui-imagecompare-tagafter { right: 10px; }
+		.ui-imagecompare-vertical .ui-imagecompare-tagafter { top: auto; bottom: 10px; left: 10px; right: auto; }
+		.ui-imagecompare-hidebefore .ui-imagecompare-tagbefore, .ui-imagecompare-hideafter .ui-imagecompare-tagafter { opacity: 0; }
+
+		.ui-imagecompare-label { margin-bottom: 6px; font-weight: 600; color: #6B6B6B; }
+		.ui-imagecompare-label:empty { display: none; }
+		.ui-imagecompare.ui-disabled .ui-imagecompare-frame { cursor: not-allowed; }
+		.ui-imagecompare.ui-disabled .ui-imagecompare-handle { opacity: .6; }
+
+		.ui-dark .ui-imagecompare { color: #E6E6E6; }
+		.ui-dark .ui-imagecompare-label { color: #A0A0A0; }
+		.ui-dark .ui-imagecompare-frame { background: #2A2A2A; }
+		.ui-dark .ui-imagecompare-handle { background: #F2F2F2; color: #1F1F1F; }
+
+		@media (prefers-reduced-motion: reduce) {
+			.ui-imagecompare-tag { transition: none; }
+		}
+
+		@media (forced-colors: active) {
+			.ui-imagecompare-divider::before { forced-color-adjust: none; background: Highlight; }
+			.ui-imagecompare-handle { border: 2px solid CanvasText; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('imagecompare', 'before:;after:;beforelabel:Before;afterlabel:After;vertical:false;height:0;step:1;disabled:false;change:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var els = {};
+			var drag = null;
+			var DEFAULT = 50;
+
+			var clamp = function(value) {
+				value = +value;
+				if (isNaN(value))
+					return DEFAULT;
+				return Math.round(Math.max(0, Math.min(100, value)) * 10) / 10;
+			};
+
+			var current = function() {
+				var value = self.get();
+				return value == null || value === '' ? DEFAULT : clamp(value);
+			};
+
+			// The position of the pointer in % of the frame
+			var position = function(e) {
+				var rect = els.frame.getBoundingClientRect();
+				return config.vertical ? (e.clientY - rect.top) / rect.height * 100 : (e.clientX - rect.left) / rect.width * 100;
+			};
+
+			var set = function(value, done) {
+				value = clamp(value);
+				if (value !== current() || self.get() == null)
+					self.modify(value);
+				done && config.change && self.EXEC(config.change, value, self);
+			};
+
+			var orientation = function() {
+				self.tclass(cls + '-vertical', !!config.vertical);
+				els.handle.setAttribute('aria-orientation', config.vertical ? 'vertical' : 'horizontal');
+				els.handle.innerHTML = '<i class="ti {0}" aria-hidden="true"></i>'.format(config.vertical ? 'ti-arrows-v' : 'ti-arrows-h');
+				self.refresh();
+			};
+
+			var names = function() {
+				els.tagbefore.textContent = config.beforelabel || '';
+				els.tagafter.textContent = config.afterlabel || '';
+				els.before.alt = config.beforelabel || '';
+				els.after.alt = config.afterlabel || '';
+				self.refresh();
+			};
+
+			self.make = function() {
+
+				// The label is the content of the tag (markup and @(...) translations are allowed)
+				var label = self.html().trim();
+
+				self.aclass(cls);
+				self.html('<div class="{0}-label"></div><div class="{0}-frame"><img class="{0}-after" alt="" draggable="false" /><img class="{0}-before" alt="" draggable="false" /><span class="{0}-tag {0}-tagbefore" aria-hidden="true"></span><span class="{0}-tag {0}-tagafter" aria-hidden="true"></span><div class="{0}-divider"><div class="{0}-handle" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100"></div></div></div>'.format(cls));
+
+				els.label = self.find(cls2 + '-label')[0];
+				els.frame = self.find(cls2 + '-frame')[0];
+				els.before = self.find(cls2 + '-before')[0];
+				els.after = self.find(cls2 + '-after')[0];
+				els.tagbefore = self.find(cls2 + '-tagbefore')[0];
+				els.tagafter = self.find(cls2 + '-tagafter')[0];
+				els.divider = self.find(cls2 + '-divider')[0];
+				els.handle = self.find(cls2 + '-handle')[0];
+
+				els.label.innerHTML = label;
+				label = els.label.textContent.trim();
+				label && els.handle.setAttribute('aria-label', label);
+
+				// A press anywhere in the frame moves the divider there and starts dragging
+				self.event('pointerdown', cls2 + '-frame', function(e) {
+					if (config.disabled || (e.pointerType === 'mouse' && e.button !== 0))
+						return;
+					e.preventDefault();
+					drag = { id: e.pointerId, start: current() };
+					try {
+						els.frame.setPointerCapture(e.pointerId);
+					} catch (err) {}
+					els.handle.focus({ preventScroll: true });
+					set(position(e));
+				});
+
+				self.event('pointermove', cls2 + '-frame', function(e) {
+					if (drag && drag.id === e.pointerId)
+						set(position(e));
+				});
+
+				self.event('pointerup pointercancel', cls2 + '-frame', function(e) {
+					if (!drag || drag.id !== e.pointerId)
+						return;
+					var start = drag.start;
+					drag = null;
+					// The callback once, at the end of the drag
+					current() !== start && config.change && self.EXEC(config.change, current(), self);
+				});
+
+				self.event('keydown', cls2 + '-handle', function(e) {
+					if (config.disabled)
+						return;
+					var step = config.step || 1;
+					var value = current();
+					var rtl = !config.vertical && getComputedStyle(els.frame).direction === 'rtl';
+					var next = null;
+					switch (e.key) {
+						case 'ArrowRight':
+							next = value + (rtl ? -step : step);
+							break;
+						case 'ArrowUp':
+							// Up moves the divider up in the vertical orientation
+							next = value + (config.vertical ? -step : step);
+							break;
+						case 'ArrowLeft':
+							next = value + (rtl ? step : -step);
+							break;
+						case 'ArrowDown':
+							next = value + (config.vertical ? step : -step);
+							break;
+						case 'PageUp':
+							next = value + 10;
+							break;
+						case 'PageDown':
+							next = value - 10;
+							break;
+						case 'Home':
+							next = 0;
+							break;
+						case 'End':
+							next = 100;
+							break;
+					}
+					if (next === null)
+						return;
+					e.preventDefault();
+					if (clamp(next) !== value)
+						set(next, true);
+				});
+			};
+
+			self.configure = function(key, value, init) {
+				switch (key) {
+					case 'before':
+					case 'after':
+						if (value)
+							els[key].src = value;
+						else
+							els[key].removeAttribute('src');
+						self.tclass(cls + '-noimage', !config.after);
+						break;
+					case 'beforelabel':
+					case 'afterlabel':
+						names();
+						break;
+					case 'vertical':
+						orientation();
+						break;
+					case 'height':
+						self.tclass(cls + '-fixed', value > 0);
+						els.frame.style.height = value > 0 ? value + 'px' : '';
+						break;
+					case 'disabled':
+						self.tclass('ui-disabled', !!value);
+						els.handle.setAttribute('aria-disabled', value ? 'true' : 'false');
+						els.handle.tabIndex = value ? -1 : 0;
+						if (value)
+							drag = null;
+						break;
+				}
+			};
+
+			// The model is the position of the divider in % (0 shows only "after", 100 only "before")
+			self.setter = function() {
+				var value = current();
+				var rest = (100 - value) + '%';
+				if (config.vertical) {
+					els.before.style.clipPath = 'inset(0 0 {0} 0)'.format(rest);
+					els.divider.style.left = '';
+					els.divider.style.top = value + '%';
+				} else {
+					els.before.style.clipPath = 'inset(0 {0} 0 0)'.format(rest);
+					els.divider.style.top = '';
+					els.divider.style.left = value + '%';
+				}
+				els.handle.setAttribute('aria-valuenow', value);
+				els.handle.setAttribute('aria-valuetext', '{0}: {1} %, {2}: {3} %'.format(config.beforelabel || '', value, config.afterlabel || '', Math.round((100 - value) * 10) / 10));
+				// The tags hide while the divider covers them
+				self.tclass(cls + '-hidebefore', value < 18);
+				self.tclass(cls + '-hideafter', value > 82);
+			};
+
+		});
+
+	</script>
+
+	<div style="padding: 10px; max-width: 640px">
+
+		<ui-component name="imagecompare" path="*form.split" config="$id:demo1;beforelabel:Before;afterlabel:After;height:190;change:oncompare">Compare the photo before and after the edit</ui-component>
+
+		<ui-component name="imagecompare" path="*form.split2" config="$id:demo2;vertical:true;height:200;step:5">Compare the two versions</ui-component>
+
+		<ui-component name="imagecompare" path="*form.split3" config="$id:demo3;height:160;disabled:true">Locked comparison</ui-component>
+
+		<p style="font: 13px Arial; color: #777">Position: <span class="split-value"></span></p>
+
+	</div>
+
+	<script>
+
+		// Two images made in the page (inline SVG as data URLs), so the example works offline
+		var scene = function(colors) {
+			var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">' +
+				'<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + colors.sky1 + '"/><stop offset="1" stop-color="' + colors.sky2 + '"/></linearGradient></defs>' +
+				'<rect width="600" height="400" fill="url(#s)"/>' +
+				'<circle cx="430" cy="120" r="46" fill="' + colors.sun + '"/>' +
+				'<path d="M0 260 L120 150 L210 230 L320 120 L460 250 L600 170 L600 400 L0 400 Z" fill="' + colors.far + '"/>' +
+				'<path d="M0 300 Q150 240 300 290 T600 280 L600 400 L0 400 Z" fill="' + colors.near + '"/>' +
+				'<path d="M0 350 Q200 320 360 345 T600 340 L600 400 L0 400 Z" fill="' + colors.ground + '"/>' +
+				'<g fill="' + colors.tree + '"><path d="M80 345 l18 -70 l18 70 Z"/><path d="M120 350 l14 -52 l14 52 Z"/><path d="M500 340 l20 -80 l20 80 Z"/></g>' +
+				'</svg>';
+			return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+		};
+
+		var dull = scene({ sky1: '#8E9399', sky2: '#B9BBBD', sun: '#D2D2CF', far: '#6E7378', near: '#7C8378', ground: '#6B7066', tree: '#50554F' });
+		var vivid = scene({ sky1: '#2F7FD8', sky2: '#9FD4F5', sun: '#FFD34D', far: '#4E6FA8', near: '#4FA35B', ground: '#2F7D3A', tree: '#1E5A2B' });
+
+		// A ":" in a value of the "config" attribute must be escaped, so long URLs are easier to set from the code
+		// ($id names the instance)
+		ON('ready', function() {
+			CONFIG('#demo1', { before: dull, after: vivid });
+			CONFIG('#demo2', { before: vivid, after: dull, beforelabel: 'Version A', afterlabel: 'Version B' });
+			CONFIG('#demo3', { before: dull, after: vivid });
+		});
+
+		SET('*form.split', 42);
+		SET('*form.split2', 50);
+		SET('*form.split3', 65);
+
+		function oncompare(value, component) {
+			$('.split-value').text(value + ' %');
+		}
+
+	</script>
+
+</body>
+</html>

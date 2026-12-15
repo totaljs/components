@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body>
+
+	<style component>
+
+		.ui-skeleton { --skeleton-base: #ECECEC; --skeleton-shine: #F7F7F7; position: relative; display: block; margin-bottom: var(--margin); }
+		.ui-skeleton-hidden { display: none; }
+		.ui-skeleton-bar { display: block; height: 12px; border-radius: 6px; background: var(--skeleton-base) linear-gradient(90deg, var(--skeleton-base) 0, var(--skeleton-shine) 40%, var(--skeleton-base) 80%) no-repeat; background-size: 200% 100%; animation: ui-skeleton-shimmer 1.4s ease-in-out infinite; }
+		.ui-skeleton-circle { flex: 0 0 auto; border-radius: 50%; }
+		.ui-skeleton-block { width: 100%; border-radius: var(--radius); }
+		.ui-skeleton-lines { display: flex; flex-direction: column; gap: 10px; min-width: 0; flex: 1 1 auto; }
+		.ui-skeleton-title { height: 16px; }
+		.ui-skeleton-small { height: 10px; }
+		.ui-skeleton-row { display: flex; align-items: center; gap: 12px; }
+		.ui-skeleton-list .ui-skeleton-row { padding: 10px 0; border-bottom: 1px solid #F0F0F0; }
+		.ui-skeleton-list .ui-skeleton-row:last-child { border-bottom: 0; }
+		.ui-skeleton-card { overflow: hidden; border: 1px solid #E6E6E6; border-radius: var(--radius); }
+		.ui-skeleton-card .ui-skeleton-block { height: 110px; border-radius: 0; }
+		.ui-skeleton-card .ui-skeleton-lines { padding: 14px; }
+		.ui-skeleton-table { display: grid; gap: 0 16px; }
+		.ui-skeleton-table .ui-skeleton-cell { padding: 11px 0; border-bottom: 1px solid #F0F0F0; }
+		.ui-skeleton-table .ui-skeleton-head .ui-skeleton-bar { height: 10px; }
+		.ui-skeleton-form { display: flex; flex-direction: column; gap: 14px; }
+		.ui-skeleton-field { display: flex; flex-direction: column; gap: 6px; }
+		.ui-skeleton-input { height: 40px; border-radius: var(--radius); }
+		.ui-skeleton-button { width: 120px; height: 40px; border-radius: var(--radius); }
+		.ui-skeleton-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+		@keyframes ui-skeleton-shimmer {
+			0% { background-position: 150% 0; }
+			100% { background-position: -50% 0; }
+		}
+
+		/* No movement: a still, flat placeholder */
+		@media (prefers-reduced-motion: reduce) {
+			.ui-skeleton-bar { animation: none; background-image: none; }
+		}
+
+		.ui-dark .ui-skeleton { --skeleton-base: #2E2E2E; --skeleton-shine: #3C3C3C; }
+		.ui-dark .ui-skeleton-list .ui-skeleton-row, .ui-dark .ui-skeleton-table .ui-skeleton-cell { border-color: #333; }
+		.ui-dark .ui-skeleton-card { border-color: #3A3A3A; }
+
+		@media (forced-colors: active) {
+			.ui-skeleton-bar { forced-color-adjust: none; background: GrayText; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('skeleton', 'preset:text;lines:3;rows:3;columns:4;loading:Loading', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var els = {};
+			var label = '';
+			var shown = true;
+
+			// Widths that look like text, the same on every render
+			var WIDTHS = [92, 78, 85, 64, 88, 71, 95, 58];
+
+			var bar = function(width, extra, height) {
+				return '<span class="{0}-bar{1}" style="width:{2}{3}"></span>'.format(cls, extra ? ' ' + cls + '-' + extra.split(' ').join(' ' + cls + '-') : '', width, height ? ';height:' + height : '');
+			};
+
+			var lines = function(count, offset, last) {
+				var builder = [];
+				for (var i = 0; i < count; i++)
+					builder.push(bar((i === count - 1 && count > 1 ? (last || 60) : WIDTHS[(i + (offset || 0)) % WIDTHS.length]) + '%'));
+				return builder.join('');
+			};
+
+			var count = function(value, min, max) {
+				value = Math.round(+value) || min;
+				return Math.max(min, Math.min(max, value));
+			};
+
+			var build = function() {
+				var builder = [];
+				var i, j;
+				var n = count(config.lines, 1, 50);
+				var rows = count(config.rows, 1, 50);
+				var columns = count(config.columns, 1, 12);
+				switch (config.preset) {
+					case 'avatar':
+						builder.push('<div class="{0}-row">{1}<div class="{0}-lines">{2}{3}</div></div>'.format(cls, bar('48px', 'circle', '48px'), bar('45%', 'title'), bar('30%', 'small')));
+						break;
+					case 'list':
+						builder.push('<div class="{0}-list">'.format(cls));
+						for (i = 0; i < rows; i++)
+							builder.push('<div class="{0}-row">{1}<div class="{0}-lines">{2}{3}</div></div>'.format(cls, bar('40px', 'circle', '40px'), bar(WIDTHS[i % WIDTHS.length] - 30 + '%'), bar(WIDTHS[(i + 3) % WIDTHS.length] - 10 + '%', 'small')));
+						builder.push('</div>');
+						break;
+					case 'card':
+						builder.push('<div class="{0}-card">{1}<div class="{0}-lines">{2}{3}</div></div>'.format(cls, bar('100%', 'block'), bar('70%', 'title'), lines(n)));
+						break;
+					case 'table':
+						builder.push('<div class="{0}-table" style="grid-template-columns:repeat({1},minmax(0,1fr))">'.format(cls, columns));
+						for (i = 0; i <= rows; i++) {
+							for (j = 0; j < columns; j++)
+								builder.push('<div class="{0}-cell{1}">{2}</div>'.format(cls, i ? '' : ' ' + cls + '-head', bar((i ? WIDTHS[(i + j) % WIDTHS.length] : 50) + '%')));
+						}
+						builder.push('</div>');
+						break;
+					case 'form':
+						builder.push('<div class="{0}-form">'.format(cls));
+						for (i = 0; i < rows; i++)
+							builder.push('<div class="{0}-field">{1}{2}</div>'.format(cls, bar(WIDTHS[i % WIDTHS.length] - 55 + '%', 'small'), bar('100%', 'input')));
+						builder.push(bar('120px', 'button'));
+						builder.push('</div>');
+						break;
+					default:
+						builder.push('<div class="{0}-lines">{1}</div>'.format(cls, lines(n)));
+						break;
+				}
+				els.body.innerHTML = builder.join('');
+			};
+
+			var settext = function() {
+				var tmp = document.createElement('div');
+				tmp.innerHTML = label || config.loading || '';
+				els.text.textContent = (tmp.textContent || '').trim();
+			};
+
+			self.make = function() {
+				label = self.html().trim();
+				self.aclass(cls);
+				self.attr('role', 'status');
+				self.attr('aria-busy', 'true');
+				self.html('<span class="{0}-sr"></span><div class="{0}-body" aria-hidden="true"></div>'.format(cls));
+				els.text = self.find(cls2 + '-sr')[0];
+				els.body = self.find(cls2 + '-body')[0];
+			};
+
+			self.configure = function(key, value, init) {
+				switch (key) {
+					case 'loading':
+						settext();
+						break;
+					case 'preset':
+					case 'lines':
+					case 'rows':
+					case 'columns':
+						if (init && key !== 'preset')
+							break;
+						build();
+						break;
+				}
+			};
+
+			// Shown while the model is null or undefined; any other value (also [] or '') means that the data arrived
+			self.setter = function(value) {
+				var loading = value == null;
+				if (loading === shown)
+					return;
+				shown = loading;
+				self.tclass(cls + '-hidden', !loading);
+				self.attr('aria-busy', loading ? 'true' : 'false');
+				els.text.textContent = '';
+				loading && settext();
+			};
+
+		});
+
+	</script>
+
+	<div style="padding:12px;font:13px Arial,sans-serif;max-width:520px">
+
+		<ui-component name="skeleton" path="orders.items" config="preset:list;rows:3">Loading orders</ui-component>
+
+		<ui-component name="skeleton" path="profile.data" config="preset:avatar"></ui-component>
+
+		<ui-component name="skeleton" path="article.body" config="preset:text;lines:4"></ui-component>
+
+		<div style="max-width:260px">
+			<ui-component name="skeleton" path="product.data" config="preset:card;lines:2"></ui-component>
+		</div>
+
+		<ui-component name="skeleton" path="report.rows" config="preset:table;rows:3;columns:4">Loading the report</ui-component>
+
+		<ui-component name="skeleton" path="settings.form" config="preset:form;rows:2;loading:Loading settings"></ui-component>
+
+		<!-- The data arrives after 2 seconds: the placeholder of the article hides itself -->
+		<ui-component name="skeleton" path="later.data" config="preset:text;lines:2"></ui-component>
+		<p><ui-bind path="later.data" config="text"></ui-bind></p>
+
+	</div>
+
+	<script>
+
+		// The paths are empty (undefined): every placeholder is shown
+		setTimeout(function() {
+			SET('later.data', 'The article has been loaded.');
+		}, 2000);
+
+	</script>
+
+</body>
+</html>
