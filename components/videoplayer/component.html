@@ -1097,11 +1097,30 @@
 				}
 				encoder.flush().then(function() {
 					encoder.close();
-					callback(URL.createObjectURL(webm(frames, seconds * 1000)));
+					playable(URL.createObjectURL(webm(frames, seconds * 1000)), callback, function() {
+						record(seconds, callback);
+					});
 				});
 			}).catch(function() {
 				record(seconds, callback);
 			});
+		}
+
+		// Safari encodes VP8 but does not play this WebM, then the canvas is recorded (MP4 in Safari)
+		function playable(url, callback, fallback) {
+			var video = document.createElement('video');
+			video.muted = true;
+			video.preload = 'metadata';
+			video.onloadedmetadata = function() {
+				video.onerror = null;
+				video.removeAttribute('src');
+				callback(url);
+			};
+			video.onerror = function() {
+				URL.revokeObjectURL(url);
+				fallback();
+			};
+			video.src = url;
 		}
 
 		// A minimal WebM (EBML): header, info with the duration, one VP8 track and one cluster of blocks

@@ -132,7 +132,24 @@
 					return false;
 				if (nav.pdfViewerEnabled == null && /Android|Mobi/i.test(ua))
 					return false;
-				return true;
+				return !sandboxed();
+			};
+
+			// Browsers do not show their PDF viewer inside a sandboxed iframe (Chrome blocks it), so the page gets the card there
+			var sandboxed = function() {
+				if (location.protocol !== 'file:' && window.origin === 'null')
+					return true;
+				var w = window;
+				try {
+					while (w !== w.parent) {
+						if (w.frameElement && w.frameElement.hasAttribute('sandbox'))
+							return true;
+						w = w.parent;
+					}
+				} catch (e) {
+					// A parent of another origin cannot be read: nothing more is known
+				}
+				return false;
 			};
 
 			var fsenabled = function() {
