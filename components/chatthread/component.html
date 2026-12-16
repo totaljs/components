@@ -77,6 +77,54 @@
 		.ui-chatthread-isempty .ui-chatthread-empty { display: block; }
 		.ui-chatthread-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+		/* Fill: height 0, the thread takes the height of its parent */
+		.ui-chatthread-fill { height: 100%; }
+		.ui-chatthread-fill .ui-chatthread-log { position: absolute; top: 0; right: 0; bottom: 0; left: 0; height: auto; }
+
+		/* Older messages */
+		.ui-chatthread-more { display: none; align-items: center; gap: 6px; height: 28px; margin: 2px auto 10px; padding: 0 12px; border: 1px solid #DCDCDC; border-radius: 14px; background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+		.ui-chatthread-more:hover { background: rgba(0, 0, 0, .04); }
+		.ui-chatthread-more:focus-visible { outline: 2px solid var(--color); outline-offset: 2px; }
+		.ui-chatthread-hasmore .ui-chatthread-more { display: flex; }
+
+		/* Rich content, files, tags, mentions */
+		.ui-chatthread-text:empty { display: none; }
+		.ui-chatthread-html { white-space: normal; }
+		.ui-chatthread-html p { margin: 0 0 6px; }
+		.ui-chatthread-html p:last-child, .ui-chatthread-html ul:last-child, .ui-chatthread-html ol:last-child, .ui-chatthread-html pre:last-child, .ui-chatthread-html blockquote:last-child { margin-bottom: 0; }
+		.ui-chatthread-html ul, .ui-chatthread-html ol { margin: 0 0 6px; padding-left: 20px; }
+		.ui-chatthread-html pre { margin: 4px 0 6px; padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, .06); white-space: pre-wrap; font-size: 12px; }
+		.ui-chatthread-html code { padding: 1px 4px; border-radius: 4px; background: rgba(0, 0, 0, .06); font-size: 12px; }
+		.ui-chatthread-html pre code { padding: 0; background: none; }
+		.ui-chatthread-html blockquote { margin: 2px 0 6px; padding-left: 10px; border-left: 3px solid currentColor; opacity: .85; }
+		.ui-chatthread-files { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
+		.ui-chatthread-text:empty + .ui-chatthread-files { margin-top: 0; }
+		.ui-chatthread-image { display: block; border-radius: 10px; background: rgba(0, 0, 0, .06); overflow: hidden; cursor: zoom-in; }
+		.ui-chatthread-image img { display: block; max-width: min(260px, 100%); max-height: 220px; object-fit: cover; }
+		.ui-chatthread-file { display: inline-flex; align-items: center; gap: 8px; box-sizing: border-box; max-width: 100%; min-height: 40px; padding: 6px 12px 6px 10px; border-radius: 10px; background: rgba(0, 0, 0, .06); color: inherit; text-decoration: none; }
+		.ui-chatthread-file i { font-size: 18px; opacity: .8; }
+		.ui-chatthread-file span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.ui-chatthread-file small { flex: 0 0 auto; opacity: .75; font-size: 11px; }
+		.ui-chatthread-image:focus-visible, .ui-chatthread-file:focus-visible { outline: 2px solid var(--color); outline-offset: 2px; }
+		.ui-chatthread-file:hover { text-decoration: underline; }
+		.ui-chatthread-mine .ui-chatthread-file, .ui-chatthread-mine .ui-chatthread-html pre, .ui-chatthread-mine .ui-chatthread-html code { background: rgba(255, 255, 255, .18); }
+		.ui-chatthread-mine .ui-chatthread-image:focus-visible, .ui-chatthread-mine .ui-chatthread-file:focus-visible { outline-color: currentColor; }
+		.ui-chatthread-tag { display: inline-flex; align-items: center; gap: 3px; }
+		.ui-chatthread-tag + .ui-chatthread-tag::before, .ui-chatthread-tag + time::before { content: '·'; margin-right: 4px; }
+		.ui-chatthread-highlight .ui-chatthread-bubble { box-shadow: inset 3px 0 0 var(--cthl, #B87800); background: #FFF4D6; }
+
+		/* Actions of a message: shown on hover, on focus and on a tap */
+		.ui-chatthread-msg { position: relative; }
+		.ui-chatthread-msg:focus { outline: none; }
+		.ui-chatthread-msg:focus-visible .ui-chatthread-bubble { outline: 2px solid var(--color); outline-offset: 2px; }
+		.ui-chatthread-actions { display: inline-flex; flex: 0 0 auto; align-self: center; gap: 2px; padding: 2px; border: 1px solid #E3E3E3; border-radius: 8px; background: var(--ctbg); box-shadow: 0 2px 8px rgba(0, 0, 0, .08); visibility: hidden; opacity: 0; transition: opacity .12s; }
+		.ui-chatthread-actions:empty { display: none; }
+		.ui-chatthread-mine .ui-chatthread-actions { order: -1; }
+		.ui-chatthread-msg:hover .ui-chatthread-actions, .ui-chatthread-msg:focus-within .ui-chatthread-actions, .ui-chatthread-active .ui-chatthread-actions { visibility: visible; opacity: 1; }
+		.ui-chatthread-action { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #5E5E5E; font-size: 13px; cursor: pointer; }
+		.ui-chatthread-action:hover { background: rgba(0, 0, 0, .06); color: #1F1F1F; }
+		.ui-chatthread-action:focus-visible { outline: 2px solid var(--color); outline-offset: -2px; }
+
 		@keyframes ui-chatthread-in {
 			from { opacity: 0; transform: translateY(6px); }
 			to { opacity: 1; transform: none; }
@@ -108,16 +156,25 @@
 		.ui-dark .ui-chatthread-mine .ui-chatthread-meta { color: rgba(255, 255, 255, .85); }
 		.ui-dark .ui-chatthread-input { border-color: #444; background: #1E1E1E; }
 		.ui-dark .ui-chatthread-pill:focus-visible { outline-color: #EDEDED; }
+		.ui-dark .ui-chatthread-more { border-color: #444; }
+		.ui-dark .ui-chatthread-more:hover { background: rgba(255, 255, 255, .06); }
+		.ui-dark .ui-chatthread-image, .ui-dark .ui-chatthread-file, .ui-dark .ui-chatthread-html pre, .ui-dark .ui-chatthread-html code { background: rgba(255, 255, 255, .08); }
+		.ui-dark .ui-chatthread-highlight .ui-chatthread-bubble { --cthl: #F2B84B; background: #3D3320; }
+		.ui-dark .ui-chatthread-actions { border-color: #444; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }
+		.ui-dark .ui-chatthread-action { color: #ABABAB; }
+		.ui-dark .ui-chatthread-action:hover { background: rgba(255, 255, 255, .08); color: #EDEDED; }
 
 		@media (forced-colors: active) {
 			.ui-chatthread-bubble { border: 1px solid CanvasText; }
+			.ui-chatthread-highlight .ui-chatthread-bubble { border-left: 4px solid Highlight; }
+			.ui-chatthread-actions { border-color: CanvasText; }
 		}
 
 	</style>
 
 	<script component>
 
-		COMPONENT('chatthread', 'label:;me:;height:360;group:5;typing:;locale:;placeholder:Write a message;button:Send;newmessages:New messages;typingtext:{0} is typing;typingmany:{0} are typing;sending:Sending;sent:Sent;read:Read;empty:No messages yet;maxlength:4000;disabled:false;send:', function(self, config, cls) {
+		COMPONENT('chatthread', 'label:;me:;height:360;group:5;typing:;locale:;placeholder:Write a message;button:Send;newmessages:New messages;typingtext:{0} is typing;typingmany:{0} are typing;sending:Sending;sent:Sent;read:Read;empty:No messages yet;maxlength:4000;disabled:false;send:;actions:;action:;open:;more:;hasmore:false;moretext:Older messages;highlighted:Mentions you', function(self, config, cls) {
 
 			var cls2 = '.' + cls;
 			var STATUS = { sending: 'ti ti-clock', sent: 'ti ti-check', read: 'ti ti-check' };
@@ -127,6 +184,8 @@
 			var pending = 0;
 			var first = true;
 			var typingpath = '';
+			var actions = [];
+			var actionsig = '';
 
 			var esc = function(value) {
 				return (value == null ? '' : value + '').replace(/[&<>"']/g, function(c) {
@@ -208,6 +267,83 @@
 				return /^(https?:\/\/|\/(?!\/)|data:image\/)/i.test(url || '');
 			};
 
+			var isimage = function(file) {
+				return file.image === true || (file.image !== false && (/^image\//i.test(file.type || '') || /\.(png|jpe?g|gif|webp|avif|svg)(\?|$)/i.test(file.name || file.url)));
+			};
+
+			var parsefiles = function(value) {
+				var list = [];
+				if (value instanceof Array) {
+					for (var i = 0; i < value.length; i++) {
+						var file = value[i];
+						if (file && issafe(file.url))
+							list.push({ url: file.url + '', name: file.name == null ? '' : file.name + '', size: +file.size || 0, image: isimage(file), thumbnail: issafe(file.thumbnail) ? file.thumbnail + '' : '', index: i });
+					}
+				}
+				return list;
+			};
+
+			var parsetags = function(value) {
+				var list = [];
+				if (value instanceof Array) {
+					for (var i = 0; i < value.length; i++) {
+						var tag = value[i];
+						if (typeof(tag) === 'string')
+							tag && list.push({ text: tag, icon: '' });
+						else if (tag && tag.text)
+							list.push({ text: tag.text + '', icon: /^[a-z0-9 -]+$/i.test(tag.icon || '') ? tag.icon : '' });
+					}
+				}
+				return list;
+			};
+
+			var filesize = function(bytes) {
+				if (!bytes)
+					return '';
+				var units = ['B', 'KB', 'MB', 'GB'];
+				var index = 0;
+				while (bytes >= 1024 && index < units.length - 1) {
+					bytes /= 1024;
+					index++;
+				}
+				var number;
+				try {
+					number = new Intl.NumberFormat(locale(), { maximumFractionDigits: index ? 1 : 0 }).format(bytes);
+				} catch (e) {
+					number = bytes.toFixed(index ? 1 : 0);
+				}
+				return number + ' ' + units[index];
+			};
+
+			// "id|icon|label" items separated by commas
+			var parseactions = function(value) {
+				var list = [];
+				(value || '').split(',').forEach(function(item) {
+					var parts = item.split('|');
+					var id = (parts[0] || '').trim();
+					id && list.push({ id: id, icon: (parts[1] || '').trim(), label: (parts[2] || id).trim() });
+				});
+				return list;
+			};
+
+			var filehtml = function(file) {
+				var attrs = 'href="{0}" target="_blank" rel="noopener noreferrer" data-file="{1}"'.format(esc(file.url), file.index);
+				if (file.image)
+					return '<a class="{0}-image" {1}><img src="{2}" alt="{3}" loading="lazy" /></a>'.format(cls, attrs, esc(file.thumbnail || file.url), esc(file.name));
+				var size = filesize(file.size);
+				return '<a class="{0}-file" {1}><i class="ti ti-file-alt" aria-hidden="true"></i><span>{2}</span>{3}</a>'.format(cls, attrs, esc(file.name || file.url), size ? '<small>' + esc(size) + '</small>' : '');
+			};
+
+			var actionshtml = function(m) {
+				var out = '';
+				for (var i = 0; i < actions.length; i++) {
+					var a = actions[i];
+					if (!m.actions || m.actions.indexOf(a.id) !== -1)
+						out += '<button type="button" class="{0}-action" data-action="{1}" title="{2}" aria-label="{2}" tabindex="-1"><i class="{3}" aria-hidden="true"></i></button>'.format(cls, esc(a.id), esc(a.label), esc(a.icon || 'ti ti-circle'));
+				}
+				return out;
+			};
+
 			var parse = function(value) {
 				var src = value instanceof Array ? value : [];
 				var list = [];
@@ -223,6 +359,11 @@
 						name: item.name == null ? user : item.name + '',
 						avatar: issafe(item.avatar) ? item.avatar : '',
 						text: item.text == null ? '' : item.text + '',
+					html: typeof(item.html) === 'string' ? item.html : '',
+					files: parsefiles(item.files),
+					tags: parsetags(item.tags),
+					highlight: !!item.highlight,
+					actions: item.actions instanceof Array ? item.actions.map(String) : null,
 						date: date,
 						status: STATUS[item.status] ? item.status : '',
 						mine: config.me !== '' && config.me != null && user === config.me + '',
@@ -241,11 +382,20 @@
 			var msghtml = function(m) {
 				var avatar = m.avatar ? '<img src="' + esc(m.avatar) + '" alt="" loading="lazy" />' : esc(initials(m.name));
 				var time = m.date ? clock(m.date) : '';
-				return ('<div class="{0}-msg {0}-c{1}{2}" data-key="{3}"><span class="{0}-avatar" aria-hidden="true">{4}</span><div class="{0}-bubble">' +
-					'<span class="{0}-sr">{5}{6}: </span><div class="{0}-author" aria-hidden="true">{5}</div><div class="{0}-text">{7}</div>' +
-					'<div class="{0}-meta">{8}<span class="{0}-status"></span></div></div></div>').format(
-					cls, colour(m.user), m.mine ? ' ' + cls + '-mine' : '', esc(m.key), avatar, esc(m.name), time ? ', ' + esc(time) : '', linkify(m.text),
-					m.date ? '<time datetime="' + m.date.toISOString() + '" aria-hidden="true">' + esc(time) + '</time>' : '');
+				var files = '';
+				var tags = '';
+				for (var i = 0; i < m.files.length; i++)
+					files += filehtml(m.files[i]);
+				for (var j = 0; j < m.tags.length; j++)
+					tags += '<span class="{0}-tag">{1}{2}</span>'.format(cls, m.tags[j].icon ? '<i class="' + esc(m.tags[j].icon) + '" aria-hidden="true"></i>' : '', esc(m.tags[j].text));
+				// "html" is markup the app has already made safe; "text" is always escaped
+				return ('<div class="{0}-msg {0}-c{1}{2}{9}" data-key="{3}" tabindex="-1"><span class="{0}-avatar" aria-hidden="true">{4}</span><div class="{0}-bubble">' +
+					'<span class="{0}-sr">{5}{6}{10}: </span><div class="{0}-author" aria-hidden="true">{5}</div><div class="{0}-text{11}">{7}</div>{12}' +
+					'<div class="{0}-meta">{13}{8}<span class="{0}-status"></span></div></div><div class="{0}-actions">{14}</div></div>').format(
+					cls, colour(m.user), m.mine ? ' ' + cls + '-mine' : '', esc(m.key), avatar, esc(m.name), time ? ', ' + esc(time) : '', m.html ? m.html : linkify(m.text),
+					m.date ? '<time datetime="' + m.date.toISOString() + '" aria-hidden="true">' + esc(time) + '</time>' : '',
+					m.highlight ? ' ' + cls + '-highlight' : '', m.highlight && config.highlighted ? ', ' + esc(config.highlighted) : '', m.html ? ' ' + cls + '-html' : '',
+					files ? '<div class="' + cls + '-files">' + files + '</div>' : '', tags, actionshtml(m));
 			};
 
 			var setstatus = function(node, m) {
@@ -290,7 +440,8 @@
 				var known = 0;
 				var lastday = '';
 				var gap = Math.max(0, config.group || 0) * 60000;
-				var sigbase = config.me + '|' + locale() + '|';
+				var refocus = null;
+				var sigbase = config.me + '|' + locale() + '|' + actionsig + '|';
 
 				for (var i = 0; i < list.length; i++) {
 
@@ -319,11 +470,14 @@
 						return a && b && a.user === b.user && daykey(a.date) === daykey(b.date) && (!a.date || !b.date || Math.abs(b.date - a.date) <= gap);
 					};
 
-					var sig = sigbase + m.user + '|' + m.name + '|' + m.avatar + '|' + m.text + '|' + (m.date ? m.date.getTime() : '');
+					var sig = sigbase + m.user + '|' + m.name + '|' + m.avatar + '|' + m.text + '|' + m.html + '|' + (m.date ? m.date.getTime() : '') + '|' + JSON.stringify([m.files, m.tags, m.highlight, m.actions]);
 					var node = nodes[m.key];
 
 					if (!node || node.sig !== sig) {
 						var el = create(msghtml(m));
+						// A changed message keeps the focus of the keyboard
+						if (node && node.el.contains(document.activeElement))
+							refocus = el;
 						if (node) {
 							node.el.parentNode && node.el.parentNode.removeChild(node.el);
 							known++;
@@ -342,12 +496,18 @@
 						minelast = false;
 					}
 
+					node.item = m.item;
 					node.el.classList.toggle(cls + '-first', !same(prev, m));
 					node.el.classList.toggle(cls + '-last', !same(m, next));
 					setstatus(node, m);
 					seen[m.key] = 1;
 					order.push(node.el);
 				}
+
+				if (config.more && config.hasmore)
+					order.unshift(els.more);
+				else
+					els.more.parentNode && els.more.parentNode.removeChild(els.more);
 
 				for (var key in nodes) {
 					if (!seen[key]) {
@@ -359,7 +519,9 @@
 				for (var j = 0; j < order.length; j++)
 					log.children[j] !== order[j] && log.insertBefore(order[j], log.children[j] || null);
 
+				refocus && refocus.focus({ preventScroll: true });
 				self.tclass(cls + '-isempty', !list.length);
+				self.tclass(cls + '-hasmore', !!(config.more && config.hasmore));
 
 				// The view follows only when the user is at the bottom or has just sent a message, otherwise the pill counts the new ones
 				if (first || (added && (wasbottom || minelast)))
@@ -425,6 +587,98 @@
 				els.typingtext = self.find(cls2 + '-typing > span')[1];
 				els.input = self.find(cls2 + '-input')[0];
 				els.button = self.find(cls2 + '-button')[0];
+				els.more = create('<button type="button" class="' + cls + '-more"><i class="ti ti-arrow-up" aria-hidden="true"></i><span></span></button>');
+
+				self.event('click', cls2 + '-more', function() {
+					config.more && self.EXEC(config.more, self);
+				});
+
+				var getitem = function(el) {
+					var msg = el.closest(cls2 + '-msg');
+					var node = msg && nodes[msg.getAttribute('data-key')];
+					return node ? node.item : null;
+				};
+
+				self.event('click', cls2 + '-action', function(e) {
+					e.preventDefault();
+					var item = getitem(this);
+					item && config.action && self.EXEC(config.action, this.getAttribute('data-action'), item, self);
+				});
+
+				// With "open" the app shows the file (e.g. an image viewer), without it the link opens it
+				self.event('click', cls2 + '-image,' + cls2 + '-file', function(e) {
+					if (!config.open || e.ctrlKey || e.metaKey || e.shiftKey)
+						return;
+					var item = getitem(this);
+					var files = item && item.files;
+					var file = files && files[+this.getAttribute('data-file')];
+					if (file) {
+						e.preventDefault();
+						self.EXEC(config.open, file, item, self);
+					}
+				});
+
+				// A tap shows the actions of a message on touch screens
+				self.event('click', cls2 + '-bubble', function(e) {
+					if (e.target.closest('a,button'))
+						return;
+					var msg = this.parentNode;
+					var active = self.find(cls2 + '-active')[0];
+					active && active !== msg && active.classList.remove(cls + '-active');
+					msg.classList.toggle(cls + '-active');
+				});
+
+				// The actions of the focused message are in the tab order, the others are not
+				self.event('focusin', cls2 + '-msg', function() {
+					var buttons = this.querySelectorAll(cls2 + '-action');
+					for (var i = 0; i < buttons.length; i++)
+						buttons[i].tabIndex = 0;
+				});
+
+				self.event('focusout', cls2 + '-msg', function(e) {
+					if (e.relatedTarget && this.contains(e.relatedTarget))
+						return;
+					var buttons = this.querySelectorAll(cls2 + '-action');
+					for (var i = 0; i < buttons.length; i++)
+						buttons[i].tabIndex = -1;
+				});
+
+				// Arrows move between the messages, Home and End to the first and the last, Escape back to the message
+				self.event('keydown', cls2 + '-log', function(e) {
+					if (e.target.closest('textarea,input'))
+						return;
+					var list = self.find(cls2 + '-msg');
+					if (!list.length)
+						return;
+					var current = e.target.closest(cls2 + '-msg');
+					var index = current ? Array.prototype.indexOf.call(list, current) : -1;
+					var to = -1;
+					switch (e.key) {
+						case 'ArrowUp':
+							to = index === -1 ? list.length - 1 : Math.max(0, index - 1);
+							break;
+						case 'ArrowDown':
+							to = index === -1 ? list.length - 1 : Math.min(list.length - 1, index + 1);
+							break;
+						case 'Home':
+							to = 0;
+							break;
+						case 'End':
+							to = list.length - 1;
+							break;
+						case 'Escape':
+							if (current && e.target !== current) {
+								e.preventDefault();
+								current.focus();
+							}
+							return;
+					}
+					if (to !== -1) {
+						e.preventDefault();
+						list[to].focus();
+						list[to].scrollIntoView({ block: 'nearest' });
+					}
+				});
 
 				self.event('click', cls2 + '-pill', function() {
 					tobottom();
@@ -460,6 +714,19 @@
 						break;
 					case 'height':
 						value ? self.dom.style.setProperty('--cth', value + 'px') : self.dom.style.removeProperty('--cth');
+						self.tclass(cls + '-fill', !value);
+						break;
+					case 'moretext':
+						els.more.querySelector('span').textContent = value || '';
+						break;
+					case 'actions':
+						actions = parseactions(value);
+						actionsig = value || '';
+						!init && render();
+						break;
+					case 'more':
+					case 'hasmore':
+						!init && render();
 						break;
 					case 'placeholder':
 						els.input.setAttribute('placeholder', value || '');
@@ -503,6 +770,7 @@
 					case 'sending':
 					case 'sent':
 					case 'read':
+					case 'highlighted':
 						if (!init) {
 							for (var k in nodes)
 								nodes[k].sig = '';
@@ -528,7 +796,7 @@
 
 		<ui-component name="chatthread" path="chat.support" config="me:ana;height:150;typing:chat.supporttyping;send:onchatsend"></ui-component>
 
-		<ui-component name="chatthread" path="chat.team" config="me:me;height:320;placeholder:Message #design;send:onteamsend;group:10">Design team</ui-component>
+		<ui-component name="chatthread" path="chat.team" config="me:me;height:320;placeholder:Message #design;send:onteamsend;group:10;actions:like|ti ti-thumbs-up|Like,copy|ti ti-copy|Copy the text,edit|ti ti-pencil|Edit;action:onteamaction;open:onteamopen;more:onteammore;hasmore:true">Design team</ui-component>
 
 		<ui-component name="chatthread" path="chat.archive" config="height:200;disabled:true;send:onteamsend">Archived chat</ui-component>
 
@@ -540,6 +808,9 @@
 			return new Date(Date.now() - n * 60000);
 		};
 
+		// A small inline image, so the example needs no server
+		var mockup = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="140"><rect width="240" height="140" fill="#E8ECF8"/><rect x="16" y="16" width="208" height="22" rx="4" fill="#6250D6"/><rect x="16" y="50" width="96" height="74" rx="6" fill="#FFF"/><rect x="128" y="50" width="96" height="74" rx="6" fill="#FFF"/></svg>');
+
 		var support = [
 			{ id: 1, user: 'marta', name: 'Marta Ruiz', text: 'Hi! My order has not arrived yet.', date: minutes(60 * 26) },
 			{ id: 2, user: 'ana', name: 'Ana', text: 'Sorry about that, let me check.', date: minutes(60 * 25.9), status: 'read' },
@@ -549,10 +820,10 @@
 		];
 
 		var team = [
-			{ id: 't1', user: 'lucia', name: 'Lucía Gómez', text: 'New mockups are up', date: minutes(40) },
-			{ id: 't2', user: 'lucia', name: 'Lucía Gómez', text: 'Dark mode too', date: minutes(39) },
-			{ id: 't3', user: 'marek', name: 'Marek Novák', text: 'Looks great 👍\nOne note on the header spacing', date: minutes(20) },
-			{ id: 't4', user: 'me', name: 'Me', text: 'I will fix it today', date: minutes(5), status: 'sent' }
+			{ id: 't1', user: 'lucia', name: 'Lucía Gómez', html: 'New mockups are up, <b>dark mode</b> too', date: minutes(40), actions: ['like', 'copy'] },
+			{ id: 't2', user: 'lucia', name: 'Lucía Gómez', text: '', files: [{ name: 'mockup.svg', url: mockup, type: 'image/svg+xml' }, { name: 'notes.pdf', url: '/notes.pdf', size: 482113 }], date: minutes(39), actions: ['like'] },
+			{ id: 't3', user: 'marek', name: 'Marek Novák', text: 'Looks great 👍\nOne note on the header spacing for you', date: minutes(20), highlight: true, actions: ['like', 'copy'] },
+			{ id: 't4', user: 'me', name: 'Me', text: 'I will fix it today', date: minutes(5), status: 'sent', tags: [{ text: 'edited', icon: 'ti ti-pencil' }] }
 		];
 
 		SET('chat.support', support);
@@ -576,8 +847,33 @@
 		}
 
 		function onteamsend(text, component) {
-			team = team.concat([{ id: ++counter, user: 'me', name: 'Me', text: text, date: new Date(), status: 'sent' }]);
+			team = team.concat([{ id: ++counter, user: 'me', name: 'Me', text: text, date: new Date(), status: 'sent', actions: ['copy', 'edit'] }]);
 			SET('chat.team', team);
+		}
+
+		function onteamaction(action, message, component) {
+			if (action === 'edit')
+				team = team.map(function(m) {
+					return m.id === message.id ? $.extend({}, m, { text: m.text + ' (edited)', tags: [{ text: 'edited', icon: 'ti ti-pencil' }] }) : m;
+				});
+			else if (action === 'like')
+				team = team.map(function(m) {
+					return m.id === message.id ? $.extend({}, m, { tags: [{ text: '1', icon: 'ti ti-thumbs-up' }] }) : m;
+				});
+			else if (action === 'copy')
+				navigator.clipboard && navigator.clipboard.writeText(message.text || '');
+			SET('chat.team', team);
+		}
+
+		function onteamopen(file, message, component) {
+			W.open(file.url, '_blank', 'noopener');
+		}
+
+		// History: older messages are added at the beginning, then there are no more
+		function onteammore(component) {
+			team = [{ id: 't0', user: 'marek', name: 'Marek Novák', text: 'Good morning team', date: minutes(60 * 3) }].concat(team);
+			SET('chat.team', team);
+			component.reconfigure({ hasmore: false });
 		}
 
 		// Real time: Marek writes every few seconds
