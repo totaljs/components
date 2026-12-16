@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body>
+
+	<style component>
+
+		.ui-addressinput { display: block; position: relative; margin-bottom: var(--margin); font-size: 14px; color: #1F1F1F; }
+		.ui-addressinput-set { position: relative; min-width: 0; margin: 0; padding: 0; border: 0; }
+		.ui-addressinput-legend { float: left; width: 100%; margin: 0 0 6px; padding: 0 120px 0 0; box-sizing: border-box; font-size: 12px; line-height: 16px; color: #5E5E5E; }
+		.ui-addressinput-legend:empty { display: none; }
+		.ui-addressinput-required .ui-addressinput-legend:after, .ui-addressinput-required .ui-addressinput-need .ui-addressinput-name:after { content: ' *'; color: #C62828; }
+		.ui-addressinput-credit { position: absolute; top: 0; right: 0; max-width: 50%; overflow: hidden; font-size: 11px; line-height: 16px; color: #6B6B6B; text-overflow: ellipsis; white-space: nowrap; }
+		.ui-addressinput-credit a { color: inherit; text-decoration: underline; }
+		.ui-addressinput-credit a:focus-visible { outline: 2px solid var(--color); outline-offset: 1px; }
+		.ui-addressinput-credit[hidden] { display: none; }
+		.ui-addressinput-body { clear: both; display: flex; flex-direction: column; gap: 6px; }
+		.ui-addressinput-row { display: flex; flex-wrap: wrap; gap: 6px; }
+		.ui-addressinput-field { position: relative; flex: 2 1 140px; min-width: 0; }
+		.ui-addressinput-field-street { flex: 3 1 160px; }
+		.ui-addressinput-field-street2 { flex: 1 1 80px; }
+		.ui-addressinput-field-postal { flex: 1 1 90px; }
+		.ui-addressinput-field-country { flex: 1 1 100%; }
+		.ui-addressinput-box { display: block; position: relative; width: 100%; height: 46px; box-sizing: border-box; margin: 0; padding: 5px 10px 0; border: 1px solid #D4D4D4; border-radius: var(--radius); background: #FFF; color: inherit; font: inherit; text-align: left; cursor: text; transition: border-color .15s, box-shadow .15s; }
+		.ui-addressinput-box:focus-within { border-color: var(--color); box-shadow: 0 0 0 3px rgba(var(--rgb), .2); }
+		.ui-addressinput-name { display: block; overflow: hidden; font-size: 11px; line-height: 14px; color: #5E5E5E; text-overflow: ellipsis; white-space: nowrap; }
+		.ui-addressinput-input { display: block; width: 100%; height: 24px; box-sizing: border-box; margin: 0; padding: 0; border: 0; outline: none; background: transparent; color: inherit; font: inherit; font-size: 16px; }
+		.ui-addressinput-combo .ui-addressinput-input { padding-right: 18px; }
+		.ui-addressinput-combo .ui-addressinput-box:after { content: ''; position: absolute; right: 12px; top: 26px; width: 6px; height: 6px; border-right: 1.5px solid #8A8A8A; border-bottom: 1.5px solid #8A8A8A; transform: rotate(45deg); pointer-events: none; }
+		.ui-addressinput-country { cursor: pointer; }
+		.ui-addressinput-country:focus-visible { outline: none; border-color: var(--color); box-shadow: 0 0 0 3px rgba(var(--rgb), .2); }
+		.ui-addressinput-current { display: flex; align-items: center; gap: 8px; height: 24px; font-size: 15px; }
+		.ui-addressinput-current .ui-addressinput-cname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.ui-addressinput-current i { font-size: 11px; color: #8A8A8A; transition: transform .15s; }
+		.ui-addressinput-open .ui-addressinput-current i { transform: rotate(180deg); }
+		.ui-addressinput-flag { font-size: 18px; line-height: 1; }
+		.ui-addressinput-error { margin-top: 4px; font-size: 12px; color: #C62828; }
+		.ui-addressinput-error[hidden] { display: none; }
+
+		.ui-addressinput-panel { position: absolute; left: 0; right: 0; top: 100%; z-index: 50; min-width: 240px; margin-top: 6px; padding: 8px; box-sizing: border-box; border: 1px solid #E3E3E3; border-radius: 12px; background: #FFF; box-shadow: 0 12px 32px rgba(0, 0, 0, .14); }
+		.ui-addressinput-search { width: 100%; height: 40px; box-sizing: border-box; margin: 0 0 6px; padding: 0 10px; border: 1px solid #DCDCDC; border-radius: 8px; outline: none; background: #F6F6F6; color: inherit; font: inherit; font-size: 16px; }
+		.ui-addressinput-search:focus { border-color: var(--color); background: #FFF; }
+		.ui-addressinput-clist { max-height: 264px; overflow-y: auto; overscroll-behavior: contain; }
+		.ui-addressinput-coption { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; box-sizing: border-box; border-radius: 6px; cursor: pointer; outline: none; }
+		.ui-addressinput-coption:hover { background: rgba(0, 0, 0, .05); }
+		.ui-addressinput-coption:focus { background: rgba(var(--rgb), .12); box-shadow: inset 0 0 0 2px var(--color); }
+		.ui-addressinput-coption[aria-selected="true"] { font-weight: 600; }
+		.ui-addressinput-coption .ui-addressinput-cname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.ui-addressinput-preferred { margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid #EDEDED; }
+		.ui-addressinput-searching .ui-addressinput-preferred { display: none; }
+		.ui-addressinput-empty { padding: 12px 10px; color: #6B6B6B; }
+		.ui-addressinput-panel[hidden], .ui-addressinput-coption[hidden], .ui-addressinput-empty[hidden], .ui-addressinput-list[hidden] { display: none; }
+
+		.ui-addressinput-list { position: absolute; left: 0; right: 0; top: 100%; z-index: 50; min-width: 220px; max-height: 268px; margin: 6px 0 0; padding: 6px; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; list-style: none; border: 1px solid #E3E3E3; border-radius: 12px; background: #FFF; box-shadow: 0 12px 32px rgba(0, 0, 0, .14); }
+		.ui-addressinput-option { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 4px 10px; box-sizing: border-box; border-radius: 6px; cursor: pointer; }
+		.ui-addressinput-option:hover { background: rgba(0, 0, 0, .05); }
+		.ui-addressinput-option[aria-selected="true"] { background: rgba(var(--rgb), .12); box-shadow: inset 0 0 0 2px var(--color); }
+		.ui-addressinput-otext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.ui-addressinput-osub { overflow: hidden; font-size: 12px; color: #6B6B6B; text-overflow: ellipsis; white-space: nowrap; }
+
+		.ui-addressinput-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0; white-space: nowrap; }
+
+		.ui-addressinput-invalid .ui-addressinput-box { border-color: #C62828; }
+		.ui-addressinput.ui-disabled { opacity: .5; }
+		.ui-addressinput.ui-disabled * { cursor: not-allowed; }
+
+		.ui-dark .ui-addressinput { color: #EDEDED; }
+		.ui-dark .ui-addressinput-legend, .ui-dark .ui-addressinput-name { color: #ABABAB; }
+		.ui-dark .ui-addressinput-credit { color: #A0A0A0; }
+		.ui-dark .ui-addressinput-box { border-color: #484848; background: #252525; }
+		.ui-dark .ui-addressinput-box:focus-within, .ui-dark .ui-addressinput-country:focus-visible { border-color: var(--color); }
+		.ui-dark .ui-addressinput-current i { color: #9A9A9A; }
+		.ui-dark .ui-addressinput-combo .ui-addressinput-box:after { border-color: #9A9A9A; }
+		.ui-dark .ui-addressinput-panel, .ui-dark .ui-addressinput-list { border-color: #3A3A3A; background: #252525; box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
+		.ui-dark .ui-addressinput-search { border-color: #444; background: #1E1E1E; }
+		.ui-dark .ui-addressinput-coption:hover, .ui-dark .ui-addressinput-option:hover { background: rgba(255, 255, 255, .08); }
+		.ui-dark .ui-addressinput-coption:focus, .ui-dark .ui-addressinput-option[aria-selected="true"] { background: rgba(var(--rgb), .25); }
+		.ui-dark .ui-addressinput-osub, .ui-dark .ui-addressinput-empty { color: #A0A0A0; }
+		.ui-dark .ui-addressinput-preferred { border-color: #3A3A3A; }
+		.ui-dark .ui-addressinput-required .ui-addressinput-legend:after, .ui-dark .ui-addressinput-required .ui-addressinput-need .ui-addressinput-name:after, .ui-dark .ui-addressinput-error { color: #EF5350; }
+		.ui-dark .ui-addressinput-invalid .ui-addressinput-box { border-color: #EF5350; }
+
+		@media (prefers-reduced-motion: reduce) {
+			.ui-addressinput-box, .ui-addressinput-current i { transition: none; }
+		}
+
+		@media (forced-colors: active) {
+			.ui-addressinput-box:focus-within, .ui-addressinput-country:focus-visible { outline: 2px solid Highlight; outline-offset: 1px; }
+			.ui-addressinput-coption:focus { outline: 2px solid Highlight; outline-offset: -2px; }
+			.ui-addressinput-option[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+			.ui-addressinput-panel, .ui-addressinput-list { border: 1px solid CanvasText; }
+			.ui-addressinput-combo .ui-addressinput-box:after { border-color: CanvasText; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('addressinput', 'label:;country:;preferred:;locale:;url:;data:;street2:true;disabled:false;required:false;countrylabel:Country;streetlabel:Street address;street2label:Apt, suite;citylabel:City;townlabel:Town;suburblabel:Suburb;regionlabel:Region;statelabel:State;provincelabel:Province;countylabel:County;prefecturelabel:Prefecture;postallabel:Postal code;ziplabel:ZIP code;postcodelabel:Postcode;search:Search;empty:No results;postalerror:Check the postal code;places:Places;credit:Data from;change:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var els = {};
+			var wraps = {};
+			var country = '';
+			var model = null;
+			var cache = {};
+			var names = {};
+			var opened = false;
+			var combo = null;
+			var destroyed = false;
+			var labelhtml = '';
+
+			// ISO 3166-1 alpha-2 codes of the country list
+			var ISO = 'ADAEAFAGAIALAMAOARASATAUAWAXAZBABBBDBEBFBGBHBIBJBLBMBNBOBQBRBSBTBWBYBZCACCCDCFCGCHCICKCLCMCNCOCRCUCVCWCXCYCZDEDJDKDMDODZECEEEGEHERESETFIFJFKFMFOFRGAGBGDGEGFGGGHGIGLGMGNGPGQGRGTGUGWGYHKHNHRHTHUIDIEILIMINIOIQIRISITJEJMJOJPKEKGKHKIKMKNKPKRKWKYKZLALBLCLILKLRLSLTLULVLYMAMCMDMEMFMGMHMKMLMMMNMOMPMQMRMSMTMUMVMWMXMYMZNANCNENFNGNINLNONPNRNUNZOMPAPEPFPGPHPKPLPMPRPSPTPWPYQARERORSRURWSASBSCSDSESGSHSISJSKSLSMSNSOSRSSSTSVSXSYSZTCTDTGTHTJTKTLTMTNTOTRTTTVTWTZUAUGUSUYUZVAVCVEVGVIVNVUWFWSXKYEYTZAZMZW'.match(/../g);
+
+			// Country formats: "layout;required;labels;postal code pattern"
+			// layout: rows separated by "|", A street lines, Z postal code, C city, S region
+			// labels: city (c city, t town, s suburb), region (r region, s state, p province, c county, f prefecture), postal code (c postal code, z ZIP, p postcode)
+			var FORMATS = {
+				'': 'A|ZC|S;AC;crc;',
+				AE: 'A|C|S;ACS;crc;',
+				AR: 'A|ZC|S;ACS;cpc;[A-Z]?\\d{4}(?:[A-Z]{3})?',
+				AT: 'A|ZC;ACZ;crc;\\d{4}',
+				AU: 'A|C|SZ;ACSZ;ssp;\\d{4}',
+				BE: 'A|ZC;ACZ;crc;\\d{4}',
+				BG: 'A|ZC;ACZ;crc;\\d{4}',
+				BR: 'A|C|SZ;ACSZ;csc;\\d{5}-?\\d{3}',
+				CA: 'A|C|SZ;ACSZ;cpc;[ABCEGHJ-NPRSTVXY]\\d[A-Z] ?\\d[A-Z]\\d',
+				CH: 'A|ZC;ACZ;crc;\\d{4}',
+				CL: 'A|ZC|S;ACS;crc;\\d{7}',
+				CN: 'Z|SC|A;ACS;cpc;\\d{6}',
+				CO: 'A|C|SZ;ACS;crc;\\d{6}',
+				CZ: 'A|ZC;ACZ;crc;\\d{3} ?\\d{2}',
+				DE: 'A|ZC;ACZ;crc;\\d{5}',
+				DK: 'A|ZC;ACZ;crc;\\d{4}',
+				EE: 'A|ZC|S;ACZ;crc;\\d{5}',
+				EG: 'A|C|SZ;ACS;crc;\\d{5}',
+				ES: 'A|ZC|S;ACSZ;cpc;\\d{5}',
+				FI: 'A|ZC;ACZ;crc;\\d{5}',
+				FR: 'A|ZC;ACZ;crc;\\d{2} ?\\d{3}',
+				GB: 'A|C|Z;ACZ;trp;[A-Z]{1,2}\\d[A-Z\\d]? ?\\d[A-Z]{2}',
+				GR: 'A|ZC;ACZ;crc;\\d{3} ?\\d{2}',
+				HR: 'A|ZC;ACZ;crc;\\d{5}',
+				HU: 'C|A|Z;ACZ;crc;\\d{4}',
+				ID: 'A|C|SZ;AS;cpc;\\d{5}',
+				IE: 'A|C|S|Z;AC;tcc;[A-Z\\d]{3} ?[A-Z\\d]{4}',
+				IL: 'A|CZ;AC;crc;\\d{5}(?:\\d{2})?',
+				IN: 'A|CZ|S;ACSZ;csc;\\d{6}',
+				IT: 'A|ZC|S;ACSZ;cpc;\\d{5}',
+				JP: 'Z|S|C|A;ASZ;cfc;\\d{3}-?\\d{4}',
+				KR: 'S|C|A|Z;ACSZ;cpc;\\d{5}',
+				LT: 'A|ZC;ACZ;crc;(?:LT-?)?\\d{5}',
+				LU: 'A|ZC;ACZ;crc;(?:L-?)?\\d{4}',
+				LV: 'A|C|Z;ACZ;crc;LV-?\\d{4}',
+				MA: 'A|ZC;AC;crc;\\d{5}',
+				MX: 'A|ZC|S;ACSZ;csc;\\d{5}',
+				MY: 'A|ZC|S;ACSZ;csc;\\d{5}',
+				NL: 'A|ZC;ACZ;crc;\\d{4} ?[A-Z]{2}',
+				NO: 'A|ZC;ACZ;crc;\\d{4}',
+				NZ: 'A|CZ;ACZ;trc;\\d{4}',
+				PE: 'A|CZ|S;ACS;crc;\\d{5}',
+				PH: 'A|C|ZS;AC;cpc;\\d{4}',
+				PL: 'A|ZC;ACZ;crc;\\d{2}-?\\d{3}',
+				PT: 'A|ZC;ACZ;crc;\\d{4}-?\\d{3}',
+				RO: 'A|ZC|S;ACZ;ccc;\\d{6}',
+				RU: 'A|C|S|Z;ACSZ;crc;\\d{6}',
+				SE: 'A|ZC;ACZ;crc;\\d{3} ?\\d{2}',
+				SG: 'A|Z;AZ;crc;\\d{6}',
+				SI: 'A|ZC;ACZ;crc;(?:SI-?)?\\d{4}',
+				SK: 'A|ZC;ACZ;crc;\\d{3} ?\\d{2}',
+				TH: 'A|C|SZ;ACS;cpc;\\d{5}',
+				TR: 'A|ZC|S;ACS;cpc;\\d{5}',
+				UA: 'A|C|S|Z;ACZ;crc;\\d{5}',
+				US: 'A|C|SZ;ACSZ;csz;\\d{5}(?:-\\d{4})?',
+				ZA: 'A|C|Z;ACZ;crc;\\d{4}'
+			};
+
+			var FIELDS = { A: 'street', C: 'city', S: 'region', Z: 'postal' };
+			var KEYS = { street: 'street', street2: 'street2', city: 'city', region: 'region', postal: 'postalcode' };
+			var CITY = { c: 'citylabel', t: 'townlabel', s: 'suburblabel' };
+			var REGION = { r: 'regionlabel', s: 'statelabel', p: 'provincelabel', c: 'countylabel', f: 'prefecturelabel' };
+			var POSTAL = { c: 'postallabel', z: 'ziplabel', p: 'postcodelabel' };
+
+			var encode = function(value) {
+				return Thelpers.encode(value == null ? '' : String(value));
+			};
+
+			var fold = function(text) {
+				return String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+			};
+
+			// Words of a name for searching: no accents, no punctuation
+			var foldname = function(text) {
+				return fold(text).replace(/[\s\-'’.,()\/]+/g, ' ').trim();
+			};
+
+			// A postal code for comparing: "sw1a 1aa" -> "SW1A1AA", "1000-001" -> "1000001"
+			var norm = function(text) {
+				return String(text || '').toUpperCase().replace(/[\s\-]+/g, '');
+			};
+
+			var locale = function() {
+				return config.locale || document.documentElement.lang || undefined;
+			};
+
+			var flag = function(iso) {
+				return String.fromCharCode(0xD83C, 0xDDE6 + iso.charCodeAt(0) - 65, 0xD83C, 0xDDE6 + iso.charCodeAt(1) - 65);
+			};
+
+			var name = function(iso) {
+				return names[iso] || iso;
+			};
+
+			var format = function(iso) {
+				var parts = (FORMATS[iso] || FORMATS['']).split(';');
+				return { layout: parts[0], need: parts[1], labels: parts[2], pattern: parts[3] ? new RegExp('^(?:' + parts[3] + ')$', 'i') : null, numeric: !!parts[3] && !(/[A-Za-z]/).test(parts[3].replace(/\\d/g, '')) };
+			};
+
+			var preferred = function() {
+				return String(config.preferred || '').toUpperCase().split(/[\s,]+/).filter(function(iso) {
+					return ISO.indexOf(iso) !== -1;
+				});
+			};
+
+			// The default country: the configuration, the region of the language, the first preferred one
+			var initial = function() {
+				var iso = String(config.country || '').toUpperCase();
+				if (ISO.indexOf(iso) !== -1)
+					return iso;
+				try {
+					iso = new Intl.Locale(locale() || navigator.language).maximize().region;
+					if (ISO.indexOf(iso) !== -1)
+						return iso;
+				} catch (e) {}
+				return preferred()[0] || 'US';
+			};
+
+			var empty = function() {
+				return { country: '', region: '', city: '', postalcode: '', street: '', street2: '' };
+			};
+
+			// The model with every key, in a fixed order
+			var normalize = function(value) {
+				var out = empty();
+				if (value && typeof value === 'object') {
+					for (var key in out)
+						out[key] = value[key] == null ? '' : String(value[key]).trim();
+					out.country = out.country.toUpperCase();
+					if (value.regioncode)
+						out.regioncode = String(value.regioncode);
+					if (value.lat != null && value.lon != null && isFinite(value.lat) && isFinite(value.lon)) {
+						out.lat = +value.lat;
+						out.lon = +value.lon;
+					}
+				}
+				return out;
+			};
+
+			var isempty = function(value) {
+				return !value.street && !value.street2 && !value.city && !value.postalcode && !value.region;
+			};
+
+			// Data
+			// ====
+
+			// The index of a data file: { regions, places, bycode, byname, groups, credit }
+			var build = function(obj) {
+				var D = { regions: [], places: obj.places, bycode: {}, byname: {}, groups: [], credit: obj.credit instanceof Array ? obj.credit : ['GeoNames', 'https://www.geonames.org/'] };
+				var keys = {};
+				(obj.regions instanceof Array ? obj.regions : []).forEach(function(item) {
+					var region = item instanceof Array ? { code: item[0] == null ? '' : String(item[0]), name: String(item[1] == null ? '' : item[1]) } : { code: '', name: String(item) };
+					region.fold = foldname(region.name);
+					D.regions.push(region);
+				});
+				for (var i = 0; i < D.places.length; i++) {
+					var row = D.places[i];
+					if (!(row instanceof Array) || row[1] == null)
+						continue;
+					var code = norm(row[0]);
+					if (code)
+						(D.bycode[code] || (D.bycode[code] = [])).push(i);
+					var key = row[1] + '\n' + row[2];
+					var group = keys[key];
+					if (!group) {
+						group = keys[key] = { name: String(row[1]), ri: row[2], fold: foldname(row[1]), rows: [] };
+						group.words = ' ' + group.fold;
+						D.groups.push(group);
+						(D.byname[group.fold] || (D.byname[group.fold] = [])).push(group);
+					}
+					group.rows.push(i);
+				}
+				return D;
+			};
+
+			var data = function() {
+				var D = cache[country];
+				return D && D.places ? D : null;
+			};
+
+			// The data object of the "data" path: one country ({ country, regions, places }) or several ({ ES: {...} })
+			var local = function(iso) {
+				if (!config.data)
+					return null;
+				var obj = GET(self.makepath(config.data));
+				if (!obj || typeof obj !== 'object')
+					return null;
+				if (obj.places)
+					return !obj.country || String(obj.country).toUpperCase() === iso ? obj : null;
+				obj = obj[iso] || obj[iso.toLowerCase()];
+				return obj && obj.places instanceof Array ? obj : null;
+			};
+
+			var ready = function() {
+				var D = data();
+				els.credit.hidden = !D;
+				if (D) {
+					els.creditlink.textContent = D.credit[0] || '';
+					els.creditlink.href = D.credit[1] || '#';
+				}
+				self.tclass(cls + '-data', !!D);
+				modes();
+				// The user typed before the data came
+				var active = document.activeElement;
+				if (D && active === els.postal && els.postal.value)
+					lookup();
+				else if (D && active === els.city && els.city.value)
+					suggestcity();
+			};
+
+			// Loads the data of the current country once; "offline" only reads the "data" path
+			var ensure = function(offline) {
+				var iso = country;
+				if (cache[iso] !== undefined)
+					return;
+				var obj = local(iso);
+				if (obj) {
+					cache[iso] = build(obj);
+					ready();
+					return;
+				}
+				if (offline)
+					return;
+				cache[iso] = null;
+				var done = function(obj) {
+					if (destroyed)
+						return;
+					cache[iso] = obj && obj.places instanceof Array ? build(obj) : false;
+					iso === country && ready();
+				};
+				var xhr = new XMLHttpRequest();
+				xhr.open('GET', (config.url || ((DEF.cdn || 'https://cdn.componentator.com') + '/j-address-{0}.json')).format(iso.toLowerCase()));
+				xhr.timeout = 30000;
+				xhr.onload = function() {
+					var obj = null;
+					if (xhr.status === 200) {
+						try {
+							obj = JSON.parse(xhr.responseText);
+						} catch (e) {}
+					}
+					done(obj);
+				};
+				xhr.onerror = xhr.ontimeout = function() {
+					done(null);
+				};
+				xhr.send();
+			};
+
+			// The places of a postal code; a longer code than the data (GB "SW1A 1AA" -> "SW1A") matches its start
+			var findcode = function(value) {
+				var D = data();
+				var code = norm(value);
+				if (!D || !code)
+					return null;
+				if (D.bycode[code])
+					return { rows: D.bycode[code], exact: true };
+				if (format(country).pattern && format(country).pattern.test(String(value).trim())) {
+					for (var i = code.length - 1; i > 1; i--) {
+						if (D.bycode[code.substring(0, i)])
+							return { rows: D.bycode[code.substring(0, i)], exact: false };
+					}
+				}
+				return null;
+			};
+
+			var regionof = function(row) {
+				var D = data();
+				return (D && D.regions[row[2]]) || null;
+			};
+
+			// Region name, region code and coordinates from the data
+			var locate = function(next) {
+				var D = data();
+				var prev = model || empty();
+				delete next.lat;
+				delete next.lon;
+				delete next.regioncode;
+				if (!D) {
+					if (prev.lat != null && next.country === prev.country && next.city === prev.city && next.postalcode === prev.postalcode) {
+						next.lat = prev.lat;
+						next.lon = prev.lon;
+					}
+					if (prev.regioncode && next.country === prev.country && next.region === prev.region)
+						next.regioncode = prev.regioncode;
+					return next;
+				}
+				var city = foldname(next.city);
+				var region = foldname(next.region);
+				var rows = null;
+				var found = next.postalcode ? findcode(next.postalcode) : null;
+				if (found && city) {
+					rows = found.rows.filter(function(i) {
+						return foldname(D.places[i][1]) === city;
+					});
+					!rows.length && (rows = null);
+				}
+				if (!rows && city && D.byname[city]) {
+					var groups = D.byname[city].filter(function(group) {
+						return !region || (D.regions[group.ri] && D.regions[group.ri].fold === region);
+					});
+					groups.length === 1 && (rows = groups[0].rows);
+				}
+				if (rows) {
+					var r = regionof(D.places[rows[0]]);
+					if (!next.region && r)
+						next.region = r.name;
+					var lat = 0;
+					var lon = 0;
+					var count = 0;
+					rows.forEach(function(i) {
+						var row = D.places[i];
+						if (row[3] != null && row[4] != null) {
+							lat += +row[3];
+							lon += +row[4];
+							count++;
+						}
+					});
+					if (count) {
+						next.lat = Math.round(lat / count * 1000) / 1000;
+						next.lon = Math.round(lon / count * 1000) / 1000;
+					}
+				}
+				region = foldname(next.region);
+				for (var i = 0; i < D.regions.length; i++) {
+					if (D.regions[i].fold === region) {
+						D.regions[i].code && (next.regioncode = D.regions[i].code);
+						break;
+					}
+				}
+				return next;
+			};
+
+			// Model
+			// =====
+
+			var commit = function(changes) {
+				var next = normalize(model);
+				for (var key in changes)
+					next[key] = changes[key] == null ? '' : String(changes[key]).trim();
+				next.country = country;
+				next = normalize(locate(next));
+				var current = self.get();
+				if (current && JSON.stringify(normalize(current)) === JSON.stringify(next)) {
+					self.refresh();
+					return;
+				}
+				self.modify(next);
+				config.change && self.EXEC(config.change, next, self);
+			};
+
+			var announce = function(text) {
+				els.live.textContent = '';
+				setTimeout(function() {
+					!destroyed && (els.live.textContent = text);
+				}, 50);
+			};
+
+			// A place chosen by its postal code
+			var applyplace = function(index, exact) {
+				var D = data();
+				var row = D.places[index];
+				var r = regionof(row);
+				commit({ postalcode: exact ? row[0] : els.postal.value.toUpperCase().replace(/\s+/g, ' '), city: row[1], region: r ? r.name : '' });
+				announce(row[1] + (r ? ', ' + r.name : ''));
+			};
+
+			// A place chosen by its name: the postal code when it has only one
+			var applygroup = function(group) {
+				var D = data();
+				var codes = [];
+				group.rows.forEach(function(i) {
+					var code = String(D.places[i][0] || '');
+					code && codes.indexOf(code) === -1 && codes.push(code);
+				});
+				var postal = els.postal.value;
+				var r = D.regions[group.ri];
+				if (codes.length === 1)
+					postal = codes[0];
+				else if (codes.indexOf(postal) === -1 && !(findcode(postal) && findcode(postal).rows.some(function(i) { return group.rows.indexOf(i) !== -1; })))
+					postal = '';
+				commit({ city: group.name, region: r ? r.name : '', postalcode: postal });
+			};
+
+			// Suggestions
+			// ===========
+
+			var closelist = function() {
+				if (!combo)
+					return;
+				var input = els[combo.field];
+				combo = null;
+				els.list.hidden = true;
+				els.list.innerHTML = '';
+				input.setAttribute('aria-expanded', 'false');
+				input.removeAttribute('aria-activedescendant');
+			};
+
+			var highlight = function(index) {
+				var options = els.list.children;
+				if (!combo || !options.length)
+					return;
+				combo.active = (index + options.length) % options.length;
+				for (var i = 0; i < options.length; i++)
+					options[i].setAttribute('aria-selected', i === combo.active ? 'true' : 'false');
+				var el = options[combo.active];
+				els[combo.field].setAttribute('aria-activedescendant', el.id);
+				if (el.offsetTop < els.list.scrollTop)
+					els.list.scrollTop = el.offsetTop - 6;
+				else if (el.offsetTop + el.offsetHeight > els.list.scrollTop + els.list.clientHeight)
+					els.list.scrollTop = el.offsetTop + el.offsetHeight - els.list.clientHeight + 6;
+			};
+
+			// items: [{ text, sub, pick: function }]
+			var openlist = function(field, items, label) {
+				if (!items.length || config.disabled) {
+					closelist();
+					return;
+				}
+				combo && combo.field !== field && closelist();
+				combo = { field: field, items: items, active: -1 };
+				var builder = [];
+				items.forEach(function(item, i) {
+					builder.push('<li role="option" class="{0}-option" data-index="{1}" aria-selected="false"><span class="{0}-otext">{2}</span>{3}</li>'.format(cls, i, encode(item.text), item.sub ? '<span class="{0}-osub">{1}</span>'.format(cls, encode(item.sub)) : ''));
+				});
+				els.list.innerHTML = builder.join('');
+				for (var i = 0; i < els.list.children.length; i++)
+					els.list.children[i].id = self.ID + '-option' + i;
+				els.list.setAttribute('aria-label', label);
+				wraps[field].appendChild(els.list);
+				els.list.hidden = false;
+				els.list.scrollTop = 0;
+				els[field].setAttribute('aria-expanded', 'true');
+				els[field].removeAttribute('aria-activedescendant');
+			};
+
+			var pick = function(index) {
+				var item = combo && combo.items[index];
+				var field = combo && combo.field;
+				closelist();
+				if (item) {
+					item.pick();
+					els[field].focus();
+				}
+			};
+
+			var postalitems = function(found) {
+				var D = data();
+				return found.rows.map(function(i) {
+					var row = D.places[i];
+					var r = regionof(row);
+					return { text: row[1], sub: [row[0], r ? r.name : ''].join(' · ').replace(/^ · | · $/g, ''), pick: function() {
+						applyplace(i, found.exact);
+					} };
+				});
+			};
+
+			// The postal code was typed: one place fills the city and the region, several ones are offered
+			var lookup = function() {
+				var found = findcode(els.postal.value);
+				if (!found) {
+					closelist();
+					return;
+				}
+				if (found.rows.length === 1) {
+					closelist();
+					applyplace(found.rows[0], found.exact);
+				} else
+					openlist('postal', postalitems(found), config.places);
+			};
+
+			var suggestcity = function() {
+				var D = data();
+				var q = foldname(els.city.value);
+				if (!D || !q) {
+					closelist();
+					return;
+				}
+				var first = [];
+				var other = [];
+				for (var i = 0; i < D.groups.length && first.length < 8; i++) {
+					var group = D.groups[i];
+					var index = group.words.indexOf(' ' + q);
+					if (index === 0)
+						first.push(group);
+					else if (index !== -1 && other.length < 8)
+						other.push(group);
+				}
+				var collator = new Intl.Collator(locale());
+				first.sort(function(a, b) {
+					return a.name.length - b.name.length || collator.compare(a.name, b.name);
+				});
+				openlist('city', first.concat(other).slice(0, 8).map(function(group) {
+					var r = D.regions[group.ri];
+					var codes = [];
+					group.rows.forEach(function(i) {
+						var code = String(D.places[i][0] || '');
+						code && codes.indexOf(code) === -1 && codes.push(code);
+					});
+					codes.sort();
+					return { text: group.name, sub: [r ? r.name : '', codes.length > 1 ? codes[0] + '–' + codes[codes.length - 1] : (codes[0] || '')].filter(Boolean).join(' · '), pick: function() {
+						applygroup(group);
+					} };
+				}), els.city.getAttribute('aria-label'));
+			};
+
+			var suggestregion = function(all) {
+				var D = data();
+				if (!D || !D.regions.length) {
+					closelist();
+					return;
+				}
+				var q = all ? '' : foldname(els.region.value);
+				var collator = new Intl.Collator(locale());
+				var list = D.regions.filter(function(region) {
+					return !q || (' ' + region.fold).indexOf(' ' + q) !== -1;
+				}).sort(function(a, b) {
+					return collator.compare(a.name, b.name);
+				});
+				openlist('region', list.map(function(region) {
+					return { text: region.name, sub: '', pick: function() {
+						commit({ region: region.name });
+					} };
+				}), els.region.getAttribute('aria-label'));
+				if (all && els.region.value) {
+					var current = foldname(els.region.value);
+					for (var i = 0; i < list.length; i++) {
+						if (list[i].fold === current) {
+							highlight(i);
+							break;
+						}
+					}
+				}
+			};
+
+			// The region typed by hand must be one of the list when there is data
+			var commitregion = function() {
+				var D = data();
+				var text = els.region.value.trim();
+				if (!D || !D.regions.length || !text) {
+					commit({ region: text });
+					return;
+				}
+				var q = foldname(text);
+				var match = D.regions.filter(function(region) {
+					return region.fold === q;
+				});
+				if (!match.length) {
+					match = D.regions.filter(function(region) {
+						return (' ' + region.fold).indexOf(' ' + q) !== -1;
+					});
+				}
+				if (match.length === 1)
+					commit({ region: match[0].name });
+				else
+					els.region.value = (model && model.region) || '';
+			};
+
+			// Country selector
+			// ================
+
+			var coption = function(iso, extra) {
+				return '<div class="{0}-coption{1}" role="option" tabindex="-1" data-iso="{2}" aria-selected="false"><span class="{0}-flag" aria-hidden="true">{3}</span><span class="{0}-cname">{4}</span></div>'.format(cls, extra || '', iso, flag(iso), encode(name(iso)));
+			};
+
+			var renderlist = function() {
+				var display = null;
+				try {
+					display = new Intl.DisplayNames(locale() ? [locale()] : undefined, { type: 'region' });
+				} catch (e) {}
+				names = {};
+				ISO.forEach(function(iso) {
+					try {
+						names[iso] = (display && display.of(iso)) || iso;
+					} catch (e) {
+						names[iso] = iso;
+					}
+				});
+				var collator = new Intl.Collator(locale());
+				var sorted = ISO.slice(0).sort(function(a, b) {
+					return collator.compare(name(a), name(b));
+				});
+				var top = preferred();
+				var builder = [];
+				if (top.length) {
+					builder.push('<div class="{0}-preferred" role="group">'.format(cls));
+					top.forEach(function(iso) {
+						builder.push(coption(iso));
+					});
+					builder.push('</div>');
+				}
+				sorted.forEach(function(iso) {
+					builder.push(coption(iso, ' ' + cls + '-all'));
+				});
+				els.clist.innerHTML = builder.join('');
+			};
+
+			var showcountry = function() {
+				els.flag.textContent = flag(country);
+				els.cname.textContent = name(country);
+				els.country.setAttribute('aria-label', '{0}: {1}'.format(config.countrylabel, name(country)));
+				var options = els.clist.querySelectorAll(cls2 + '-coption');
+				for (var i = 0; i < options.length; i++)
+					options[i].setAttribute('aria-selected', options[i].getAttribute('data-iso') === country ? 'true' : 'false');
+			};
+
+			var visible = function() {
+				return Array.prototype.filter.call(els.clist.querySelectorAll(cls2 + '-coption'), function(el) {
+					return !el.hidden && el.offsetParent !== null;
+				});
+			};
+
+			var filter = function() {
+				var q = foldname(els.search.value);
+				var count = 0;
+				self.tclass(cls + '-searching', !!q);
+				var options = els.clist.querySelectorAll(cls2 + '-all');
+				for (var i = 0; i < options.length; i++) {
+					var iso = options[i].getAttribute('data-iso');
+					var show = !q || (' ' + foldname(name(iso))).indexOf(' ' + q) !== -1 || iso.toLowerCase() === q;
+					options[i].hidden = !show;
+					show && count++;
+				}
+				els.cempty.hidden = count > 0;
+				els.clist.scrollTop = 0;
+			};
+
+			var open = function() {
+				if (opened || config.disabled)
+					return;
+				closelist();
+				opened = true;
+				els.search.value = '';
+				filter();
+				els.panel.hidden = false;
+				self.aclass(cls + '-open');
+				els.country.setAttribute('aria-expanded', 'true');
+				els.search.focus();
+				var selected = els.clist.querySelector(cls2 + '-all[aria-selected="true"]');
+				if (selected && preferred().indexOf(country) === -1)
+					els.clist.scrollTop = selected.offsetTop - els.clist.offsetTop - els.clist.clientHeight / 2 + selected.offsetHeight / 2;
+			};
+
+			var close = function(refocus) {
+				if (!opened)
+					return;
+				opened = false;
+				els.panel.hidden = true;
+				self.rclass(cls + '-open');
+				els.country.setAttribute('aria-expanded', 'false');
+				refocus && els.country.focus();
+			};
+
+			var choose = function(iso) {
+				close(true);
+				if (iso === country)
+					return;
+				setcountry(iso);
+				var changes = { region: '', postalcode: '' };
+				var f = format(iso);
+				f.layout.indexOf('C') === -1 && (changes.city = '');
+				commit(changes);
+			};
+
+			// Layout
+			// ======
+
+			var labels = function() {
+				var f = format(country);
+				var texts = {
+					street: config.streetlabel,
+					street2: config.street2label,
+					city: config[CITY[f.labels.charAt(0)] || 'citylabel'],
+					region: config[REGION[f.labels.charAt(1)] || 'regionlabel'],
+					postal: config[POSTAL[f.labels.charAt(2)] || 'postallabel']
+				};
+				for (var key in texts) {
+					wraps[key].querySelector(cls2 + '-name').textContent = texts[key];
+					els[key].setAttribute('aria-label', texts[key]);
+				}
+				els.countryname.textContent = config.countrylabel;
+				els.clist.setAttribute('aria-label', config.countrylabel);
+				showcountry();
+			};
+
+			// The suggestion lists exist only with data
+			var modes = function() {
+				var D = data();
+				['postal', 'city', 'region'].forEach(function(key) {
+					var input = els[key];
+					var on = !!D && (key !== 'region' || D.regions.length > 0);
+					if (on) {
+						input.setAttribute('role', 'combobox');
+						input.setAttribute('aria-autocomplete', 'list');
+						input.setAttribute('aria-expanded', combo && combo.field === key ? 'true' : 'false');
+						input.setAttribute('aria-controls', self.ID + '-list');
+					} else {
+						input.removeAttribute('role');
+						input.removeAttribute('aria-autocomplete');
+						input.removeAttribute('aria-expanded');
+						input.removeAttribute('aria-controls');
+					}
+					wraps[key].classList.toggle(cls + '-combo', on && key === 'region');
+				});
+			};
+
+			var layout = function() {
+				closelist();
+				var f = format(country);
+				var body = els.body;
+				while (body.lastChild !== els.countryrow)
+					body.removeChild(body.lastChild);
+				f.layout.split('|').forEach(function(line) {
+					var row = document.createElement('div');
+					row.className = cls + '-row';
+					for (var i = 0; i < line.length; i++) {
+						var key = FIELDS[line.charAt(i)];
+						if (!key)
+							continue;
+						row.appendChild(wraps[key]);
+						key === 'street' && config.street2 && row.appendChild(wraps.street2);
+					}
+					body.appendChild(row);
+				});
+				for (var key in FIELDS) {
+					var field = FIELDS[key];
+					var need = f.need.indexOf(key) !== -1;
+					wraps[field].classList.toggle(cls + '-need', need);
+					need && config.required ? els[field].setAttribute('aria-required', 'true') : els[field].removeAttribute('aria-required');
+				}
+				els.postal.setAttribute('inputmode', f.numeric ? 'numeric' : 'text');
+				labels();
+			};
+
+			var setcountry = function(iso) {
+				var changed = iso !== country;
+				country = iso;
+				changed && layout();
+				showcountry();
+				ensure(true);
+				ready();
+			};
+
+			// Validation
+			// ==========
+
+			var problems = function(value) {
+				var list = [];
+				var f = format(value.country || country);
+				for (var i = 0; i < f.need.length; i++) {
+					var key = FIELDS[f.need.charAt(i)];
+					if (key && f.layout.indexOf(f.need.charAt(i)) !== -1 && !value[KEYS[key]])
+						list.push(key);
+				}
+				if (value.postalcode && f.pattern && !f.pattern.test(value.postalcode) && list.indexOf('postal') === -1)
+					list.push('pattern');
+				return list;
+			};
+
+			var markinvalid = function(list) {
+				['street', 'city', 'region', 'postal'].forEach(function(key) {
+					var bad = list.indexOf(key) !== -1 || (key === 'postal' && list.indexOf('pattern') !== -1);
+					wraps[key].classList.toggle(cls + '-invalid', bad);
+					els[key].setAttribute('aria-invalid', bad ? 'true' : 'false');
+				});
+				els.error.hidden = list.indexOf('pattern') === -1;
+			};
+
+			// Events
+			// ======
+
+			self.make = function() {
+
+				labelhtml = self.dom.innerHTML.trim();
+				self.aclass(cls);
+
+				var field = function(key, autocomplete, extra) {
+					return '<div class="{0}-field {0}-field-{1}"><label class="{0}-box"><span class="{0}-name"></span><input type="text" class="{0}-input" data-field="{1}" autocomplete="{2}" spellcheck="false"{3} /></label></div>'.format(cls, key, autocomplete, extra || '');
+				};
+
+				self.html('<fieldset class="{0}-set"><legend class="{0}-legend"></legend><div class="{0}-credit" hidden><span class="{0}-ctext"></span> <a target="_blank" rel="noopener"></a></div><div class="{0}-body"><div class="{0}-row {0}-countryrow"><div class="{0}-field {0}-field-country"><button type="button" class="{0}-box {0}-country" aria-haspopup="listbox" aria-expanded="false"><span class="{0}-name"></span><span class="{0}-current"><span class="{0}-flag" aria-hidden="true"></span><span class="{0}-cname"></span><i class="ti ti-chevron-down" aria-hidden="true"></i></span></button><div class="{0}-panel" hidden><input type="text" class="{0}-search" autocomplete="off" spellcheck="false" /><div class="{0}-clist" role="listbox"></div><div class="{0}-empty" hidden></div></div></div></div></div><div class="{0}-sr" aria-live="polite"></div></fieldset><div class="{0}-holder" hidden>{1}{2}{3}{4}{5}</div><ul class="{0}-list" role="listbox" hidden></ul>'.format(cls, field('street', 'address-line1'), field('street2', 'address-line2'), field('city', 'address-level2'), field('region', 'address-level1'), field('postal', 'postal-code', ' autocapitalize="characters"')));
+
+				els.legend = self.find(cls2 + '-legend')[0];
+				els.credit = self.find(cls2 + '-credit')[0];
+				els.ctext = els.credit.querySelector(cls2 + '-ctext');
+				els.creditlink = els.credit.querySelector('a');
+				els.body = self.find(cls2 + '-body')[0];
+				els.countryrow = self.find(cls2 + '-countryrow')[0];
+				els.country = self.find(cls2 + '-country')[0];
+				els.countryname = els.country.querySelector(cls2 + '-name');
+				els.flag = els.country.querySelector(cls2 + '-flag');
+				els.cname = els.country.querySelector(cls2 + '-cname');
+				els.panel = self.find(cls2 + '-panel')[0];
+				els.search = self.find(cls2 + '-search')[0];
+				els.clist = self.find(cls2 + '-clist')[0];
+				els.cempty = self.find(cls2 + '-empty')[0];
+				els.live = self.find(cls2 + '-sr')[0];
+				els.list = self.find(cls2 + '-list')[0];
+				els.list.id = self.ID + '-list';
+
+				['street', 'street2', 'city', 'region', 'postal'].forEach(function(key) {
+					wraps[key] = self.find(cls2 + '-field-' + key)[0];
+					els[key] = wraps[key].querySelector('input');
+				});
+
+				// The error of the postal code, described for screen readers
+				els.error = document.createElement('div');
+				els.error.className = cls + '-error';
+				els.error.hidden = true;
+				els.error.id = self.ID + '-error';
+				wraps.postal.appendChild(els.error);
+				els.postal.setAttribute('aria-describedby', els.error.id);
+
+				// The holder is only the store of the fields; they are moved to the rows by the layout
+				self.find(cls2 + '-holder').remove();
+
+				renderlist();
+				setcountry(initial());
+
+				self.event('mousedown', cls2 + '-list', function(e) {
+					e.preventDefault();
+				});
+
+				self.event('click', cls2 + '-option', function() {
+					pick(+this.getAttribute('data-index'));
+				});
+
+				self.event('focusin', cls2 + '-input', function() {
+					var key = this.getAttribute('data-field');
+					(key === 'postal' || key === 'city' || key === 'region') && ensure();
+				});
+
+				self.event('click', cls2 + '-input', function() {
+					if (this === els.region && !config.disabled && !(combo && combo.field === 'region'))
+						suggestregion(true);
+				});
+
+				self.event('input', cls2 + '-input', function() {
+					var key = this.getAttribute('data-field');
+					if (key === 'postal')
+						lookup();
+					else if (key === 'city')
+						suggestcity();
+					else if (key === 'region')
+						suggestregion();
+				});
+
+				var commitfield = function(input) {
+					var key = input.getAttribute('data-field');
+					if (key === 'region')
+						commitregion();
+					else if (key === 'postal')
+						commit({ postalcode: input.value.toUpperCase().replace(/\s+/g, ' ') });
+					else {
+						var changes = {};
+						changes[KEYS[key]] = input.value.replace(/\s+/g, ' ');
+						commit(changes);
+					}
+				};
+
+				self.event('change', cls2 + '-input', function() {
+					!config.disabled && commitfield(this);
+				});
+
+				self.event('keydown', cls2 + '-input', function(e) {
+					var key = this.getAttribute('data-field');
+					var open = combo && combo.field === key;
+					switch (e.key) {
+						case 'ArrowDown':
+						case 'ArrowUp':
+							if (open) {
+								e.preventDefault();
+								highlight(combo.active + (e.key === 'ArrowDown' ? 1 : (combo.active === -1 ? 0 : -1)));
+							} else if (key === 'region' || key === 'city' || key === 'postal') {
+								e.preventDefault();
+								if (key === 'region')
+									suggestregion(true);
+								else if (key === 'city')
+									suggestcity();
+								else {
+									var found = findcode(els.postal.value);
+									found && found.rows.length > 1 && openlist('postal', postalitems(found), config.places);
+								}
+								combo && highlight(e.key === 'ArrowDown' ? 0 : -1);
+							}
+							break;
+						case 'Enter':
+							if (open && combo.active !== -1) {
+								e.preventDefault();
+								pick(combo.active);
+							} else {
+								closelist();
+								!config.disabled && commitfield(this);
+							}
+							break;
+						case 'Escape':
+							if (open) {
+								e.preventDefault();
+								e.stopPropagation();
+								closelist();
+							}
+							break;
+						case 'Tab':
+							closelist();
+							break;
+					}
+				});
+
+				self.event('click', cls2 + '-country', function() {
+					if (opened)
+						close(true);
+					else
+						open();
+				});
+
+				self.event('keydown', cls2 + '-country', function(e) {
+					if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+						e.preventDefault();
+						open();
+					}
+				});
+
+				self.event('input', cls2 + '-search', filter);
+
+				self.event('keydown', cls2 + '-search', function(e) {
+					var list = visible();
+					if (e.key === 'ArrowDown' && list.length) {
+						e.preventDefault();
+						list[0].focus();
+					} else if (e.key === 'Enter' && list.length) {
+						e.preventDefault();
+						choose(list[0].getAttribute('data-iso'));
+					}
+				});
+
+				self.event('click', cls2 + '-coption', function() {
+					choose(this.getAttribute('data-iso'));
+				});
+
+				self.event('keydown', cls2 + '-coption', function(e) {
+					var list = visible();
+					var index = list.indexOf(this);
+					var next = -1;
+					switch (e.key) {
+						case 'ArrowDown':
+							next = Math.min(index + 1, list.length - 1);
+							break;
+						case 'ArrowUp':
+							if (index === 0) {
+								e.preventDefault();
+								els.search.focus();
+								return;
+							}
+							next = index - 1;
+							break;
+						case 'Home':
+							next = 0;
+							break;
+						case 'End':
+							next = list.length - 1;
+							break;
+						case 'PageDown':
+							next = Math.min(index + 8, list.length - 1);
+							break;
+						case 'PageUp':
+							next = Math.max(index - 8, 0);
+							break;
+						case 'Enter':
+						case ' ':
+							e.preventDefault();
+							choose(this.getAttribute('data-iso'));
+							return;
+						default:
+							if (e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)
+								els.search.focus();
+							return;
+					}
+					e.preventDefault();
+					list[next] && list[next].focus();
+				});
+
+				self.event('keydown', function(e) {
+					if (e.key === 'Escape' && opened) {
+						e.stopPropagation();
+						close(true);
+					}
+				});
+
+				// The focus leaves the component or goes to another field: the lists close
+				self.event('focusout', function(e) {
+					var target = e.relatedTarget;
+					if (opened && target && !els.panel.contains(target) && target !== els.country)
+						close();
+					if (combo && target !== els[combo.field])
+						closelist();
+				});
+
+				$(document).on('mousedown.' + self.ID + ' touchstart.' + self.ID, function(e) {
+					if (self.dom.contains(e.target))
+						return;
+					close();
+					closelist();
+				});
+			};
+
+			self.setter = function(value) {
+				model = value && typeof value === 'object' ? normalize(value) : null;
+				var current = model || empty();
+				if (current.country && ISO.indexOf(current.country) !== -1 && current.country !== country)
+					setcountry(current.country);
+				['street', 'street2', 'city', 'region', 'postal'].forEach(function(key) {
+					var text = current[KEYS[key]];
+					els[key].value !== text && (els[key].value = text);
+				});
+			};
+
+			self.validate = function(value) {
+				if (config.disabled)
+					return true;
+				value = normalize(value);
+				if (isempty(value))
+					return !config.required;
+				return problems(value).length === 0;
+			};
+
+			self.state = function(type) {
+				if (!type)
+					return;
+				var invalid = !!self.isInvalid();
+				var value = normalize(self.get());
+				markinvalid(invalid ? problems(value) : []);
+			};
+
+			self.configure = function(key, value, init) {
+				switch (key) {
+					case 'label':
+						els.legend.innerHTML = value || labelhtml;
+						break;
+					case 'country':
+						!init && !(model && model.country) && setcountry(initial());
+						break;
+					case 'preferred':
+					case 'locale':
+						if (!init) {
+							renderlist();
+							labels();
+						}
+						break;
+					case 'url':
+					case 'data':
+						if (!init) {
+							cache = {};
+							ensure(true);
+							ready();
+						}
+						break;
+					case 'street2':
+					case 'required':
+						key === 'required' && self.tclass(cls + '-required', !!value);
+						!init && layout();
+						key === 'required' && !init && self.state(1);
+						break;
+					case 'search':
+						els.search.setAttribute('aria-label', value);
+						els.search.placeholder = value;
+						break;
+					case 'empty':
+						els.cempty.textContent = value;
+						break;
+					case 'postalerror':
+						els.error.textContent = value;
+						break;
+					case 'credit':
+						els.ctext.textContent = value;
+						break;
+					case 'disabled':
+						self.tclass('ui-disabled', !!value);
+						els.country.disabled = !!value;
+						['street', 'street2', 'city', 'region', 'postal'].forEach(function(name) {
+							els[name].disabled = !!value;
+						});
+						if (value) {
+							close();
+							closelist();
+						}
+						break;
+					default:
+						(/label$/).test(key) && !init && labels();
+						break;
+				}
+			};
+
+			self.destroy = function() {
+				destroyed = true;
+				$(document).off('.' + self.ID);
+			};
+
+		});
+
+	</script>
+
+	<div style="padding: 8px 10px">
+
+		<ui-component name="addressinput" path="*form.shipping" config="country:ES;preferred:ES,PT,FR;data:addressdata;required:true;street2label:Floor, door;change:onaddress">Shipping address</ui-component>
+
+		<ui-component name="addressinput" path="*form.billing" config="country:DE;preferred:DE,AT,CH">Billing address</ui-component>
+
+		<ui-component name="addressinput" path="*form.office" config="country:US;required:true;street2label:Apt, suite">Office</ui-component>
+
+		<ui-component name="addressinput" path="*form.archive" config="disabled:true">Old address</ui-component>
+
+	</div>
+
+	<script>
+
+		// A small sample of Spain in the format of j-address-{cc}.json (GeoNames, CC BY 4.0)
+		var addressdata = {
+			country: 'ES',
+			regions: [['C', 'A Coruña'], ['B', 'Barcelona'], ['BI', 'Bizkaia'], ['PM', 'Illes Balears'], ['M', 'Madrid'], ['SE', 'Sevilla'], ['V', 'Valencia']],
+			places: [
+				['07001', 'Palma', 3, 39.571, 2.650],
+				['07458', 'Can Picafort', 3, 39.766, 3.155],
+				['07458', 'Platja de Muro', 3, 39.807, 3.114],
+				['07800', 'Eivissa', 3, 38.909, 1.433],
+				['08001', 'Barcelona', 1, 41.380, 2.168],
+				['08002', 'Barcelona', 1, 41.383, 2.176],
+				['08008', 'Barcelona', 1, 41.392, 2.155],
+				['08201', 'Sabadell', 1, 41.548, 2.108],
+				['08221', 'Terrassa', 1, 41.561, 2.009],
+				['08301', 'Mataró', 1, 41.540, 2.444],
+				['08500', 'Vic', 1, 41.930, 2.254],
+				['08800', 'Vilanova i la Geltrú', 1, 41.224, 1.725],
+				['08901', 'L\'Hospitalet de Llobregat', 1, 41.360, 2.100],
+				['08911', 'Badalona', 1, 41.450, 2.247],
+				['15001', 'A Coruña', 0, 43.371, -8.396],
+				['15401', 'Ferrol', 0, 43.484, -8.233],
+				['15701', 'Santiago de Compostela', 0, 42.878, -8.544],
+				['28001', 'Madrid', 4, 40.425, -3.683],
+				['28013', 'Madrid', 4, 40.418, -3.707],
+				['28014', 'Madrid', 4, 40.414, -3.692],
+				['28020', 'Madrid', 4, 40.453, -3.693],
+				['28045', 'Madrid', 4, 40.395, -3.695],
+				['28100', 'Alcobendas', 4, 40.541, -3.637],
+				['28220', 'Majadahonda', 4, 40.473, -3.872],
+				['28230', 'Las Rozas de Madrid', 4, 40.493, -3.874],
+				['28231', 'Las Rozas de Madrid', 4, 40.505, -3.889],
+				['28300', 'Aranjuez', 4, 40.033, -3.604],
+				['28801', 'Alcalá de Henares', 4, 40.482, -3.364],
+				['28901', 'Getafe', 4, 40.305, -3.733],
+				['28911', 'Leganés', 4, 40.328, -3.764],
+				['28921', 'Alcorcón', 4, 40.349, -3.824],
+				['28931', 'Móstoles', 4, 40.323, -3.865],
+				['41001', 'Sevilla', 5, 37.392, -5.994],
+				['41004', 'Sevilla', 5, 37.386, -5.988],
+				['41400', 'Écija', 5, 37.542, -5.083],
+				['41410', 'Carmona', 5, 37.471, -5.646],
+				['41700', 'Dos Hermanas', 5, 37.283, -5.921],
+				['46001', 'València', 6, 39.474, -0.379],
+				['46002', 'València', 6, 39.470, -0.376],
+				['46700', 'Gandia', 6, 38.967, -0.181],
+				['46800', 'Xàtiva', 6, 38.990, -0.519],
+				['48001', 'Bilbao', 2, 43.262, -2.925],
+				['48930', 'Getxo', 2, 43.356, -3.011]
+			]
+		};
+
+		SET('*form.shipping', { country: 'ES', region: 'Madrid', city: 'Madrid', postalcode: '28013', street: 'Calle Mayor 1', street2: '3º B' });
+		SET('*form.billing', null);
+		SET('*form.office', null);
+		SET('*form.archive', { country: 'GB', region: '', city: 'London', postalcode: 'SW1A 1AA', street: '10 Downing Street', street2: '' });
+
+		function onaddress(value, component) {
+			// value is { country, region, city, postalcode, street, street2 } (+ regioncode, lat, lon from the data)
+		}
+
+	</script>
+
+</body>
+</html>
