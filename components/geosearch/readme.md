@@ -6,7 +6,7 @@ version: 1
 darkmode: true
 license: https://www.totaljs.com/license/
 created: 2026-12-16 07:52
-updated: 2026-12-16 07:52
+updated: 2026-12-16 08:37
 jcomponent: v20
 ---
 
@@ -20,9 +20,9 @@ The model is an `Object`, or `null` when no place is chosen:
 {
 	lat: 40.4168,
 	lon: -3.7035,
-	name: 'Puerta del Sol, Sol, Centro, Madrid, Comunidad de Madrid, 28013, España',
+	name: 'Puerta del Sol, Sol, Centro, Madrid, Comunidad de Madrid, 28013, Spain',
 	address: {
-		country: 'España',
+		country: 'Spain',
 		countrycode: 'ES',
 		region: 'Comunidad de Madrid',
 		city: 'Madrid',

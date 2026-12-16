@@ -6,7 +6,7 @@ version: 1
 darkmode: true
 license: https://www.totaljs.com/license/
 created: 2026-12-16 08:12
-updated: 2026-12-16 08:15
+updated: 2026-12-16 08:37
 jcomponent: v20
 ---
 
@@ -21,9 +21,9 @@ The model is an `Object`, or `null` when there is no point:
 	lat: 40.41378,            // {Number} 6 decimals at most
 	lon: -3.692127,
 	// only with reverse:true, when Nominatim knows the place:
-	name: 'Museo Nacional del Prado, Paseo del Prado, Jerónimos, Retiro, Madrid, Comunidad de Madrid, 28014, España',
+	name: 'Museo Nacional del Prado, Paseo del Prado, Jerónimos, Retiro, Madrid, Comunidad de Madrid, 28014, Spain',
 	address: {
-		country: 'España',
+		country: 'Spain',
 		countrycode: 'ES',
 		region: 'Comunidad de Madrid',
 		city: 'Madrid',

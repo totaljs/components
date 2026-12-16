@@ -476,14 +476,14 @@
 
 		// A static sample of the answer of Nominatim (format=jsonv2, addressdetails=1): the example sends no request when it loads
 		var sample = [
-			{ lat: '40.4168', lon: '-3.7035', category: 'highway', type: 'pedestrian', addresstype: 'square', name: 'Puerta del Sol', display_name: 'Puerta del Sol, Sol, Centro, Madrid, Comunidad de Madrid, 28013, España', address: { road: 'Puerta del Sol', quarter: 'Sol', city_district: 'Centro', city: 'Madrid', state: 'Comunidad de Madrid', postcode: '28013', country: 'España', country_code: 'es' } },
-			{ lat: '40.4170', lon: '-3.7033', category: 'railway', type: 'station', addresstype: 'railway', name: 'Sol', display_name: 'Sol, Puerta del Sol, Sol, Centro, Madrid, Comunidad de Madrid, 28013, España', address: { railway: 'Sol', road: 'Puerta del Sol', city: 'Madrid', state: 'Comunidad de Madrid', postcode: '28013', country: 'España', country_code: 'es' } },
-			{ lat: '39.8605', lon: '-4.0238', category: 'tourism', type: 'attraction', addresstype: 'tourism', name: 'Puerta del Sol', display_name: 'Puerta del Sol, Calle Real del Arrabal, Toledo, Castilla-La Mancha, 45003, España', address: { tourism: 'Puerta del Sol', road: 'Calle Real del Arrabal', city: 'Toledo', state: 'Castilla-La Mancha', postcode: '45003', country: 'España', country_code: 'es' } }
+			{ lat: '40.4168', lon: '-3.7035', category: 'highway', type: 'pedestrian', addresstype: 'square', name: 'Puerta del Sol', display_name: 'Puerta del Sol, Sol, Centro, Madrid, Comunidad de Madrid, 28013, Spain', address: { road: 'Puerta del Sol', quarter: 'Sol', city_district: 'Centro', city: 'Madrid', state: 'Comunidad de Madrid', postcode: '28013', country: 'Spain', country_code: 'es' } },
+			{ lat: '40.4170', lon: '-3.7033', category: 'railway', type: 'station', addresstype: 'railway', name: 'Sol', display_name: 'Sol, Puerta del Sol, Sol, Centro, Madrid, Comunidad de Madrid, 28013, Spain', address: { railway: 'Sol', road: 'Puerta del Sol', city: 'Madrid', state: 'Comunidad de Madrid', postcode: '28013', country: 'Spain', country_code: 'es' } },
+			{ lat: '39.8605', lon: '-4.0238', category: 'tourism', type: 'attraction', addresstype: 'tourism', name: 'Puerta del Sol', display_name: 'Puerta del Sol, Calle Real del Arrabal, Toledo, Castilla-La Mancha, 45003, Spain', address: { tourism: 'Puerta del Sol', road: 'Calle Real del Arrabal', city: 'Toledo', state: 'Castilla-La Mancha', postcode: '45003', country: 'Spain', country_code: 'es' } }
 		];
 
-		SET('*place.meeting', { lat: 40.4168, lon: -3.7035, name: sample[0].display_name, address: { country: 'España', countrycode: 'ES', region: 'Comunidad de Madrid', city: 'Madrid', postalcode: '28013', street: 'Puerta del Sol', housenumber: '' } });
+		SET('*place.meeting', { lat: 40.4168, lon: -3.7035, name: sample[0].display_name, address: { country: 'Spain', countrycode: 'ES', region: 'Comunidad de Madrid', city: 'Madrid', postalcode: '28013', street: 'Puerta del Sol', housenumber: '' } });
 		SET('*place.office', null);
-		SET('*place.locked', { lat: 41.3874, lon: 2.1686, name: 'Plaça de Catalunya, Barcelona, Catalunya, 08002, España', address: { country: 'España', countrycode: 'ES', region: 'Catalunya', city: 'Barcelona', postalcode: '08002', street: 'Plaça de Catalunya', housenumber: '' } });
+		SET('*place.locked', { lat: 41.3874, lon: 2.1686, name: 'Plaça de Catalunya, Barcelona, Catalunya, 08002, Spain', address: { country: 'Spain', countrycode: 'ES', region: 'Catalunya', city: 'Barcelona', postalcode: '08002', street: 'Plaça de Catalunya', housenumber: '' } });
 
 		// The first instance shows the results of the sample
 		SETTER(true, '#geopreview/show', 'Puerta del Sol', sample);

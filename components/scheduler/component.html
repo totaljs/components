@@ -1210,7 +1210,7 @@
 
 		<ui-component name="scheduler" path="agenda.events" config="start:7;end:21;slot:15;maxheight:420;date:agenda.date;create:oncreate;change:onchange;click:onclick;navigate:onnavigate">Team calendar</ui-component>
 
-		<ui-component name="scheduler" path="agenda.rooms" config="view:day;views:day,week;locale:es-ES;start:8;end:18;slot:60;readonly:true;txtprev:Periodo anterior;txtnext:Periodo siguiente;txttoday:Hoy;txtweek:Semana;txtday:Día;txtallday:Todo el día;click:onclick">Sala de reuniones</ui-component>
+		<ui-component name="scheduler" path="agenda.rooms" config="view:day;views:day,week;start:8;end:18;slot:60;readonly:true;txtprev:Earlier;txtnext:Later;txttoday:Now;click:onclick">Meeting room (custom texts)</ui-component>
 
 		<ui-component name="scheduler" path="agenda.locked" config="view:workweek;views:;start:9;end:12;hourheight:36;disabled:true">Locked calendar</ui-component>
 
@@ -1250,12 +1250,12 @@
 		]);
 
 		SET('agenda.rooms', [
-			{ id: 1, start: at(0, 9), end: at(0, 10), title: 'Reunión de equipo' },
-			{ id: 2, start: at(1, 11), end: at(1, 12), title: 'Cliente', color: 3 },
-			{ id: 3, start: at(2, 12), end: at(2, 13), title: 'Formación', color: 7 },
-			{ id: 4, start: at(3, 10), end: at(3, 11), title: 'Entrevista', color: 4 },
-			{ id: 5, start: at(4, 15), end: at(4, 16), title: 'Revisión', color: 2 },
-			{ id: 6, start: new Date(), end: new Date(Date.now() + 3600000), title: 'Ahora' }
+			{ id: 1, start: at(0, 9), end: at(0, 10), title: 'Team meeting' },
+			{ id: 2, start: at(1, 11), end: at(1, 12), title: 'Client call', color: 3 },
+			{ id: 3, start: at(2, 12), end: at(2, 13), title: 'Training', color: 7 },
+			{ id: 4, start: at(3, 10), end: at(3, 11), title: 'Interview', color: 4 },
+			{ id: 5, start: at(4, 15), end: at(4, 16), title: 'Review', color: 2 },
+			{ id: 6, start: new Date(), end: new Date(Date.now() + 3600000), title: 'Right now' }
 		]);
 
 		SET('agenda.locked', [
