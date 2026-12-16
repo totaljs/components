@@ -431,6 +431,7 @@
 					reactions: parsereactions(item.reactions),
 						date: date,
 						status: STATUS[item.status] ? item.status : '',
+						seen: item.seen == null ? '' : item.seen + '',
 						mine: config.me !== '' && config.me != null && user === config.me + '',
 						item: item
 					});
@@ -473,11 +474,17 @@
 
 			var setstatus = function(node, m) {
 				var status = m.mine ? m.status : '';
-				if (node.status === status)
+				var text = status ? (m.seen || config[status] || '') : '';
+				if (node.status === status && node.seen === text)
 					return;
 				node.status = status;
+				node.seen = text;
 				var el = node.el.querySelector(cls2 + '-status');
-				el.innerHTML = status ? '<i class="{0}" aria-hidden="true"></i>{1}<span class="{2}-sr">{3}</span>'.format(STATUS[status], status === 'read' ? '<i class="ti ti-check" aria-hidden="true"></i>' : '', cls, esc(config[status] || '')) : '';
+				el.innerHTML = status ? '<i class="{0}" aria-hidden="true"></i>{1}<span class="{2}-sr">{3}</span>'.format(STATUS[status], status === 'read' ? '<i class="ti ti-check" aria-hidden="true"></i>' : '', cls, esc(text)) : '';
+				if (text)
+					el.setAttribute('title', text);
+				else
+					el.removeAttribute('title');
 				node.el.classList.toggle(cls + '-sending', status === 'sending');
 			};
 
@@ -960,7 +967,7 @@
 			{ id: 't1', user: 'lucia', name: 'Lucía Gómez', html: 'New mockups are up, <b>dark mode</b> too', date: minutes(40), actions: ['like', 'copy'], reactions: [{ emoji: '🎉', count: 2, title: 'Marek Novák, Me', mine: true }, { emoji: '👀', count: 1, title: 'Marek Novák' }] },
 			{ id: 't2', user: 'lucia', name: 'Lucía Gómez', text: '', files: [{ name: 'mockup.svg', url: mockup, type: 'image/svg+xml' }, { name: 'notes.pdf', url: '/notes.pdf', size: 482113 }], date: minutes(39), actions: ['like'] },
 			{ id: 't3', user: 'marek', name: 'Marek Novák', text: 'Looks great 👍\nOne note on the header spacing for you', date: minutes(20), highlight: true, actions: ['like', 'copy'], reply: { id: 't1', name: 'Lucía Gómez', text: 'New mockups are up, dark mode too' } },
-			{ id: 't4', user: 'me', name: 'Me', text: 'I will fix it today', date: minutes(5), status: 'sent', tags: [{ text: 'edited', icon: 'ti ti-pencil' }] }
+			{ id: 't4', user: 'me', name: 'Me', text: 'I will fix it today', date: minutes(5), status: 'read', seen: 'Seen by Lucía Gómez', tags: [{ text: 'edited', icon: 'ti ti-pencil' }] }
 		];
 
 		SET('chat.support', support);

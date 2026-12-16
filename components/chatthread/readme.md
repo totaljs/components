@@ -6,7 +6,7 @@ version: 2
 darkmode: true
 license: https://www.totaljs.com/license/
 created: 2026-12-15 11:30
-updated: 2026-12-16 10:01
+updated: 2026-12-16 10:11
 jcomponent: v20
 ---
 
@@ -31,6 +31,7 @@ The model is an `Array` of messages, the oldest first:
 - `reactions` is an `Array` of `{ emoji, count, mine, title }` shown under the bubble: `mine` marks the reaction of the current user (pressed), `title` says who reacted (a tooltip, and screen readers hear it). A click executes `react`.
 - `actions` is an `Array` of action ids allowed for this message (see the `actions` configuration); without it every action is shown.
 - `status` (only for `me`): `sending` (a clock), `sent` (one tick) or `read` (two ticks); the shape tells it, not only the colour, and screen readers hear `sending`, `sent` or `read`.
+- `seen` (only for `me`) says who has read the message, e.g. `Seen by Ana and Marek`: the tooltip of the ticks, and screen readers hear it instead of the status.
 - The view follows new messages only when the user is already at the bottom or has just sent one; otherwise a "New messages" pill counts them and scrolls down on click. Older messages added at the beginning (history) keep the scroll position.
 - The list has the role `log` (`aria-live="polite"`) and can be focused to scroll with the keyboard.
 
