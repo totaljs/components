@@ -28,6 +28,7 @@ The model is an `Array` of messages, the oldest first:
 - `tags` is an `Array` of short labels shown before the time, a `String` or `{ text, icon }`, e.g. `[{ text: 'edited', icon: 'ti ti-pencil' }]`.
 - `highlight: true` marks the message (a mention of the current user): a coloured edge, and screen readers hear `highlighted` after the name.
 - `reply` is the message it answers, `{ id, name, text }` (plain text, shortened by the app): a quote at the top of the bubble; a click goes to that message (see `goto`).
+- `preview` is the preview of a link, `{ url, title, description, site, image }`: a card in the bubble that opens `url` in a new tab. The app makes it (a server reads the page, not the browser of the reader); `image` is an address of the app or `https`.
 - `reactions` is an `Array` of `{ emoji, count, mine, title }` shown under the bubble: `mine` marks the reaction of the current user (pressed), `title` says who reacted (a tooltip, and screen readers hear it). A click executes `react`.
 - `actions` is an `Array` of action ids allowed for this message (see the `actions` configuration); without it every action is shown.
 - `status` (only for `me`): `sending` (a clock), `sent` (one tick) or `read` (two ticks); the shape tells it, not only the colour, and screen readers hear `sending`, `sent` or `read`.

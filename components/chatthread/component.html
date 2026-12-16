@@ -936,6 +936,9 @@
 				var node = nodes['m' + id];
 				if (!node)
 					return false;
+				// The view stays here: a first render that comes later does not go to the bottom
+				first = false;
+				scrollnew = false;
 				var reduce = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
 				node.el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
 				node.el.classList.remove(cls + '-flash');
