@@ -1,12 +1,12 @@
 ---
 name: ChatThread
-description: Message thread with bubbles, avatars or initials, grouped messages, day separators, delivery ticks, files, actions per message, older messages, a typing indicator, a new messages pill and a composer, updated in real time
+description: Message thread with bubbles, avatars or initials, grouped messages, day separators, delivery ticks, files, replies, reactions, actions per message, a new messages line, older messages, a typing indicator, a new messages pill and a composer, updated in real time
 author: Gera G. Güiles
 version: 2
 darkmode: true
 license: https://www.totaljs.com/license/
 created: 2026-12-15 11:30
-updated: 2026-12-16 09:38
+updated: 2026-12-16 10:01
 jcomponent: v20
 ---
 
@@ -27,6 +27,8 @@ The model is an `Array` of messages, the oldest first:
 - `files` is an `Array` of `{ name, url, size, type, image, thumbnail }`: images (by `image: true`, the `type` or the extension) are shown as thumbnails, the other files as a link with the name and the size. `url` and `thumbnail` must be `http(s)://`, a path starting with `/` or `data:image/`, other files are left out.
 - `tags` is an `Array` of short labels shown before the time, a `String` or `{ text, icon }`, e.g. `[{ text: 'edited', icon: 'ti ti-pencil' }]`.
 - `highlight: true` marks the message (a mention of the current user): a coloured edge, and screen readers hear `highlighted` after the name.
+- `reply` is the message it answers, `{ id, name, text }` (plain text, shortened by the app): a quote at the top of the bubble; a click goes to that message (see `goto`).
+- `reactions` is an `Array` of `{ emoji, count, mine, title }` shown under the bubble: `mine` marks the reaction of the current user (pressed), `title` says who reacted (a tooltip, and screen readers hear it). A click executes `react`.
 - `actions` is an `Array` of action ids allowed for this message (see the `actions` configuration); without it every action is shown.
 - `status` (only for `me`): `sending` (a clock), `sent` (one tick) or `read` (two ticks); the shape tells it, not only the colour, and screen readers hear `sending`, `sent` or `read`.
 - The view follows new messages only when the user is already at the bottom or has just sent one; otherwise a "New messages" pill counts them and scrolls down on click. Older messages added at the beginning (history) keep the scroll position.
@@ -53,6 +55,15 @@ function onaction(action, message, component) {
 }
 ```
 
+__Replies and reactions__: the app keeps them in the model. To reply, add an action (e.g. `reply|ti ti-reply|Reply`), show the quoted message in its composer and send the new message with `reply`. To react, add an action that opens an emoji picker (the 4th argument of `action` is the button, to place the picker) and a `react` callback that adds or takes away the reaction of the current user.
+
+__New messages__: `newfrom` is the id of the first unread message. A line with the text of `newmessages` is shown before it and the thread opens there instead of at the bottom. When the app shows another conversation in the same thread it calls `component.reset()` first, so the new messages start at the bottom (or at the line) again.
+
+__Methods__:
+
+- `component.goto(id)` scrolls to a message, marks it for a moment and gives it the focus; returns `false` when the message is not in the list.
+- `component.reset()` the next messages are rendered like the first time: the view goes to the bottom or to `newfrom`.
+
 __Older messages__: with `more` and `hasmore: true` a button at the top of the list asks for older messages. The app adds them at the beginning of the model (the scroll position is kept) and sets `hasmore` to `false` when there are no more: `component.reconfigure({ hasmore: false })` or `SETTER('chatthread/reconfigure', { hasmore: false })`.
 
 __Typing indicator__: `typing` is the path of a `String` (a name), an `Array` of names or `true`; an empty value hides it. Example: `SET('chat.typing', ['Marta', 'Iván'])` shows "Marta and Iván are typing" (the names are joined with `Intl.ListFormat` in the language of the page).
@@ -67,7 +78,7 @@ __Configuration__:
 - `locale {String}` a language for the dates, example: `es-ES`; empty is the language of the page (default: `''`)
 - `placeholder {String}` the placeholder and accessible name of the text field (default: `Write a message`)
 - `button {String}` the accessible name of the send button (default: `Send`)
-- `newmessages {String}` the text of the pill (default: `New messages`)
+- `newmessages {String}` the text of the pill and of the line before the unread messages (default: `New messages`)
 - `typingtext {String}` the text of the typing indicator for one person, `{0}` is the name (default: `{0} is typing`)
 - `typingmany {String}` the text of the typing indicator for several people, `{0}` is the names (default: `{0} are typing`)
 - `sending {String}` the status for screen readers (default: `Sending`)
@@ -80,11 +91,15 @@ __Configuration__:
 - `hasmore {Boolean}` shows the button for older messages, needs `more` (default: `false`)
 - `moretext {String}` the text of the button for older messages (default: `Older messages`)
 - `highlighted {String}` what screen readers hear for a highlighted message (default: `Mentions you`)
+- `newfrom {String}` the id of the first unread message, see above (default: `''`)
+- `replyto {String}` what screen readers hear for the quote of a reply, `{0}` is the name (default: `Reply to {0}`)
 
 __Callbacks__:
 
 - `send {String}` link to a global `function(text, component)`, executed when the user sends a message; `text` is trimmed and never empty
-- `action {String}` link to a global `function(action, message, component)`, executed on the click of an action; `message` is the object of the model
+- `action {String}` link to a global `function(action, message, component, button)`, executed on the click of an action; `message` is the object of the model, `button` the element that was pressed
+- `react {String}` link to a global `function(emoji, message, component)`, executed on the click of a reaction
+- `goto {String}` link to a global `function(id, component)`, executed on the click of a quote whose message is not in the list (e.g. to load it)
 - `open {String}` link to a global `function(file, message, component)`, executed on the click of a file or an image instead of opening its link (with Ctrl, Cmd or Shift the link opens as usual); without it the link opens in a new tab
 - `more {String}` link to a global `function(component)`, executed on the click of the button for older messages
 

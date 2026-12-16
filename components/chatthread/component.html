@@ -35,7 +35,9 @@
 		.ui-chatthread-c4 { --cta: #2F6FB5; }
 		.ui-chatthread-c5 { --cta: #8A6200; }
 		.ui-chatthread-c6 { --cta: #C0392B; }
-		.ui-chatthread-bubble { max-width: min(78%, 520px); padding: 7px 10px 5px; border-radius: 16px; background: var(--ctother); overflow-wrap: anywhere; }
+		.ui-chatthread-body { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: min(78%, 520px); }
+		.ui-chatthread-mine .ui-chatthread-body { align-items: flex-end; }
+		.ui-chatthread-bubble { box-sizing: border-box; max-width: 100%; padding: 7px 10px 5px; border-radius: 16px; background: var(--ctother); overflow-wrap: anywhere; }
 		.ui-chatthread-msg:not(.ui-chatthread-first) .ui-chatthread-bubble { border-top-left-radius: 5px; }
 		.ui-chatthread-msg:not(.ui-chatthread-last) .ui-chatthread-bubble { border-bottom-left-radius: 5px; }
 		.ui-chatthread-author { margin-bottom: 2px; color: var(--cta, #5E5E5E); font-size: 12px; font-weight: 600; }
@@ -113,6 +115,33 @@
 		.ui-chatthread-tag + .ui-chatthread-tag::before, .ui-chatthread-tag + time::before { content: '·'; margin-right: 4px; }
 		.ui-chatthread-highlight .ui-chatthread-bubble { box-shadow: inset 3px 0 0 var(--cthl, #B87800); background: #FFF4D6; }
 
+		/* The quote of the message it replies to */
+		.ui-chatthread-quote { display: block; box-sizing: border-box; width: 100%; min-width: 120px; margin: 2px 0 5px; padding: 4px 8px 5px; border: 0; border-left: 3px solid currentColor; border-radius: 6px; background: rgba(0, 0, 0, .05); color: inherit; font: inherit; font-size: 12px; line-height: 1.35; text-align: left; cursor: pointer; }
+		.ui-chatthread-quote b { display: block; font-weight: 600; }
+		.ui-chatthread-quote span { display: -webkit-box; overflow: hidden; opacity: .85; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
+		.ui-chatthread-quote:hover { background: rgba(0, 0, 0, .08); }
+		.ui-chatthread-quote:focus-visible { outline: 2px solid var(--color); outline-offset: 1px; }
+		.ui-chatthread-mine .ui-chatthread-quote { background: rgba(255, 255, 255, .18); }
+		.ui-chatthread-mine .ui-chatthread-quote:hover { background: rgba(255, 255, 255, .26); }
+		.ui-chatthread-mine .ui-chatthread-quote:focus-visible { outline-color: currentColor; }
+
+		/* Reactions under the bubble */
+		.ui-chatthread-reactions { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 2px 0; }
+		.ui-chatthread-reactions:empty { display: none; }
+		.ui-chatthread-reaction { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; border: 1px solid #DCDCDC; border-radius: 13px; background: var(--ctbg); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+		.ui-chatthread-reaction span { color: #5E5E5E; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+		.ui-chatthread-reaction:hover { border-color: #B5B5B5; }
+		.ui-chatthread-reaction:focus-visible { outline: 2px solid var(--color); outline-offset: 1px; }
+		.ui-chatthread-reacted { border: 2px solid var(--color); padding: 0 7px; background: rgba(var(--rgb), .1); }
+		.ui-chatthread-reacted span { color: var(--color); }
+
+		/* "New messages": where the unread messages start */
+		.ui-chatthread-newline { display: flex; align-items: center; gap: 10px; margin: 12px 0 8px; color: #C2451A; font-size: 11px; font-weight: 700; }
+		.ui-chatthread-newline::before, .ui-chatthread-newline::after { content: ''; flex: 1 1 auto; height: 1px; background: currentColor; opacity: .5; }
+
+		/* A message reached from a quote */
+		.ui-chatthread-flash .ui-chatthread-bubble { animation: ui-chatthread-flash 1.6s ease-out; }
+
 		/* Actions of a message: shown on hover, on focus and on a tap */
 		.ui-chatthread-msg { position: relative; }
 		.ui-chatthread-msg:focus { outline: none; }
@@ -130,6 +159,11 @@
 			to { opacity: 1; transform: none; }
 		}
 
+		@keyframes ui-chatthread-flash {
+			0%, 40% { box-shadow: 0 0 0 3px rgba(var(--rgb), .55); }
+			100% { box-shadow: 0 0 0 3px rgba(var(--rgb), 0); }
+		}
+
 		@keyframes ui-chatthread-dot {
 			0%, 80%, 100% { opacity: .3; transform: none; }
 			40% { opacity: 1; transform: translateY(-3px); }
@@ -138,6 +172,7 @@
 		@media (prefers-reduced-motion: reduce) {
 			.ui-chatthread-new, .ui-chatthread-dots span { animation: none; }
 			.ui-chatthread-dots span { opacity: .7; }
+			.ui-chatthread-flash .ui-chatthread-bubble { animation: none; outline: 3px solid var(--color); outline-offset: 2px; }
 		}
 
 		.ui-dark .ui-chatthread { --ctbg: #252525; --ctother: #363636; border-color: #3A3A3A; color: #EDEDED; }
@@ -162,19 +197,28 @@
 		.ui-dark .ui-chatthread-highlight .ui-chatthread-bubble { --cthl: #F2B84B; background: #3D3320; }
 		.ui-dark .ui-chatthread-actions { border-color: #444; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }
 		.ui-dark .ui-chatthread-action { color: #ABABAB; }
+		.ui-dark .ui-chatthread-quote { background: rgba(255, 255, 255, .07); }
+		.ui-dark .ui-chatthread-quote:hover { background: rgba(255, 255, 255, .11); }
+		.ui-dark .ui-chatthread-reaction { border-color: #444; }
+		.ui-dark .ui-chatthread-reaction:hover { border-color: #666; }
+		.ui-dark .ui-chatthread-reaction span { color: #ABABAB; }
+		.ui-dark .ui-chatthread-reacted { border-color: var(--color); background: rgba(var(--rgb), .2); }
+		.ui-dark .ui-chatthread-reacted span { color: #EDEDED; }
+		.ui-dark .ui-chatthread-newline { color: #E0703F; }
 		.ui-dark .ui-chatthread-action:hover { background: rgba(255, 255, 255, .08); color: #EDEDED; }
 
 		@media (forced-colors: active) {
 			.ui-chatthread-bubble { border: 1px solid CanvasText; }
 			.ui-chatthread-highlight .ui-chatthread-bubble { border-left: 4px solid Highlight; }
-			.ui-chatthread-actions { border-color: CanvasText; }
+			.ui-chatthread-actions, .ui-chatthread-reaction { border-color: CanvasText; }
+			.ui-chatthread-reacted { border-color: Highlight; }
 		}
 
 	</style>
 
 	<script component>
 
-		COMPONENT('chatthread', 'label:;me:;height:360;group:5;typing:;locale:;placeholder:Write a message;button:Send;newmessages:New messages;typingtext:{0} is typing;typingmany:{0} are typing;sending:Sending;sent:Sent;read:Read;empty:No messages yet;maxlength:4000;disabled:false;send:;actions:;action:;open:;more:;hasmore:false;moretext:Older messages;highlighted:Mentions you', function(self, config, cls) {
+		COMPONENT('chatthread', 'label:;me:;height:360;group:5;typing:;locale:;placeholder:Write a message;button:Send;newmessages:New messages;typingtext:{0} is typing;typingmany:{0} are typing;sending:Sending;sent:Sent;read:Read;empty:No messages yet;maxlength:4000;disabled:false;send:;actions:;action:;open:;more:;hasmore:false;moretext:Older messages;highlighted:Mentions you;react:;goto:;newfrom:;replyto:Reply to {0}', function(self, config, cls) {
 
 			var cls2 = '.' + cls;
 			var STATUS = { sending: 'ti ti-clock', sent: 'ti ti-check', read: 'ti ti-check' };
@@ -186,6 +230,7 @@
 			var typingpath = '';
 			var actions = [];
 			var actionsig = '';
+			var scrollnew = false;
 
 			var esc = function(value) {
 				return (value == null ? '' : value + '').replace(/[&<>"']/g, function(c) {
@@ -297,6 +342,24 @@
 				return list;
 			};
 
+			var parsereply = function(value) {
+				if (!value || typeof(value) !== 'object' || value.id == null)
+					return null;
+				return { id: value.id + '', name: value.name == null ? '' : value.name + '', text: value.text == null ? '' : value.text + '' };
+			};
+
+			var parsereactions = function(value) {
+				var list = [];
+				if (value instanceof Array) {
+					for (var i = 0; i < value.length; i++) {
+						var r = value[i];
+						if (r && r.emoji && +r.count > 0)
+							list.push({ emoji: r.emoji + '', count: +r.count, mine: !!r.mine, title: r.title == null ? '' : r.title + '' });
+					}
+				}
+				return list;
+			};
+
 			var filesize = function(bytes) {
 				if (!bytes)
 					return '';
@@ -364,6 +427,8 @@
 					tags: parsetags(item.tags),
 					highlight: !!item.highlight,
 					actions: item.actions instanceof Array ? item.actions.map(String) : null,
+					reply: parsereply(item.reply),
+					reactions: parsereactions(item.reactions),
 						date: date,
 						status: STATUS[item.status] ? item.status : '',
 						mine: config.me !== '' && config.me != null && user === config.me + '',
@@ -388,14 +453,22 @@
 					files += filehtml(m.files[i]);
 				for (var j = 0; j < m.tags.length; j++)
 					tags += '<span class="{0}-tag">{1}{2}</span>'.format(cls, m.tags[j].icon ? '<i class="' + esc(m.tags[j].icon) + '" aria-hidden="true"></i>' : '', esc(m.tags[j].text));
+				var quote = '';
+				var reactions = '';
+				if (m.reply)
+					quote = '<button type="button" class="{0}-quote" data-reply="{1}" aria-label="{2}"><b aria-hidden="true">{3}</b><span aria-hidden="true">{4}</span></button>'.format(cls, esc(m.reply.id), esc((config.replyto || '{0}').format(m.reply.name) + ': ' + m.reply.text), esc(m.reply.name), esc(m.reply.text));
+				for (var k = 0; k < m.reactions.length; k++) {
+					var r = m.reactions[k];
+					reactions += '<button type="button" class="{0}-reaction{1}" data-emoji="{2}" aria-pressed="{3}" aria-label="{4}" title="{5}">{2}<span aria-hidden="true">{6}</span></button>'.format(cls, r.mine ? ' ' + cls + '-reacted' : '', esc(r.emoji), r.mine ? 'true' : 'false', esc(r.emoji + ' ' + r.count + (r.title ? ': ' + r.title : '')), esc(r.title), r.count);
+				}
 				// "html" is markup the app has already made safe; "text" is always escaped
-				return ('<div class="{0}-msg {0}-c{1}{2}{9}" data-key="{3}" tabindex="-1"><span class="{0}-avatar" aria-hidden="true">{4}</span><div class="{0}-bubble">' +
-					'<span class="{0}-sr">{5}{6}{10}: </span><div class="{0}-author" aria-hidden="true">{5}</div><div class="{0}-text{11}">{7}</div>{12}' +
-					'<div class="{0}-meta">{13}{8}<span class="{0}-status"></span></div></div><div class="{0}-actions">{14}</div></div>').format(
+				return ('<div class="{0}-msg {0}-c{1}{2}{9}" data-key="{3}" tabindex="-1"><span class="{0}-avatar" aria-hidden="true">{4}</span><div class="{0}-body"><div class="{0}-bubble">' +
+					'<span class="{0}-sr">{5}{6}{10}: </span><div class="{0}-author" aria-hidden="true">{5}</div>{15}<div class="{0}-text{11}">{7}</div>{12}' +
+					'<div class="{0}-meta">{13}{8}<span class="{0}-status"></span></div></div><div class="{0}-reactions">{16}</div></div><div class="{0}-actions">{14}</div></div>').format(
 					cls, colour(m.user), m.mine ? ' ' + cls + '-mine' : '', esc(m.key), avatar, esc(m.name), time ? ', ' + esc(time) : '', m.html ? m.html : linkify(m.text),
 					m.date ? '<time datetime="' + m.date.toISOString() + '" aria-hidden="true">' + esc(time) + '</time>' : '',
 					m.highlight ? ' ' + cls + '-highlight' : '', m.highlight && config.highlighted ? ', ' + esc(config.highlighted) : '', m.html ? ' ' + cls + '-html' : '',
-					files ? '<div class="' + cls + '-files">' + files + '</div>' : '', tags, actionshtml(m));
+					files ? '<div class="' + cls + '-files">' + files + '</div>' : '', tags, actionshtml(m), quote, reactions);
 			};
 
 			var setstatus = function(node, m) {
@@ -441,6 +514,7 @@
 				var lastday = '';
 				var gap = Math.max(0, config.group || 0) * 60000;
 				var refocus = null;
+				var newline = false;
 				var sigbase = config.me + '|' + locale() + '|' + actionsig + '|';
 
 				for (var i = 0; i < list.length; i++) {
@@ -470,7 +544,7 @@
 						return a && b && a.user === b.user && daykey(a.date) === daykey(b.date) && (!a.date || !b.date || Math.abs(b.date - a.date) <= gap);
 					};
 
-					var sig = sigbase + m.user + '|' + m.name + '|' + m.avatar + '|' + m.text + '|' + m.html + '|' + (m.date ? m.date.getTime() : '') + '|' + JSON.stringify([m.files, m.tags, m.highlight, m.actions]);
+					var sig = sigbase + m.user + '|' + m.name + '|' + m.avatar + '|' + m.text + '|' + m.html + '|' + (m.date ? m.date.getTime() : '') + '|' + JSON.stringify([m.files, m.tags, m.highlight, m.actions, m.reply, m.reactions]);
 					var node = nodes[m.key];
 
 					if (!node || node.sig !== sig) {
@@ -496,13 +570,21 @@
 						minelast = false;
 					}
 
+					if (config.newfrom != null && config.newfrom !== '' && m.item.id != null && m.item.id + '' === config.newfrom + '') {
+						order.push(els.newline);
+						newline = true;
+					}
+
 					node.item = m.item;
-					node.el.classList.toggle(cls + '-first', !same(prev, m));
+					node.el.classList.toggle(cls + '-first', !same(prev, m) || newline === true);
+					newline === true && (newline = 1);
 					node.el.classList.toggle(cls + '-last', !same(m, next));
 					setstatus(node, m);
 					seen[m.key] = 1;
 					order.push(node.el);
 				}
+
+				!newline && els.newline.parentNode && els.newline.parentNode.removeChild(els.newline);
 
 				if (config.more && config.hasmore)
 					order.unshift(els.more);
@@ -523,6 +605,16 @@
 				self.tclass(cls + '-isempty', !list.length);
 				self.tclass(cls + '-hasmore', !!(config.more && config.hasmore));
 
+				// Opened with unread messages: the view starts at the line "New messages"
+				if (scrollnew && newline && list.length) {
+					scrollnew = false;
+					var top = els.newline.getBoundingClientRect().top - log.getBoundingClientRect().top;
+					log.scrollTop += top - 12;
+					setpending(0);
+					first = false;
+					return;
+				}
+
 				// The view follows only when the user is at the bottom or has just sent a message, otherwise the pill counts the new ones
 				if (first || (added && (wasbottom || minelast)))
 					tobottom();
@@ -533,7 +625,9 @@
 				else if (wasbottom)
 					log.scrollTop = log.scrollHeight;
 
-				first = false;
+				// An empty thread (a conversation that is still loading) keeps the first render for its messages
+				if (list.length)
+					first = false;
 			};
 
 			var settyping = function(value) {
@@ -588,6 +682,19 @@
 				els.input = self.find(cls2 + '-input')[0];
 				els.button = self.find(cls2 + '-button')[0];
 				els.more = create('<button type="button" class="' + cls + '-more"><i class="ti ti-arrow-up" aria-hidden="true"></i><span></span></button>');
+				els.newline = create('<div class="' + cls + '-newline" role="separator"></div>');
+
+				self.event('click', cls2 + '-reaction', function(e) {
+					e.preventDefault();
+					var item = getitem(this);
+					item && config.react && self.EXEC(config.react, this.getAttribute('data-emoji'), item, self);
+				});
+
+				self.event('click', cls2 + '-quote', function(e) {
+					e.preventDefault();
+					var id = this.getAttribute('data-reply');
+					!self.goto(id) && config.goto && self.EXEC(config.goto, id, self);
+				});
 
 				self.event('click', cls2 + '-more', function() {
 					config.more && self.EXEC(config.more, self);
@@ -602,7 +709,7 @@
 				self.event('click', cls2 + '-action', function(e) {
 					e.preventDefault();
 					var item = getitem(this);
-					item && config.action && self.EXEC(config.action, this.getAttribute('data-action'), item, self);
+					item && config.action && self.EXEC(config.action, this.getAttribute('data-action'), item, self, this);
 				});
 
 				// With "open" the app shows the file (e.g. an image viewer), without it the link opens it
@@ -622,7 +729,7 @@
 				self.event('click', cls2 + '-bubble', function(e) {
 					if (e.target.closest('a,button'))
 						return;
-					var msg = this.parentNode;
+					var msg = this.closest(cls2 + '-msg');
 					var active = self.find(cls2 + '-active')[0];
 					active && active !== msg && active.classList.remove(cls + '-active');
 					msg.classList.toggle(cls + '-active');
@@ -719,6 +826,15 @@
 					case 'moretext':
 						els.more.querySelector('span').textContent = value || '';
 						break;
+					case 'newmessages':
+						els.newline.textContent = value || '';
+						els.newline.setAttribute('aria-label', value || '');
+						els.pilltext.textContent = value || '';
+						break;
+					case 'newfrom':
+						scrollnew = value != null && value !== '';
+						!init && render();
+						break;
 					case 'actions':
 						actions = parseactions(value);
 						actionsig = value || '';
@@ -735,9 +851,6 @@
 					case 'button':
 						els.button.setAttribute('aria-label', value || '');
 						els.button.setAttribute('title', value || '');
-						break;
-					case 'newmessages':
-						els.pilltext.textContent = value || '';
 						break;
 					case 'empty':
 						els.empty.textContent = value || '';
@@ -771,6 +884,7 @@
 					case 'sent':
 					case 'read':
 					case 'highlighted':
+					case 'replyto':
 						if (!init) {
 							for (var k in nodes)
 								nodes[k].sig = '';
@@ -782,6 +896,29 @@
 
 			self.setter = function() {
 				render();
+			};
+
+			// Scrolls to a message by its id, marks it for a moment and gives it the focus; false when it is not in the list
+			self.goto = function(id) {
+				var node = nodes['m' + id];
+				if (!node)
+					return false;
+				var reduce = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+				node.el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+				node.el.classList.remove(cls + '-flash');
+				void node.el.offsetWidth;
+				node.el.classList.add(cls + '-flash');
+				setTimeout(function() {
+					node.el.classList.remove(cls + '-flash');
+				}, 1600);
+				node.el.focus({ preventScroll: true });
+				return true;
+			};
+
+			// Another conversation: its first messages start at the bottom (or at "New messages"), like the first render
+			self.reset = function() {
+				first = true;
+				setpending(0);
 			};
 
 			self.destroy = function() {
@@ -796,7 +933,7 @@
 
 		<ui-component name="chatthread" path="chat.support" config="me:ana;height:150;typing:chat.supporttyping;send:onchatsend"></ui-component>
 
-		<ui-component name="chatthread" path="chat.team" config="me:me;height:320;placeholder:Message #design;send:onteamsend;group:10;actions:like|ti ti-thumbs-up|Like,copy|ti ti-copy|Copy the text,edit|ti ti-pencil|Edit;action:onteamaction;open:onteamopen;more:onteammore;hasmore:true">Design team</ui-component>
+		<ui-component name="chatthread" path="chat.team" config="me:me;height:320;placeholder:Message #design;send:onteamsend;group:10;actions:like|ti ti-thumbs-up|Like,copy|ti ti-copy|Copy the text,edit|ti ti-pencil|Edit;action:onteamaction;open:onteamopen;more:onteammore;hasmore:true;react:onteamreact;newfrom:t3">Design team</ui-component>
 
 		<ui-component name="chatthread" path="chat.archive" config="height:200;disabled:true;send:onteamsend">Archived chat</ui-component>
 
@@ -820,9 +957,9 @@
 		];
 
 		var team = [
-			{ id: 't1', user: 'lucia', name: 'Lucía Gómez', html: 'New mockups are up, <b>dark mode</b> too', date: minutes(40), actions: ['like', 'copy'] },
+			{ id: 't1', user: 'lucia', name: 'Lucía Gómez', html: 'New mockups are up, <b>dark mode</b> too', date: minutes(40), actions: ['like', 'copy'], reactions: [{ emoji: '🎉', count: 2, title: 'Marek Novák, Me', mine: true }, { emoji: '👀', count: 1, title: 'Marek Novák' }] },
 			{ id: 't2', user: 'lucia', name: 'Lucía Gómez', text: '', files: [{ name: 'mockup.svg', url: mockup, type: 'image/svg+xml' }, { name: 'notes.pdf', url: '/notes.pdf', size: 482113 }], date: minutes(39), actions: ['like'] },
-			{ id: 't3', user: 'marek', name: 'Marek Novák', text: 'Looks great 👍\nOne note on the header spacing for you', date: minutes(20), highlight: true, actions: ['like', 'copy'] },
+			{ id: 't3', user: 'marek', name: 'Marek Novák', text: 'Looks great 👍\nOne note on the header spacing for you', date: minutes(20), highlight: true, actions: ['like', 'copy'], reply: { id: 't1', name: 'Lucía Gómez', text: 'New mockups are up, dark mode too' } },
 			{ id: 't4', user: 'me', name: 'Me', text: 'I will fix it today', date: minutes(5), status: 'sent', tags: [{ text: 'edited', icon: 'ti ti-pencil' }] }
 		];
 
@@ -862,6 +999,21 @@
 				});
 			else if (action === 'copy')
 				navigator.clipboard && navigator.clipboard.writeText(message.text || '');
+			SET('chat.team', team);
+		}
+
+		// A click on a reaction adds it or takes it away
+		function onteamreact(emoji, message, component) {
+			team = team.map(function(m) {
+				if (m.id !== message.id)
+					return m;
+				var reactions = (m.reactions || []).map(function(r) {
+					return r.emoji === emoji ? $.extend({}, r, { mine: !r.mine, count: r.count + (r.mine ? -1 : 1) }) : r;
+				}).filter(function(r) {
+					return r.count > 0;
+				});
+				return $.extend({}, m, { reactions: reactions });
+			});
 			SET('chat.team', team);
 		}
 
