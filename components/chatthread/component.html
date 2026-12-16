@@ -101,8 +101,9 @@
 		.ui-chatthread-html blockquote { margin: 2px 0 6px; padding-left: 10px; border-left: 3px solid currentColor; opacity: .85; }
 		.ui-chatthread-files { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
 		.ui-chatthread-text:empty + .ui-chatthread-files { margin-top: 0; }
-		.ui-chatthread-image { display: block; border-radius: 10px; background: rgba(0, 0, 0, .06); overflow: hidden; cursor: zoom-in; }
-		.ui-chatthread-image img { display: block; max-width: min(260px, 100%); max-height: 220px; object-fit: cover; }
+		/* The width limit is on the box: on the picture its width came from the height and left a strip beside it */
+		.ui-chatthread-image { display: block; max-width: min(260px, 100%); border-radius: 10px; background: rgba(0, 0, 0, .06); overflow: hidden; cursor: zoom-in; }
+		.ui-chatthread-image img { display: block; max-width: 100%; max-height: 220px; object-fit: cover; }
 		.ui-chatthread-file { display: inline-flex; align-items: center; gap: 8px; box-sizing: border-box; max-width: 100%; min-height: 40px; padding: 6px 12px 6px 10px; border-radius: 10px; background: rgba(0, 0, 0, .06); color: inherit; text-decoration: none; }
 		.ui-chatthread-file i { font-size: 18px; opacity: .8; }
 		.ui-chatthread-file span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
