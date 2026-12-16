@@ -1840,7 +1840,7 @@
 			<button type="button" onclick="failnext = true; SET('walk2.route', { points: GET('walk.route').points, mode: 'bike' })">Failing request</button>
 		</div>
 
-		<ui-component name="routemap" path="walk2.route" config="height:380;route:exampleroute;modes:foot,bike;locale:es-ES;empty:Añade dos o más puntos para ver una ruta;car:Coche;bike:Bici;foot:A pie;travel:Modo;loading:Calculando la ruta…;error:No se pudo calcular la ruta;retry:Reintentar;stepslabel:Indicaciones;start:salida;end:destino;stop:parada;fit:Ver toda la ruta;map:Mapa;zoomin:Acercar;zoomout:Alejar">Paseo por el Madrid de los Austrias</ui-component>
+		<ui-component name="routemap" path="walk2.route" config="height:380;route:exampleroute;modes:foot,bike;foot:On foot;bike:Cycling;stepslabel:Directions;fit:Show the whole route">A walk through Habsburg Madrid (custom texts)</ui-component>
 
 		<div style="margin-top:20px">
 			<ui-component name="routemap" path="run.route" config="height:320;draggable:true;change:onroutechange">Morning run (no routing service: straight lines, drag the points)</ui-component>

@@ -1911,7 +1911,7 @@
 
 		<ui-component name="locationpicker" path="*meeting.place" config="height:300;center:41.3874,2.1686;zoom:12;required:true;change:ondeliverychange">Meeting point: click the map, drag the pin or use your location (the address is looked up only then)</ui-component>
 
-		<ui-component name="locationpicker" path="*sensor.position" config="height:220;reverse:false;latitude:Latitud;longitude:Longitud;locate:Usar mi ubicación;clear:Borrar;marker:Punto elegido;map:Mapa;zoomin:Acercar;zoomout:Alejar">Sensor (coordinates only, Spanish texts)</ui-component>
+		<ui-component name="locationpicker" path="*sensor.position" config="height:220;reverse:false;locate:Find me;clear:Remove;marker:Sensor position">Sensor (coordinates only, custom texts)</ui-component>
 
 		<ui-component name="locationpicker" path="*order.warehouse" config="height:180;disabled:true">Warehouse (disabled)</ui-component>
 
@@ -1920,10 +1920,10 @@
 	<script>
 
 		// A static address: the example sends no request to Nominatim when it opens
-		SET('*order.delivery', { lat: 40.413780, lon: -3.692127, name: 'Museo Nacional del Prado, Paseo del Prado, Jerónimos, Retiro, Madrid, Comunidad de Madrid, 28014, España', address: { country: 'España', countrycode: 'ES', region: 'Comunidad de Madrid', city: 'Madrid', postalcode: '28014', street: 'Paseo del Prado', housenumber: '' } });
+		SET('*order.delivery', { lat: 40.413780, lon: -3.692127, name: 'Museo Nacional del Prado, Paseo del Prado, Jerónimos, Retiro, Madrid, Comunidad de Madrid, 28014, Spain', address: { country: 'Spain', countrycode: 'ES', region: 'Comunidad de Madrid', city: 'Madrid', postalcode: '28014', street: 'Paseo del Prado', housenumber: '' } });
 		SET('*meeting.place', null);
 		SET('*sensor.position', { lat: 43.462774, lon: -3.805000 });
-		SET('*order.warehouse', { lat: 41.655530, lon: -0.878380, name: 'Plaza del Pilar, Casco Histórico, Zaragoza, Aragón, 50003, España', address: { country: 'España', countrycode: 'ES', region: 'Aragón', city: 'Zaragoza', postalcode: '50003', street: 'Plaza del Pilar', housenumber: '' } });
+		SET('*order.warehouse', { lat: 41.655530, lon: -0.878380, name: 'Plaza del Pilar, Casco Histórico, Zaragoza, Aragón, 50003, Spain', address: { country: 'Spain', countrycode: 'ES', region: 'Aragón', city: 'Zaragoza', postalcode: '50003', street: 'Plaza del Pilar', housenumber: '' } });
 
 		function ondeliverychange(value, component) {
 			// value is null, { lat, lon } or { lat, lon, name, address: { country, countrycode, region, city, postalcode, street, housenumber } }

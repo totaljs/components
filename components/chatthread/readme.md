@@ -1,12 +1,12 @@
 ---
 name: ChatThread
-description: Message thread with bubbles, avatars or initials, grouped messages, day separators, delivery ticks, a typing indicator, a new messages pill and a composer, updated in real time
+description: Message thread with bubbles, avatars or initials, grouped messages, day separators, delivery ticks, files, actions per message, older messages, a typing indicator, a new messages pill and a composer, updated in real time
 author: Gera G. Güiles
-version: 1
+version: 2
 darkmode: true
 license: https://www.totaljs.com/license/
 created: 2026-12-15 11:30
-updated: 2026-12-15 11:30
+updated: 2026-12-16 09:38
 jcomponent: v20
 ---
 
@@ -23,6 +23,11 @@ The model is an `Array` of messages, the oldest first:
 - `id` keeps the identity of a message. Only new or edited messages are created; the status and the grouping change in place, so pushing a message and `SET()`ting the array again is cheap and a screen reader hears only the new message.
 - `user` is the id of the author and is compared with `me`; `name` is shown (default: the `user`); `avatar` is the URL of an image (`http(s)://`, a path starting with `/` or `data:image/`), without it the initials are shown on a colour picked from the user id.
 - `text` is plain text: line breaks are kept, `http(s)://` links become links (opened in a new tab with `rel="noopener noreferrer nofollow"`) and everything else is escaped.
+- `html` is used instead of `text` when the app renders the content itself (Markdown, mentions). **The component inserts it as it is: the app must sanitize it** (allowed tags and attributes only, safe links). Never put what a user typed into `html` without that.
+- `files` is an `Array` of `{ name, url, size, type, image, thumbnail }`: images (by `image: true`, the `type` or the extension) are shown as thumbnails, the other files as a link with the name and the size. `url` and `thumbnail` must be `http(s)://`, a path starting with `/` or `data:image/`, other files are left out.
+- `tags` is an `Array` of short labels shown before the time, a `String` or `{ text, icon }`, e.g. `[{ text: 'edited', icon: 'ti ti-pencil' }]`.
+- `highlight: true` marks the message (a mention of the current user): a coloured edge, and screen readers hear `highlighted` after the name.
+- `actions` is an `Array` of action ids allowed for this message (see the `actions` configuration); without it every action is shown.
 - `status` (only for `me`): `sending` (a clock), `sent` (one tick) or `read` (two ticks); the shape tells it, not only the colour, and screen readers hear `sending`, `sent` or `read`.
 - The view follows new messages only when the user is already at the bottom or has just sent one; otherwise a "New messages" pill counts them and scrolls down on click. Older messages added at the beginning (history) keep the scroll position.
 - The list has the role `log` (`aria-live="polite"`) and can be focused to scroll with the keyboard.
@@ -36,13 +41,27 @@ function onsend(text, component) {
 }
 ```
 
+__Actions of a message__: `actions` lists the buttons, `action` receives the click. They appear on hover, when the message has the focus and on a tap (touch screens). With the keyboard: focus the list, the arrows move between the messages (`Home`, `End` to the first and the last), `Tab` reaches the actions of the focused message and `Escape` goes back to the message.
+
+```html
+<ui-component name="chatthread" path="chat.messages" config="me:ana;actions:like|ti ti-thumbs-up|Like,edit|ti ti-pencil|Edit;action:onaction"></ui-component>
+```
+
+```js
+function onaction(action, message, component) {
+	// action: "like" or "edit", message: the object of the model
+}
+```
+
+__Older messages__: with `more` and `hasmore: true` a button at the top of the list asks for older messages. The app adds them at the beginning of the model (the scroll position is kept) and sets `hasmore` to `false` when there are no more: `component.reconfigure({ hasmore: false })` or `SETTER('chatthread/reconfigure', { hasmore: false })`.
+
 __Typing indicator__: `typing` is the path of a `String` (a name), an `Array` of names or `true`; an empty value hides it. Example: `SET('chat.typing', ['Marta', 'Iván'])` shows "Marta and Iván are typing" (the names are joined with `Intl.ListFormat` in the language of the page).
 
 __Configuration__:
 
 - `label {String}` the title when the content of the tag is empty; it is the accessible name of the log (default: `''`)
 - `me {String}` the `user` of the current user, its messages are on the right (default: `''`)
-- `height {Number}` the height of the message list in pixels (default: `360`)
+- `height {Number}` the height of the message list in pixels; `0` fills the height of the parent (default: `360`)
 - `group {Number}` consecutive messages of one user within this count of minutes are grouped; `0` groups only messages with the same time (default: `5`)
 - `typing {String}` the path of the typing indicator, see above (default: `''`)
 - `locale {String}` a language for the dates, example: `es-ES`; empty is the language of the page (default: `''`)
@@ -57,9 +76,16 @@ __Configuration__:
 - `empty {String}` the text when there are no messages (default: `No messages yet`)
 - `maxlength {Number}` the maximum length of a message, `0` is no limit (default: `4000`)
 - `disabled {Boolean}` disables the composer (default: `false`)
+- `actions {String}` the actions of the messages, `id|icon|label` separated by commas, e.g. `copy|ti ti-copy|Copy,edit|ti ti-pencil|Edit` (default: `''`)
+- `hasmore {Boolean}` shows the button for older messages, needs `more` (default: `false`)
+- `moretext {String}` the text of the button for older messages (default: `Older messages`)
+- `highlighted {String}` what screen readers hear for a highlighted message (default: `Mentions you`)
 
 __Callbacks__:
 
 - `send {String}` link to a global `function(text, component)`, executed when the user sends a message; `text` is trimmed and never empty
+- `action {String}` link to a global `function(action, message, component)`, executed on the click of an action; `message` is the object of the model
+- `open {String}` link to a global `function(file, message, component)`, executed on the click of a file or an image instead of opening its link (with Ctrl, Cmd or Shift the link opens as usual); without it the link opens in a new tab
+- `more {String}` link to a global `function(component)`, executed on the click of the button for older messages
 
 __Runtime__: jComponent v20, no dependencies.
