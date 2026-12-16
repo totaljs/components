@@ -111,6 +111,20 @@
 		.ui-chatthread-file:hover { text-decoration: underline; }
 		.ui-chatthread-mine .ui-chatthread-file, .ui-chatthread-mine .ui-chatthread-html pre, .ui-chatthread-mine .ui-chatthread-html code { background: rgba(255, 255, 255, .18); }
 		.ui-chatthread-mine .ui-chatthread-image:focus-visible, .ui-chatthread-mine .ui-chatthread-file:focus-visible { outline-color: currentColor; }
+
+		/* The preview of a link */
+		.ui-chatthread-preview { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: 340px; margin: 6px 0 2px; overflow: hidden; border-left: 3px solid var(--color); border-radius: 8px; background: rgba(0, 0, 0, .05); color: inherit; text-decoration: none; }
+		.ui-chatthread-preview:hover { background: rgba(0, 0, 0, .08); }
+		.ui-chatthread-preview:focus-visible { outline: 2px solid var(--color); outline-offset: 1px; }
+		.ui-chatthread-preview img { display: block; width: 100%; max-height: 180px; object-fit: cover; background: rgba(0, 0, 0, .06); }
+		.ui-chatthread-preview span { display: block; padding: 0 10px; }
+		.ui-chatthread-preview-site { padding-top: 7px !important; font-size: 11px; font-weight: 600; opacity: .75; }
+		.ui-chatthread-preview-title { padding-top: 2px !important; font-size: 13px; font-weight: 600; line-height: 1.3; }
+		.ui-chatthread-preview-description { display: -webkit-box !important; overflow: hidden; margin: 2px 0 0; font-size: 12px; line-height: 1.35; opacity: .85; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+		.ui-chatthread-preview > span:last-child { padding-bottom: 8px; }
+		.ui-chatthread-mine .ui-chatthread-preview { border-left-color: currentColor; background: rgba(255, 255, 255, .18); }
+		.ui-chatthread-mine .ui-chatthread-preview:hover { background: rgba(255, 255, 255, .26); }
+		.ui-chatthread-mine .ui-chatthread-preview:focus-visible { outline-color: currentColor; }
 		.ui-chatthread-tag { display: inline-flex; align-items: center; gap: 3px; }
 		.ui-chatthread-tag + .ui-chatthread-tag::before, .ui-chatthread-tag + time::before { content: '·'; margin-right: 4px; }
 		.ui-chatthread-highlight .ui-chatthread-bubble { box-shadow: inset 3px 0 0 var(--cthl, #B87800); background: #FFF4D6; }
@@ -193,6 +207,8 @@
 		.ui-dark .ui-chatthread-pill:focus-visible { outline-color: #EDEDED; }
 		.ui-dark .ui-chatthread-more { border-color: #444; }
 		.ui-dark .ui-chatthread-more:hover { background: rgba(255, 255, 255, .06); }
+		.ui-dark .ui-chatthread-preview { background: rgba(255, 255, 255, .07); }
+		.ui-dark .ui-chatthread-preview:hover { background: rgba(255, 255, 255, .11); }
 		.ui-dark .ui-chatthread-image, .ui-dark .ui-chatthread-file, .ui-dark .ui-chatthread-html pre, .ui-dark .ui-chatthread-html code { background: rgba(255, 255, 255, .08); }
 		.ui-dark .ui-chatthread-highlight .ui-chatthread-bubble { --cthl: #F2B84B; background: #3D3320; }
 		.ui-dark .ui-chatthread-actions { border-color: #444; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }
@@ -342,6 +358,12 @@
 				return list;
 			};
 
+			var parsepreview = function(value) {
+				if (!value || typeof(value) !== 'object' || !(/^https?:\/\//i).test(value.url || '') || !value.title)
+					return null;
+				return { url: value.url + '', title: value.title + '', description: value.description == null ? '' : value.description + '', site: value.site == null ? '' : value.site + '', image: issafe(value.image) ? value.image + '' : '' };
+			};
+
 			var parsereply = function(value) {
 				if (!value || typeof(value) !== 'object' || value.id == null)
 					return null;
@@ -428,6 +450,7 @@
 					highlight: !!item.highlight,
 					actions: item.actions instanceof Array ? item.actions.map(String) : null,
 					reply: parsereply(item.reply),
+					preview: parsepreview(item.preview),
 					reactions: parsereactions(item.reactions),
 						date: date,
 						status: STATUS[item.status] ? item.status : '',
@@ -462,14 +485,17 @@
 					var r = m.reactions[k];
 					reactions += '<button type="button" class="{0}-reaction{1}" data-emoji="{2}" aria-pressed="{3}" aria-label="{4}" title="{5}">{2}<span aria-hidden="true">{6}</span></button>'.format(cls, r.mine ? ' ' + cls + '-reacted' : '', esc(r.emoji), r.mine ? 'true' : 'false', esc(r.emoji + ' ' + r.count + (r.title ? ': ' + r.title : '')), esc(r.title), r.count);
 				}
+				var preview = '';
+				if (m.preview)
+					preview = '<a class="{0}-preview" href="{1}" target="_blank" rel="noopener noreferrer nofollow">{2}<span class="{0}-preview-site">{3}</span><span class="{0}-preview-title">{4}</span>{5}</a>'.format(cls, esc(m.preview.url), m.preview.image ? '<img src="' + esc(m.preview.image) + '" alt="" loading="lazy" />' : '', esc(m.preview.site), esc(m.preview.title), m.preview.description ? '<span class="' + cls + '-preview-description">' + esc(m.preview.description) + '</span>' : '');
 				// "html" is markup the app has already made safe; "text" is always escaped
 				return ('<div class="{0}-msg {0}-c{1}{2}{9}" data-key="{3}" tabindex="-1"><span class="{0}-avatar" aria-hidden="true">{4}</span><div class="{0}-body"><div class="{0}-bubble">' +
-					'<span class="{0}-sr">{5}{6}{10}: </span><div class="{0}-author" aria-hidden="true">{5}</div>{15}<div class="{0}-text{11}">{7}</div>{12}' +
+					'<span class="{0}-sr">{5}{6}{10}: </span><div class="{0}-author" aria-hidden="true">{5}</div>{15}<div class="{0}-text{11}">{7}</div>{17}{12}' +
 					'<div class="{0}-meta">{13}{8}<span class="{0}-status"></span></div></div><div class="{0}-reactions">{16}</div></div><div class="{0}-actions">{14}</div></div>').format(
 					cls, colour(m.user), m.mine ? ' ' + cls + '-mine' : '', esc(m.key), avatar, esc(m.name), time ? ', ' + esc(time) : '', m.html ? m.html : linkify(m.text),
 					m.date ? '<time datetime="' + m.date.toISOString() + '" aria-hidden="true">' + esc(time) + '</time>' : '',
 					m.highlight ? ' ' + cls + '-highlight' : '', m.highlight && config.highlighted ? ', ' + esc(config.highlighted) : '', m.html ? ' ' + cls + '-html' : '',
-					files ? '<div class="' + cls + '-files">' + files + '</div>' : '', tags, actionshtml(m), quote, reactions);
+					files ? '<div class="' + cls + '-files">' + files + '</div>' : '', tags, actionshtml(m), quote, reactions, preview);
 			};
 
 			var setstatus = function(node, m) {
@@ -551,7 +577,7 @@
 						return a && b && a.user === b.user && daykey(a.date) === daykey(b.date) && (!a.date || !b.date || Math.abs(b.date - a.date) <= gap);
 					};
 
-					var sig = sigbase + m.user + '|' + m.name + '|' + m.avatar + '|' + m.text + '|' + m.html + '|' + (m.date ? m.date.getTime() : '') + '|' + JSON.stringify([m.files, m.tags, m.highlight, m.actions, m.reply, m.reactions]);
+					var sig = sigbase + m.user + '|' + m.name + '|' + m.avatar + '|' + m.text + '|' + m.html + '|' + (m.date ? m.date.getTime() : '') + '|' + JSON.stringify([m.files, m.tags, m.highlight, m.actions, m.reply, m.reactions, m.preview]);
 					var node = nodes[m.key];
 
 					if (!node || node.sig !== sig) {
@@ -959,7 +985,7 @@
 			{ id: 1, user: 'marta', name: 'Marta Ruiz', text: 'Hi! My order has not arrived yet.', date: minutes(60 * 26) },
 			{ id: 2, user: 'ana', name: 'Ana', text: 'Sorry about that, let me check.', date: minutes(60 * 25.9), status: 'read' },
 			{ id: 3, user: 'marta', name: 'Marta Ruiz', text: 'Thanks, it is order 1042', date: minutes(12) },
-			{ id: 4, user: 'marta', name: 'Marta Ruiz', text: 'Tracking: https://example.com/track/1042.', date: minutes(11) },
+			{ id: 4, user: 'marta', name: 'Marta Ruiz', text: 'Tracking: https://example.com/track/1042.', date: minutes(11), preview: { url: 'https://example.com/track/1042', site: 'example.com', title: 'Parcel 1042: out for delivery', description: 'Last scan at 07:40 in the local depot. Delivery window 14:00 to 18:00.' } },
 			{ id: 5, user: 'ana', name: 'Ana', text: 'It is out for delivery, it arrives today <b>before 18:00</b>.', date: minutes(2), status: 'read' }
 		];
 
