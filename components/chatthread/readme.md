@@ -6,7 +6,7 @@ version: 2
 darkmode: true
 license: https://www.totaljs.com/license/
 created: 2026-12-15 11:30
-updated: 2026-12-16 10:11
+updated: 2026-12-16 10:40
 jcomponent: v20
 ---
 
@@ -29,6 +29,7 @@ The model is an `Array` of messages, the oldest first:
 - `highlight: true` marks the message (a mention of the current user): a coloured edge, and screen readers hear `highlighted` after the name.
 - `reply` is the message it answers, `{ id, name, text }` (plain text, shortened by the app): a quote at the top of the bubble; a click goes to that message (see `goto`).
 - `preview` is the preview of a link, `{ url, title, description, site, image }`: a card in the bubble that opens `url` in a new tab. The app makes it (a server reads the page, not the browser of the reader); `image` is an address of the app or `https`.
+- `thread` is the thread of answers of the message, `{ count, text, title }`, e.g. `{ count: 3, text: '3 replies', title: 'last today 10:20' }`: a button under the bubble that executes `thread` (the app opens the thread somewhere else). Screen readers hear `text` and `title`.
 - `reactions` is an `Array` of `{ emoji, count, mine, title }` shown under the bubble: `mine` marks the reaction of the current user (pressed), `title` says who reacted (a tooltip, and screen readers hear it). A click executes `react`.
 - `actions` is an `Array` of action ids allowed for this message (see the `actions` configuration); without it every action is shown.
 - `status` (only for `me`): `sending` (a clock), `sent` (one tick) or `read` (two ticks); the shape tells it, not only the colour, and screen readers hear `sending`, `sent` or `read`.
@@ -101,6 +102,7 @@ __Callbacks__:
 - `send {String}` link to a global `function(text, component)`, executed when the user sends a message; `text` is trimmed and never empty
 - `action {String}` link to a global `function(action, message, component, button)`, executed on the click of an action; `message` is the object of the model, `button` the element that was pressed
 - `react {String}` link to a global `function(emoji, message, component)`, executed on the click of a reaction
+- `thread {String}` link to a global `function(message, component)`, executed on the click of the replies of a thread
 - `goto {String}` link to a global `function(id, component)`, executed on the click of a quote whose message is not in the list (e.g. to load it)
 - `open {String}` link to a global `function(file, message, component)`, executed on the click of a file or an image instead of opening its link (with Ctrl, Cmd or Shift the link opens as usual); without it the link opens in a new tab
 - `more {String}` link to a global `function(component)`, executed on the click of the button for older messages

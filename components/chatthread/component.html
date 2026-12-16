@@ -142,6 +142,11 @@
 		/* Reactions under the bubble */
 		.ui-chatthread-reactions { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 2px 0; }
 		.ui-chatthread-reactions:empty { display: none; }
+		.ui-chatthread-thread { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin: 4px 2px 0; padding: 4px 10px; border: 1px solid #DCDCDC; border-radius: 13px; background: var(--ctbg); color: var(--color); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+		.ui-chatthread-thread span { overflow: hidden; color: #5E5E5E; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+		.ui-chatthread-thread:hover { border-color: #B5B5B5; }
+		.ui-chatthread-thread:focus-visible { outline: 2px solid var(--color); outline-offset: 1px; }
+		.ui-chatthread-mine .ui-chatthread-thread { align-self: flex-end; }
 		.ui-chatthread-reaction { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; border: 1px solid #DCDCDC; border-radius: 13px; background: var(--ctbg); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
 		.ui-chatthread-reaction span { color: #5E5E5E; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 		.ui-chatthread-reaction:hover { border-color: #B5B5B5; }
@@ -218,6 +223,8 @@
 		.ui-dark .ui-chatthread-reaction { border-color: #444; }
 		.ui-dark .ui-chatthread-reaction:hover { border-color: #666; }
 		.ui-dark .ui-chatthread-reaction span { color: #ABABAB; }
+		.ui-dark .ui-chatthread-thread { border-color: #444; }
+		.ui-dark .ui-chatthread-thread span { color: #ABABAB; }
 		.ui-dark .ui-chatthread-reacted { border-color: var(--color); background: rgba(var(--rgb), .2); }
 		.ui-dark .ui-chatthread-reacted span { color: #EDEDED; }
 		.ui-dark .ui-chatthread-newline { color: #E0703F; }
@@ -226,7 +233,7 @@
 		@media (forced-colors: active) {
 			.ui-chatthread-bubble { border: 1px solid CanvasText; }
 			.ui-chatthread-highlight .ui-chatthread-bubble { border-left: 4px solid Highlight; }
-			.ui-chatthread-actions, .ui-chatthread-reaction { border-color: CanvasText; }
+			.ui-chatthread-actions, .ui-chatthread-reaction, .ui-chatthread-thread { border-color: CanvasText; }
 			.ui-chatthread-reacted { border-color: Highlight; }
 		}
 
@@ -234,7 +241,7 @@
 
 	<script component>
 
-		COMPONENT('chatthread', 'label:;me:;height:360;group:5;typing:;locale:;placeholder:Write a message;button:Send;newmessages:New messages;typingtext:{0} is typing;typingmany:{0} are typing;sending:Sending;sent:Sent;read:Read;empty:No messages yet;maxlength:4000;disabled:false;send:;actions:;action:;open:;more:;hasmore:false;moretext:Older messages;highlighted:Mentions you;react:;goto:;newfrom:;replyto:Reply to {0}', function(self, config, cls) {
+		COMPONENT('chatthread', 'label:;me:;height:360;group:5;typing:;locale:;placeholder:Write a message;button:Send;newmessages:New messages;typingtext:{0} is typing;typingmany:{0} are typing;sending:Sending;sent:Sent;read:Read;empty:No messages yet;maxlength:4000;disabled:false;send:;actions:;action:;open:;more:;hasmore:false;moretext:Older messages;highlighted:Mentions you;react:;goto:;thread:;newfrom:;replyto:Reply to {0}', function(self, config, cls) {
 
 			var cls2 = '.' + cls;
 			var STATUS = { sending: 'ti ti-clock', sent: 'ti ti-check', read: 'ti ti-check' };
@@ -382,6 +389,13 @@
 				return list;
 			};
 
+			// Replies of a thread under the bubble: { count, text, title }
+			var parsethread = function(value) {
+				if (!value || typeof(value) !== 'object' || !(+value.count > 0))
+					return null;
+				return { count: +value.count, text: value.text == null ? '' : value.text + '', title: value.title == null ? '' : value.title + '' };
+			};
+
 			var filesize = function(bytes) {
 				if (!bytes)
 					return '';
@@ -452,6 +466,7 @@
 					reply: parsereply(item.reply),
 					preview: parsepreview(item.preview),
 					reactions: parsereactions(item.reactions),
+					thread: parsethread(item.thread),
 						date: date,
 						status: STATUS[item.status] ? item.status : '',
 						seen: item.seen == null ? '' : item.seen + '',
@@ -485,17 +500,20 @@
 					var r = m.reactions[k];
 					reactions += '<button type="button" class="{0}-reaction{1}" data-emoji="{2}" aria-pressed="{3}" aria-label="{4}" title="{5}">{2}<span aria-hidden="true">{6}</span></button>'.format(cls, r.mine ? ' ' + cls + '-reacted' : '', esc(r.emoji), r.mine ? 'true' : 'false', esc(r.emoji + ' ' + r.count + (r.title ? ': ' + r.title : '')), esc(r.title), r.count);
 				}
+				var thread = '';
+				if (m.thread)
+					thread = '<button type="button" class="{0}-thread" aria-label="{1}"><i class="ti ti-comments" aria-hidden="true"></i>{2}{3}</button>'.format(cls, esc(m.thread.text + (m.thread.title ? ', ' + m.thread.title : '')), esc(m.thread.text), m.thread.title ? '<span aria-hidden="true">' + esc(m.thread.title) + '</span>' : '');
 				var preview = '';
 				if (m.preview)
 					preview = '<a class="{0}-preview" href="{1}" target="_blank" rel="noopener noreferrer nofollow">{2}<span class="{0}-preview-site">{3}</span><span class="{0}-preview-title">{4}</span>{5}</a>'.format(cls, esc(m.preview.url), m.preview.image ? '<img src="' + esc(m.preview.image) + '" alt="" loading="lazy" />' : '', esc(m.preview.site), esc(m.preview.title), m.preview.description ? '<span class="' + cls + '-preview-description">' + esc(m.preview.description) + '</span>' : '');
 				// "html" is markup the app has already made safe; "text" is always escaped
 				return ('<div class="{0}-msg {0}-c{1}{2}{9}" data-key="{3}" tabindex="-1"><span class="{0}-avatar" aria-hidden="true">{4}</span><div class="{0}-body"><div class="{0}-bubble">' +
 					'<span class="{0}-sr">{5}{6}{10}: </span><div class="{0}-author" aria-hidden="true">{5}</div>{15}<div class="{0}-text{11}">{7}</div>{17}{12}' +
-					'<div class="{0}-meta">{13}{8}<span class="{0}-status"></span></div></div><div class="{0}-reactions">{16}</div></div><div class="{0}-actions">{14}</div></div>').format(
+					'<div class="{0}-meta">{13}{8}<span class="{0}-status"></span></div></div><div class="{0}-reactions">{16}</div>{18}</div><div class="{0}-actions">{14}</div></div>').format(
 					cls, colour(m.user), m.mine ? ' ' + cls + '-mine' : '', esc(m.key), avatar, esc(m.name), time ? ', ' + esc(time) : '', m.html ? m.html : linkify(m.text),
 					m.date ? '<time datetime="' + m.date.toISOString() + '" aria-hidden="true">' + esc(time) + '</time>' : '',
 					m.highlight ? ' ' + cls + '-highlight' : '', m.highlight && config.highlighted ? ', ' + esc(config.highlighted) : '', m.html ? ' ' + cls + '-html' : '',
-					files ? '<div class="' + cls + '-files">' + files + '</div>' : '', tags, actionshtml(m), quote, reactions, preview);
+					files ? '<div class="' + cls + '-files">' + files + '</div>' : '', tags, actionshtml(m), quote, reactions, preview, thread);
 			};
 
 			var setstatus = function(node, m) {
@@ -577,7 +595,7 @@
 						return a && b && a.user === b.user && daykey(a.date) === daykey(b.date) && (!a.date || !b.date || Math.abs(b.date - a.date) <= gap);
 					};
 
-					var sig = sigbase + m.user + '|' + m.name + '|' + m.avatar + '|' + m.text + '|' + m.html + '|' + (m.date ? m.date.getTime() : '') + '|' + JSON.stringify([m.files, m.tags, m.highlight, m.actions, m.reply, m.reactions, m.preview]);
+					var sig = sigbase + m.user + '|' + m.name + '|' + m.avatar + '|' + m.text + '|' + m.html + '|' + (m.date ? m.date.getTime() : '') + '|' + JSON.stringify([m.files, m.tags, m.highlight, m.actions, m.reply, m.reactions, m.preview, m.thread]);
 					var node = nodes[m.key];
 
 					if (!node || node.sig !== sig) {
@@ -721,6 +739,12 @@
 					e.preventDefault();
 					var item = getitem(this);
 					item && config.react && self.EXEC(config.react, this.getAttribute('data-emoji'), item, self);
+				});
+
+				self.event('click', cls2 + '-thread', function(e) {
+					e.preventDefault();
+					var item = getitem(this);
+					item && config.thread && self.EXEC(config.thread, item, self);
 				});
 
 				self.event('click', cls2 + '-quote', function(e) {
@@ -969,7 +993,7 @@
 
 		<ui-component name="chatthread" path="chat.support" config="me:ana;height:150;typing:chat.supporttyping;send:onchatsend"></ui-component>
 
-		<ui-component name="chatthread" path="chat.team" config="me:me;height:320;placeholder:Message #design;send:onteamsend;group:10;actions:like|ti ti-thumbs-up|Like,copy|ti ti-copy|Copy the text,edit|ti ti-pencil|Edit;action:onteamaction;open:onteamopen;more:onteammore;hasmore:true;react:onteamreact;newfrom:t3">Design team</ui-component>
+		<ui-component name="chatthread" path="chat.team" config="me:me;height:320;placeholder:Message #design;send:onteamsend;group:10;actions:like|ti ti-thumbs-up|Like,copy|ti ti-copy|Copy the text,edit|ti ti-pencil|Edit;action:onteamaction;open:onteamopen;more:onteammore;hasmore:true;react:onteamreact;thread:onteamthread;newfrom:t3">Design team</ui-component>
 
 		<ui-component name="chatthread" path="chat.archive" config="height:200;disabled:true;send:onteamsend">Archived chat</ui-component>
 
@@ -993,7 +1017,7 @@
 		];
 
 		var team = [
-			{ id: 't1', user: 'lucia', name: 'Lucía Gómez', html: 'New mockups are up, <b>dark mode</b> too', date: minutes(40), actions: ['like', 'copy'], reactions: [{ emoji: '🎉', count: 2, title: 'Marek Novák, Me', mine: true }, { emoji: '👀', count: 1, title: 'Marek Novák' }] },
+			{ id: 't1', user: 'lucia', name: 'Lucía Gómez', html: 'New mockups are up, <b>dark mode</b> too', date: minutes(40), actions: ['like', 'copy'], reactions: [{ emoji: '🎉', count: 2, title: 'Marek Novák, Me', mine: true }, { emoji: '👀', count: 1, title: 'Marek Novák' }], thread: { count: 3, text: '3 replies', title: 'last 10 minutes ago' } },
 			{ id: 't2', user: 'lucia', name: 'Lucía Gómez', text: '', files: [{ name: 'mockup.svg', url: mockup, type: 'image/svg+xml' }, { name: 'notes.pdf', url: '/notes.pdf', size: 482113 }], date: minutes(39), actions: ['like'] },
 			{ id: 't3', user: 'marek', name: 'Marek Novák', text: 'Looks great 👍\nOne note on the header spacing for you', date: minutes(20), highlight: true, actions: ['like', 'copy'], reply: { id: 't1', name: 'Lucía Gómez', text: 'New mockups are up, dark mode too' } },
 			{ id: 't4', user: 'me', name: 'Me', text: 'I will fix it today', date: minutes(5), status: 'read', seen: 'Seen by Lucía Gómez', tags: [{ text: 'edited', icon: 'ti ti-pencil' }] }
@@ -1036,6 +1060,11 @@
 			else if (action === 'copy')
 				navigator.clipboard && navigator.clipboard.writeText(message.text || '');
 			SET('chat.team', team);
+		}
+
+		// The app opens the thread in its own panel; here it only says so
+		function onteamthread(message) {
+			SET('chat.threadinfo', 'Thread of ' + message.name);
 		}
 
 		// A click on a reaction adds it or takes it away
