@@ -165,9 +165,10 @@
 		.ui-chatthread-msg { position: relative; }
 		.ui-chatthread-msg:focus { outline: none; }
 		.ui-chatthread-msg:focus-visible .ui-chatthread-bubble { outline: 2px solid var(--color); outline-offset: 2px; }
-		.ui-chatthread-actions { display: inline-flex; flex: 0 0 auto; align-self: center; gap: 2px; padding: 2px; border: 1px solid #E3E3E3; border-radius: 8px; background: var(--ctbg); box-shadow: 0 2px 8px rgba(0, 0, 0, .08); visibility: hidden; opacity: 0; transition: opacity .12s; }
+		/* It floats over the top corner of the bubble: in the flow it took the width of the bubble on a phone or in a narrow panel */
+		.ui-chatthread-actions { position: absolute; z-index: 2; top: -14px; left: 36px; display: inline-flex; gap: 2px; padding: 2px; border: 1px solid #E3E3E3; border-radius: 8px; background: var(--ctbg); box-shadow: 0 2px 8px rgba(0, 0, 0, .08); visibility: hidden; opacity: 0; transition: opacity .12s; }
 		.ui-chatthread-actions:empty { display: none; }
-		.ui-chatthread-mine .ui-chatthread-actions { order: -1; }
+		.ui-chatthread-mine .ui-chatthread-actions { left: auto; right: 0; }
 		.ui-chatthread-msg:hover .ui-chatthread-actions, .ui-chatthread-msg:focus-within .ui-chatthread-actions, .ui-chatthread-active .ui-chatthread-actions { visibility: visible; opacity: 1; }
 		.ui-chatthread-action { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #5E5E5E; font-size: 13px; cursor: pointer; }
 		.ui-chatthread-action:hover { background: rgba(0, 0, 0, .06); color: #1F1F1F; }
