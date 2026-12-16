@@ -356,7 +356,7 @@
 					iso === country && ready();
 				};
 				var xhr = new XMLHttpRequest();
-				xhr.open('GET', (config.url || ((DEF.cdn || 'https://cdn.componentator.com') + '/j-address-{0}.json')).format(iso.toLowerCase()));
+				xhr.open('GET', (config.url || ((DEF.cdn || 'https://cdn.componentator.com') + '/addressinput/j-address-{0}.json')).format(iso.toLowerCase()));
 				xhr.timeout = 30000;
 				xhr.onload = function() {
 					var obj = null;

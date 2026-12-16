@@ -6,7 +6,7 @@ version: 1
 darkmode: true
 license: https://www.totaljs.com/license/
 created: 2026-12-16 07:52
-updated: 2026-12-16 07:52
+updated: 2026-12-16 08:25
 jcomponent: v20
 ---
 
@@ -47,10 +47,12 @@ __Data__:
 The regions and places of a country are read once, when the person goes into the postal code, the city or the region (or at once from `data`), from:
 
 ```
-config.url || ((DEF.cdn || 'https://cdn.componentator.com') + '/j-address-{0}.json')
+config.url || ((DEF.cdn || 'https://cdn.componentator.com') + '/addressinput/j-address-{0}.json')
 ```
 
-`{0}` is the ISO code in lower case (`j-address-es.json`). A file that does not exist (404), a network error or an invalid file leave the fields as free text; the browser itself logs the failed request in its console.
+`{0}` is the ISO code in lower case (`addressinput/j-address-es.json`). A file that does not exist (404), a network error or an invalid file leave the fields as free text; the browser itself logs the failed request in its console.
+
+The files of the 125 countries of GeoNames are in the folder `cdn/addressinput/` of the repository (built from the GeoNames postal codes, CC BY 4.0).
 
 The files are made from the [GeoNames](https://www.geonames.org/) postal code data, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): the credit is required, so the component shows "Data from GeoNames" with a link above the fields whenever the data of the country is used. Apps that host their own files keep it (or put their own source in `credit` of the file).
 
@@ -83,7 +85,7 @@ __Configuration__:
 - `country {String}` ISO code of the default country, example: `ES`; empty is the region of the language (default: `''`)
 - `preferred {String}` ISO codes of the countries at the top of the list, separated with commas, example: `ES,PT,FR` (default: `''`)
 - `locale {String}` a language for the names of the countries, example: `es-ES`; empty is the language of the page or of the browser (default: `''`)
-- `url {String}` URL of the data files with `{0}` for the country code in lower case, example: `/address/{0}.json`; empty is `j-address-{0}.json` of `DEF.cdn` (default: `''`)
+- `url {String}` URL of the data files with `{0}` for the country code in lower case, example: `/address/{0}.json`; empty is `addressinput/j-address-{0}.json` of `DEF.cdn` (default: `''`)
 - `data {String}` a path to the data of one or more countries, read before `url` (default: `''`)
 - `street2 {Boolean}` shows the second line of the street, next to the first one (default: `true`)
 - `disabled {Boolean}` disables every field (default: `false`)
