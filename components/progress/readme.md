@@ -6,11 +6,13 @@ version: 1
 darkmode: true
 license: https://www.totaljs.com/license/
 created: 2016-05-05 14:31
-updated: 2023-02-01 11:07
+updated: 2026-12-17 10:11
 jcomponent: v19,v20
 ---
 
 # Progress
+
+- the color is taken from the CSS variable `--color`
 
 __Configuration__:
 
