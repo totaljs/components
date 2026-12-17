@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body style="padding:12px">
+
+	<style component>
+
+		.ui-skiplinks-list { position: fixed; top: 8px; left: 8px; z-index: 2147483000; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0; padding: 8px; border-radius: var(--radius); background: #FFF; box-shadow: 0 6px 24px rgba(0, 0, 0, .2); font-size: 15px; line-height: 1.3; animation: ui-skiplinks-in .15s ease-out; }
+
+		/* Hidden until a link gets the focus, still in the tab order and read by screen readers */
+		.ui-skiplinks:not(:focus-within):not(.ui-skiplinks-visible) .ui-skiplinks-list { width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; box-shadow: none; animation: none; }
+		.ui-skiplinks-empty { display: none; }
+
+		/* visible:true: always shown, in the flow of the page */
+		.ui-skiplinks-visible .ui-skiplinks-list { position: static; flex-direction: row; flex-wrap: wrap; gap: 4px; padding: 0 0 4px; background: transparent; box-shadow: none; animation: none; }
+
+		.ui-skiplinks-link { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 6px 14px; border-radius: var(--radius); background: #1F1F1F; color: #FFF; font-weight: 600; text-decoration: none; white-space: nowrap; }
+		.ui-skiplinks-link[hidden] { display: none; }
+		.ui-skiplinks-link i { font-size: 13px; }
+		.ui-skiplinks-link:hover { text-decoration: underline; }
+		.ui-skiplinks-link:focus { outline: 3px solid var(--color); outline-offset: 2px; text-decoration: underline; }
+		.ui-skiplinks-link:focus:not(:focus-visible) { outline: none; }
+
+		.ui-dark .ui-skiplinks-list { background: #2A2A2A; box-shadow: 0 6px 24px rgba(0, 0, 0, .6); }
+		.ui-dark .ui-skiplinks-visible .ui-skiplinks-list { background: transparent; box-shadow: none; }
+		.ui-dark .ui-skiplinks-link { background: #F2F2F2; color: #141414; }
+
+		@keyframes ui-skiplinks-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+		@media (pointer: coarse) {
+			.ui-skiplinks-link { min-height: 44px; }
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.ui-skiplinks-list { animation: none; }
+		}
+
+		@media (forced-colors: active) {
+			.ui-skiplinks-list { border: 2px solid CanvasText; background: Canvas; }
+			.ui-skiplinks-link { border: 1px solid LinkText; background: Canvas; color: LinkText; }
+			.ui-skiplinks-link:focus { outline: 3px solid Highlight; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('skiplinks', 'label:Skip to main content;target:main,[role=main];links:;offset:0;header:;visible:false;exec:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var items = [];
+			var list;
+			var observer;
+			var labelhtml;
+			var focused = null; // { el, tabindex, margin, blur }
+
+			var number = function(value) {
+				return value === '' || value == null || isNaN(+value) ? 0 : +value;
+			};
+
+			// "main", "#content" or a CSS selector; an id without "#" works too
+			var resolve = function(target) {
+				if (!target)
+					return null;
+				if (typeof target !== 'string')
+					return target.nodeType === 1 ? target : null;
+				target = target.trim();
+				if ((/^[A-Za-z][\w-]*$/).test(target)) {
+					var byid = document.getElementById(target);
+					if (byid)
+						return byid;
+				}
+				try {
+					return document.querySelector(target);
+				} catch (e) {
+					return null;
+				}
+			};
+
+			// A target exists when it is in the page, rendered and not inert
+			var available = function(el) {
+				return !!(el && el.isConnected && el.getClientRects().length && !el.closest('[inert]') && !self.dom.contains(el));
+			};
+
+			var labeltext = function() {
+				// The content of the tag first (it can hold markup), then config.label
+				var tmp = document.createElement('div');
+				tmp.innerHTML = labelhtml || config.label || '';
+				return (tmp.textContent || '').trim();
+			};
+
+			// "Skip to navigation=#nav|Skip to search=#search"
+			var parselinks = function(value) {
+				var arr = [];
+				String(value || '').split('|').forEach(function(part) {
+					var index = part.indexOf('=');
+					if (index > 0) {
+						var name = part.substring(0, index).trim();
+						var target = part.substring(index + 1).trim();
+						name && target && arr.push({ name: name, target: target });
+					}
+				});
+				return arr;
+			};
+
+			var source = function(value) {
+				if (value instanceof Array && value.length)
+					return value;
+				var arr = parselinks(config.links);
+				return arr.length ? arr : [{ name: labeltext(), target: config.target }];
+			};
+
+			var check = function() {
+				var any = false;
+				var links = list.children;
+				for (var i = 0; i < links.length; i++) {
+					var ok = available(resolve(items[i] && items[i].target));
+					if (links[i].hidden === ok)
+						links[i].hidden = !ok;
+					ok && (any = true);
+				}
+				self.tclass(cls + '-empty', !any);
+			};
+
+			var release = function() {
+				if (!focused)
+					return;
+				var f = focused;
+				focused = null;
+				f.el.removeEventListener('blur', f.blur);
+				if (f.tabindex)
+					f.el.removeAttribute('tabindex');
+				f.el.style.scrollMarginTop = f.margin;
+			};
+
+			// Moves the focus with JavaScript. The URL is not changed on purpose: with jRouting a new "#hash"
+			// is a route (NAV.hashtags) or a new history entry, and NAV.clientside() would redirect the link.
+			self.go = function(index) {
+
+				var item = items[index];
+				var el = item && resolve(item.target);
+
+				if (!available(el)) {
+					check();
+					return false;
+				}
+
+				release();
+
+				var f = focused = { el: el, tabindex: false, margin: el.style.scrollMarginTop };
+
+				// A target that cannot take the focus gets tabindex="-1" until it loses the focus
+				if (el.tabIndex < 0 && !el.hasAttribute('tabindex')) {
+					el.setAttribute('tabindex', '-1');
+					f.tabindex = true;
+				}
+
+				// A fixed or sticky header must not cover the target
+				var offset = number(config.offset);
+				var header = config.header ? resolve(config.header) : null;
+				if (header && header.getClientRects().length)
+					offset += header.getBoundingClientRect().height;
+
+				el.style.scrollMarginTop = offset + 'px';
+
+				f.blur = function() {
+					focused === f && release();
+				};
+
+				el.addEventListener('blur', f.blur);
+				el.focus({ preventScroll: true });
+
+				var reduce = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+				el.scrollIntoView ? el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' }) : null;
+
+				config.exec && self.EXEC(config.exec, el, item, self);
+				return true;
+			};
+
+			self.make = function() {
+
+				labelhtml = self.html().trim();
+				self.aclass(cls);
+				self.html('<div class="{0}-list"></div>'.format(cls));
+				list = self.find(cls2 + '-list')[0];
+
+				self.event('click', cls2 + '-link', function(e) {
+					e.preventDefault();
+					e.stopPropagation();
+					self.go(+this.getAttribute('data-index'));
+				});
+
+				// Targets of a single page application come and go: the links follow them
+				if (W.MutationObserver) {
+					observer = new MutationObserver(function() {
+						setTimeout2(self.ID + 'check', check, 250);
+					});
+					observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'style', 'inert'] });
+				}
+
+				// Without a path there is no model and the setter is not called: the links come from the configuration
+				!self.path && render(null);
+			};
+
+			var render = function(value) {
+
+				items = source(value);
+				list.textContent = '';
+
+				for (var i = 0; i < items.length; i++) {
+					var item = items[i];
+					var target = typeof item.target === 'string' ? item.target.trim() : '';
+					var a = document.createElement('a');
+					a.className = cls + '-link';
+					// A real link for screen readers; a click never changes the URL (see self.go)
+					a.setAttribute('href', (/^#[A-Za-z][\w-]*$/).test(target) ? target : (/^[A-Za-z][\w-]*$/).test(target) && document.getElementById(target) ? '#' + target : '#');
+					a.setAttribute('data-index', i);
+					if (item.icon) {
+						var icon = document.createElement('i');
+						icon.className = self.icon(item.icon);
+						icon.setAttribute('aria-hidden', 'true');
+						a.appendChild(icon);
+					}
+					a.appendChild(document.createTextNode(item.name || labeltext()));
+					list.appendChild(a);
+				}
+
+				check();
+			};
+
+			// Public: SETTER('skiplinks/check') checks the targets now (the observer does it 250 ms after a change)
+			self.check = check;
+
+			self.setter = function(value) {
+				render(value);
+			};
+
+			self.configure = function(key, value, init) {
+				switch (key) {
+					case 'visible':
+						self.tclass(cls + '-visible', !!value);
+						break;
+					case 'label':
+					case 'target':
+					case 'links':
+						!init && render(self.path ? self.get() : null);
+						break;
+				}
+			};
+
+			self.destroy = function() {
+				observer && observer.disconnect();
+				observer = null;
+				clearTimeout2(self.ID + 'check');
+				release();
+			};
+
+		});
+
+	</script>
+
+	<style>
+		.demo { max-width: 520px; border: 1px solid #DADADA; border-radius: var(--radius); font-size: 13px; color: #1F1F1F; }
+		.demo-header { position: sticky; top: 0; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid #DADADA; background: #F7F7F7; }
+		.demo-header nav a { margin-right: 8px; color: inherit; }
+		.demo-header input { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid #C8C8C8; border-radius: var(--radius); font: inherit; }
+		.demo main { padding: 6px 10px; }
+		.demo main h1 { margin: 0 0 4px; font-size: 15px; }
+		.demo main p { margin: 0; color: #555; }
+		.demo-note { margin: 10px 0 0; font-size: 12px; color: #555; }
+		.ui-dark .demo { border-color: #3A3A3A; color: #EDEDED; }
+		.ui-dark .demo-header { border-color: #3A3A3A; background: #252525; }
+		.ui-dark .demo-header input { border-color: #4A4A4A; background: #1E1E1E; color: inherit; }
+		.ui-dark .demo main p, .ui-dark .demo-note { color: #ABABAB; }
+	</style>
+
+	<!-- Example: visible:true shows the links as they look when they get the focus (only for this demo) -->
+	<ui-component name="skiplinks" path="page.skip" config="visible:true;header:.demo-header;exec:onskip"></ui-component>
+
+	<div class="demo">
+		<div class="demo-header">
+			<nav id="demo-nav" aria-label="Main"><a href="#products">Products</a><a href="#help">Help</a></nav>
+			<input id="demo-search" type="search" aria-label="Search" placeholder="Search" />
+		</div>
+		<main>
+			<h1>Spring catalogue</h1>
+			<p>Sofas, lamps and rugs.</p>
+		</main>
+	</div>
+
+	<p class="demo-note">In a real page the component is the first element of &lt;body&gt; and stays hidden until Tab:</p>
+
+	<!-- Example: the usual instance, hidden until it gets the focus; one link to <main> -->
+	<ui-component name="skiplinks">Skip to the catalogue</ui-component>
+
+	<script>
+
+		SET('page.skip', [
+			{ name: 'Skip to main content', target: 'main', icon: 'ti ti-arrow-down' },
+			{ name: 'Skip to navigation', target: '#demo-nav' },
+			{ name: 'Skip to search', target: 'demo-search' },
+			// There is no #filters on this page: the link is hidden
+			{ name: 'Skip to filters', target: '#filters' }
+		]);
+
+		// A global function linked from "config" (exec:onskip)
+		function onskip(element, item, component) {
+			// e.g. count which skip links are used
+		}
+
+	</script>
+
+</body>
+</html>

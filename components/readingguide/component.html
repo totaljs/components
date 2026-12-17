@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body style="padding: 12px">
+
+	<style component>
+
+		.ui-readingguide { display: inline-block; vertical-align: middle; }
+		.ui-readingguide-button { display: inline-flex; align-items: center; gap: .5em; min-height: 44px; margin: 0; padding: 0 1em 0 .8em; border: 1px solid #8A8A8A; border-radius: var(--radius); background: #FFF; color: #1F1F1F; font: inherit; font-size: 15px; cursor: pointer; }
+		.ui-readingguide-button:hover { background: rgba(var(--rgb), .08); }
+		.ui-readingguide-button:focus-visible { outline: 3px solid var(--color); outline-offset: 1px; }
+		.ui-readingguide-button[aria-pressed="true"] { border: 2px solid var(--color); padding: 0 calc(1em - 1px) 0 calc(.8em - 1px); background: rgba(var(--rgb), .12); font-weight: 700; }
+		.ui-readingguide-mark { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 1.15em; height: 1.15em; border: 2px solid #757575; border-radius: 3px; font-size: .85em; color: transparent; }
+		.ui-readingguide-button[aria-pressed="true"] .ui-readingguide-mark { border-color: var(--color); background: var(--color); color: #FFF; }
+		.ui-readingguide-mark .ti { font-size: .75em; }
+		.ui-readingguide-sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+		/* The guide over the page: it never takes a click */
+		.ui-readingguide-overlay { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; pointer-events: none; contain: strict; }
+		.ui-readingguide-overlay[hidden] { display: none; }
+		.ui-readingguide-overlay > div { position: absolute; left: 0; right: 0; top: 0; will-change: transform; pointer-events: none; }
+		.ui-readingguide-overlay .ui-readingguide-band { box-sizing: border-box; }
+		.ui-readingguide-line .ui-readingguide-shade { display: none; }
+		.ui-readingguide-line .ui-readingguide-band { border-top: 1px solid rgba(0, 0, 0, .35); border-bottom: 2px solid rgba(0, 0, 0, .55); }
+		.ui-readingguide-mask .ui-readingguide-shade { height: 100%; }
+		.ui-dark .ui-readingguide-line .ui-readingguide-band { border-top-color: rgba(255, 255, 255, .35); border-bottom-color: rgba(255, 255, 255, .6); }
+
+		.ui-dark .ui-readingguide-button { border-color: #8E8E8E; background: #252525; color: #EDEDED; }
+		.ui-dark .ui-readingguide-button[aria-pressed="true"] { border-color: var(--color); background: rgba(var(--rgb), .28); color: #FFF; }
+		.ui-dark .ui-readingguide-button:hover { background-color: rgba(255, 255, 255, .08); }
+		.ui-dark .ui-readingguide-mark { border-color: #9E9E9E; }
+
+		/* High contrast: no tint and no dimming (the system would paint them opaque), two lines around the band */
+		@media (forced-colors: active) {
+			.ui-readingguide-overlay .ui-readingguide-shade { display: none; }
+			.ui-readingguide-overlay .ui-readingguide-band { background: transparent !important; opacity: 1 !important; border-top: 3px solid Highlight; border-bottom: 3px solid Highlight; }
+			.ui-readingguide-button[aria-pressed="true"] { border-color: Highlight; }
+			.ui-readingguide-button[aria-pressed="true"] .ui-readingguide-mark { border-color: Highlight; background: Highlight; color: Canvas; forced-color-adjust: none; }
+			.ui-readingguide-button:focus-visible { outline-color: Highlight; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('readingguide', 'label:Reading guide;mode:line;height:44;color:;opacity:;button:false;icon:ti ti-ruler;touch:true;announce:true;on:Reading guide on;off:Reading guide off;change:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var els = {};
+			var labelhtml = '';
+			var enabled = false;
+			var frame = 0;
+			var y = 0;
+			var pointerat = 0;
+
+			var encode = function(value) {
+				return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+			};
+
+			var height = function() {
+				var h = +config.height;
+				return h >= 8 && h <= 400 ? h : 44;
+			};
+
+			// A page zoomed with the CSS "zoom" (e.g. A11yPanel with scale:zoom) moves the overlay in zoomed pixels
+			var zoom = function() {
+				var z = parseFloat(getComputedStyle(document.documentElement).zoom);
+				return z > 0 ? z : 1;
+			};
+
+			var draw = function() {
+				frame = 0;
+				var z = zoom();
+				var h = height();
+				var top = y / z - h / 2;
+				els.band.style.transform = 'translateY(' + top + 'px)';
+				els.top.style.transform = 'translateY(calc(' + top + 'px - 100%))';
+				els.bottom.style.transform = 'translateY(' + (top + h) + 'px)';
+			};
+
+			var move = function(value) {
+				y = value;
+				if (!frame)
+					frame = requestAnimationFrame(draw);
+			};
+
+			var onpointer = function(e) {
+				if (e.pointerType === 'touch' && !config.touch)
+					return;
+				pointerat = Date.now();
+				move(e.clientY);
+			};
+
+			// The keyboard: the focused element, or the caret in an editable text
+			var target = function(el) {
+				if (!el || el === document.body || el === document.documentElement || !el.getBoundingClientRect)
+					return;
+				var rect = el.getBoundingClientRect();
+				var h = height() * zoom();
+				move(rect.height <= h * 1.5 ? rect.top + rect.height / 2 : rect.top + h / 2);
+			};
+
+			var onfocus = function(e) {
+				Date.now() - pointerat > 300 && target(e.target);
+			};
+
+			var onselection = function() {
+				if (Date.now() - pointerat < 300)
+					return;
+				var sel = window.getSelection && window.getSelection();
+				if (!sel || !sel.rangeCount || !sel.isCollapsed)
+					return;
+				var node = sel.focusNode;
+				var el = node && (node.nodeType === 1 ? node : node.parentNode);
+				if (!el || !el.isContentEditable)
+					return;
+				var rects = sel.getRangeAt(0).getClientRects();
+				if (rects.length)
+					move(rects[0].top + rects[0].height / 2);
+				else
+					target(el);
+			};
+
+			var announce = function(text) {
+				if (!config.announce)
+					return;
+				els.live.textContent = '';
+				setTimeout2(self.ID + 'announce', function() {
+					els.live.textContent = text || '';
+				}, 100);
+			};
+
+			var toggle = function(value) {
+				self.modify(value);
+				config.change && self.EXEC(config.change, value, self);
+				announce(value ? config.on : config.off);
+			};
+
+			var onkey = function(e) {
+				if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing)
+					return;
+				// Escape closes a dialog first
+				if (document.querySelector('dialog[open],[aria-modal="true"]'))
+					return;
+				toggle(false);
+			};
+
+			var listen = function(on) {
+				var fn = on ? 'addEventListener' : 'removeEventListener';
+				var passive = on ? { passive: true, capture: true } : true;
+				window[fn]('pointermove', onpointer, passive);
+				window[fn]('pointerdown', onpointer, passive);
+				document[fn]('focusin', onfocus, true);
+				document[fn]('selectionchange', onselection);
+				document[fn]('keydown', onkey);
+			};
+
+			var colours = function() {
+				var mask = config.mode === 'mask';
+				var color = config.color || (mask ? '#000' : '#FFD54F');
+				var opacity = +config.opacity;
+				if (!(opacity > 0 && opacity <= 1))
+					opacity = mask ? 0.55 : 0.35;
+				els.overlay.className = cls + '-overlay ' + cls + '-' + (mask ? 'mask' : 'line');
+				els.band.style.height = height() + 'px';
+				els.band.style.background = mask ? 'transparent' : color;
+				els.band.style.opacity = mask ? '' : opacity;
+				els.top.style.background = els.bottom.style.background = color;
+				els.top.style.opacity = els.bottom.style.opacity = opacity;
+				enabled && draw();
+			};
+
+			var render = function() {
+				var label = labelhtml || encode(config.label);
+				if (config.button) {
+					self.html('<button type="button" class="{0}-button" aria-pressed="false"><span class="{0}-mark" aria-hidden="true"><i class="ti ti-check"></i></span><i class="{1}" aria-hidden="true"></i><span>{2}</span></button><span class="{0}-sr" aria-live="polite"></span>'.format(cls, encode(self.icon(config.icon || 'ti ti-ruler')), label));
+				} else
+					self.html('<span class="{0}-sr" aria-live="polite"></span>'.format(cls));
+				els.button = self.find(cls2 + '-button')[0];
+				els.live = self.find(cls2 + '-sr')[0];
+				self.tclass(cls + '-nobutton', !config.button);
+				els.button && els.button.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+			};
+
+			self.make = function() {
+
+				labelhtml = self.dom.innerHTML.trim();
+				self.aclass(cls);
+
+				// The overlay lives in <body>, so no transform of a parent moves it
+				els.overlay = document.createElement('div');
+				els.overlay.setAttribute('aria-hidden', 'true');
+				els.overlay.hidden = true;
+				els.overlay.innerHTML = '<div class="{0}-shade"></div><div class="{0}-band"></div><div class="{0}-shade"></div>'.format(cls);
+				els.top = els.overlay.children[0];
+				els.band = els.overlay.children[1];
+				els.bottom = els.overlay.children[2];
+				document.body.appendChild(els.overlay);
+
+				y = window.innerHeight / 2;
+
+				render();
+				colours();
+
+				self.event('click', cls2 + '-button', function() {
+					toggle(!enabled);
+				});
+			};
+
+			self.setter = function(value) {
+				var on = !!value;
+				els.button && els.button.setAttribute('aria-pressed', on ? 'true' : 'false');
+				if (on === enabled)
+					return;
+				enabled = on;
+				els.overlay.hidden = !on;
+				listen(on);
+				on && draw();
+			};
+
+			self.configure = function(key, value, init) {
+				if (init || !els.overlay)
+					return;
+				switch (key) {
+					case 'mode':
+					case 'height':
+					case 'color':
+					case 'opacity':
+						colours();
+						break;
+					case 'label':
+					case 'button':
+					case 'icon':
+						render();
+						break;
+				}
+			};
+
+			self.destroy = function() {
+				enabled && listen(false);
+				enabled = false;
+				frame && cancelAnimationFrame(frame);
+				frame = 0;
+				els.overlay && els.overlay.parentNode && els.overlay.parentNode.removeChild(els.overlay);
+			};
+
+		});
+
+	</script>
+
+	<div style="max-width: 560px; font-size: 15px; line-height: 1.6">
+
+		<ui-component name="readingguide" path="*guide" config="button:true;mode:line;change:onguide">Reading guide</ui-component>
+
+		<p style="margin-top: 12px">The library opens at nine every weekday. Move the pointer over the lines or press Tab to move through the links: the band follows you and keeps your place in the text.</p>
+
+		<p>Read the <a href="#rules">reading room rules</a>, <a href="#hours">opening hours</a> and <a href="#events">events this month</a>.</p>
+
+		<p>Press <kbd>Escape</kbd> to turn the guide off.</p>
+
+		<p><ui-component name="readingguide" path="*mask" config="button:true;mode:mask;height:60">Focus mask</ui-component></p>
+
+	</div>
+
+	<script>
+
+		SET('*guide', true);
+		SET('*mask', false);
+
+		function onguide(value, component) {
+			// e.g. remember the choice of the visitor
+		}
+
+	</script>
+
+</body>
+</html>
