@@ -6,7 +6,7 @@ version: 1
 darkmode: true
 license: https://www.totaljs.com/license/
 created: 2016-02-19 14:24
-updated: 2025-03-31 12:04
+updated: 2026-12-17 09:32
 jcomponent: v19,v20
 ---
 
@@ -17,8 +17,9 @@ jcomponent: v19,v20
 __Configuration__:
 
 - __NEW__: `style {Number}` a loading style (default: `1`)
-	- `1`: basic with animated spin
-	- `2`: a blue line at the top of window
+	- `1`: animated spinner in the center of window with the text below it
+	- `2`: a line at the top of window
+- the color is taken from the CSS variable `--color`
 
 __Usage__:
 
