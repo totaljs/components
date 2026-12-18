@@ -58,7 +58,7 @@
 		.ui-statstable-nototals tfoot { display: none; }
 		.ui-statstable-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; color: #5E5E5E; font-size: 12px; }
 		.ui-statstable-foot:empty { display: none; }
-		.ui-statstable-more { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--color); font: inherit; font-weight: 600; cursor: pointer; }
+		.ui-statstable-more { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--color); color: color-mix(in srgb, var(--color) 78%, #000); font: inherit; font-weight: 600; cursor: pointer; }
 		.ui-statstable-more:hover { background: rgba(var(--rgb), .08); }
 		.ui-statstable-more:focus-visible { outline: 2px solid var(--color); outline-offset: 1px; }
 		.ui-statstable-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -73,6 +73,7 @@
 
 		.ui-dark .ui-statstable { border-color: #3A3A3A; background: #252525; color: #EDEDED; }
 		.ui-dark .ui-statstable-minimal { border-color: transparent; background: transparent; }
+		.ui-dark .ui-statstable-more { color: var(--color); color: color-mix(in srgb, var(--color) 80%, #FFF); }
 		.ui-dark .ui-statstable-search input { border-color: #444; background: #1E1E1E; }
 		.ui-dark .ui-statstable-table th, .ui-dark .ui-statstable-table td { border-bottom-color: #333; }
 		.ui-dark .ui-statstable-table thead th { color: #ABABAB; border-bottom-color: #3A3A3A; }

@@ -565,12 +565,14 @@
 
 	<hr style="margin: 24px 0" />
 
+	<style>.ui-dark .demo-link { color: #8AB4F8; } .ui-dark .demo-btn { border: 1px solid #555; border-radius: var(--radius); background: #2A2A2A; color: #EDEDED; }</style>
+
 	<ui-component name="glossary" path="glossary" config="list:true;level:3" style="max-width: 620px; font-size: 15px; line-height: 1.6">
 		<p>Our <strong>API</strong> returns every invoice as JSON. You can call it from a <em>CI pipeline</em> or from a script; each request needs a token, and the API limits it to 60 calls per minute.</p>
-		<p>The VAT rate is applied after the discount. Prices on the <a href="#prices">API pricing page</a> include VAT.</p>
+		<p>The VAT rate is applied after the discount. Prices on the <a class="demo-link" href="#prices">API pricing page</a> include VAT.</p>
 		<p>Use <code>GET /api/invoices</code> to read them. The café menu calls a <span><b>façade</b></span> of the same service (façades keep the old URLs working).</p>
 		<h3>About the API</h3>
-		<p>An endpoint is a URL that accepts requests: <button type="button">API test</button></p>
+		<p>An endpoint is a URL that accepts requests: <button type="button" class="demo-btn">API test</button></p>
 	</ui-component>
 
 	<hr style="margin: 24px 0" />

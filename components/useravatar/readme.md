@@ -6,7 +6,7 @@ version: 1
 darkmode: true
 license: MIT
 created: 2026-11-22 21:19
-updated: 2026-11-23 13:07
+updated: 2026-12-18 08:28
 jcomponent: v20
 ---
 

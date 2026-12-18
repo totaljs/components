@@ -47,7 +47,7 @@
 		.ui-rankchart-delta i { font-size: 10px; }
 		.ui-rankchart-good i { color: #0A8A0A; }
 		.ui-rankchart-bad i { color: #D03B3B; }
-		.ui-rankchart-more { display: none; align-items: center; gap: 6px; margin-top: 6px; padding: 6px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--color); font: inherit; font-weight: 600; cursor: pointer; }
+		.ui-rankchart-more { display: none; align-items: center; gap: 6px; margin-top: 6px; padding: 6px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--color); color: color-mix(in srgb, var(--color) 78%, #000); font: inherit; font-weight: 600; cursor: pointer; }
 		.ui-rankchart-more:hover { background: rgba(var(--rgb), .08); }
 		.ui-rankchart-more:focus-visible { outline: 2px solid var(--color); outline-offset: 1px; }
 		.ui-rankchart-hasmore .ui-rankchart-more { display: inline-flex; }
@@ -76,6 +76,7 @@
 		.ui-dark .ui-rankchart-track { background: rgba(var(--rgb), .2); }
 		.ui-dark .ui-rankchart-good i { color: #4CC94C; }
 		.ui-dark .ui-rankchart-bad i { color: #EE7B7B; }
+		.ui-dark .ui-rankchart-more { color: var(--color); color: color-mix(in srgb, var(--color) 80%, #FFF); }
 		.ui-dark .ui-rankchart-more:hover { background: rgba(var(--rgb), .16); }
 
 		@media (forced-colors: active) {

@@ -464,8 +464,10 @@
 		<!-- Inline: the list on a help page, without a dialog -->
 		<ui-component name="shortcutshelp" path="help.editor" config="inline:true;filter:false">Editor shortcuts</ui-component>
 
+		<style>.ui-dark .demo-btn { border: 1px solid #555; border-radius: var(--radius); background: #2A2A2A; color: #EDEDED; }</style>
+
 		<!-- The dialog: "?" opens it, Escape closes it -->
-		<p>Press <kbd>?</kbd> or <button type="button" onclick="SETTER('shortcutshelp/show')">Show keyboard shortcuts</button></p>
+		<p>Press <kbd>?</kbd> or <button type="button" class="demo-btn" onclick="SETTER('shortcutshelp/show')">Show keyboard shortcuts</button></p>
 		<ui-component name="shortcutshelp" path="help.app" config="opened:onshortcuts"></ui-component>
 
 	</div>

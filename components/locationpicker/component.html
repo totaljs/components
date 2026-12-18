@@ -1905,7 +1905,8 @@
 
 		<ui-component name="locationpicker" path="*order.delivery" config="height:110;zoom:15;change:ondeliverychange">Delivery point</ui-component>
 
-		<div style="display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 12px">
+		<style>.ui-dark .demo-btns button { border: 1px solid #555; background: #2A2A2A; color: #EDEDED; }</style>
+		<div class="demo-btns" style="display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 12px">
 			<button type="button" onclick="APPEARANCE({ dark: !document.body.classList.contains('ui-dark') })">Toggle dark mode</button>
 		</div>
 

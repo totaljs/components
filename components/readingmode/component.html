@@ -711,13 +711,15 @@
 
 	<ui-component name="readingmode" path="reader" config="change:onreader"></ui-component>
 
-	<nav aria-label="Site" style="margin: 12px 0; font-size: 14px"><a href="#">Home</a> · <a href="#">Events</a> · <a href="#">Contact</a></nav>
+	<style>:root { --demo-muted: #555; --demo-alert: #C62828; } .ui-dark { --demo-muted: #B0B0B0; --demo-alert: #FF8A80; } #main caption { color: #666; } .ui-dark #main caption { color: #A8A8A8; } .ui-dark .demo-page a { color: #8AB4F8; } .ui-dark .demo-btn { border: 1px solid #555; border-radius: var(--radius); background: #2A2A2A; color: #EDEDED; }</style>
 
-	<main id="main" style="max-width: 640px; font-size: 15px; line-height: 1.5">
+	<nav class="demo-page" aria-label="Site" style="margin: 12px 0; font-size: 14px"><a href="#">Home</a> · <a href="#">Events</a> · <a href="#">Contact</a></nav>
+
+	<main id="main" class="demo-page" style="max-width: 640px; font-size: 15px; line-height: 1.5">
 		<article>
 			<h1 id="title">Opening hours of the city library</h1>
-			<p class="lead" style="color: #555">From <time datetime="2027-01-07">7 January</time> the library opens <strong>longer on weekdays</strong> and on Sunday mornings. <a href="#loans">How loans work</a>.</p>
-			<aside class="ad" style="padding: 8px; background: #FFF6D6; border: 1px dashed #C9A400">Advert: Buy a premium library card!</aside>
+			<p class="lead" style="color: var(--demo-muted)">From <time datetime="2027-01-07">7 January</time> the library opens <strong>longer on weekdays</strong> and on Sunday mornings. <a href="#loans">How loans work</a>.</p>
+			<aside class="ad" style="padding: 8px; background: #FFF6D6; border: 1px dashed #C9A400; color: #1F1F1F">Advert: Buy a premium library card!</aside>
 			<figure>
 				<img alt="Reading room with tall windows and long wooden tables" width="320" height="120" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='120'%3E%3Crect width='320' height='120' fill='%23C9DDF0'/%3E%3Crect x='20' y='70' width='280' height='14' fill='%238A6A44'/%3E%3Crect x='40' y='15' width='40' height='45' fill='%23FFF'/%3E%3Crect x='140' y='15' width='40' height='45' fill='%23FFF'/%3E%3Crect x='240' y='15' width='40' height='45' fill='%23FFF'/%3E%3C/svg%3E" />
 				<figcaption>The reading room on the first floor.</figcaption>
@@ -728,8 +730,8 @@
 				<thead><tr><th scope="col">Day</th><th scope="col">Hours</th></tr></thead>
 				<tbody><tr><td>Monday to Friday</td><td>8:00 – 21:00</td></tr><tr><td>Saturday</td><td>10:00 – 14:00</td></tr><tr><td>Sunday</td><td>10:00 – 13:00</td></tr></tbody>
 			</table>
-			<p onclick="window.readerClicked = true" style="color: red">The study rooms can be booked online up to <em>two weeks</em> ahead. Bring your library card to the front desk.</p>
-			<form><label>Your e-mail <input type="email" /></label> <button type="submit">Subscribe</button></form>
+			<p onclick="window.readerClicked = true" style="color: var(--demo-alert)">The study rooms can be booked online up to <em>two weeks</em> ahead. Bring your library card to the front desk.</p>
+			<form><label>Your e-mail <input type="email" /></label> <button type="submit" class="demo-btn">Subscribe</button></form>
 			<h2 id="loans">How loans work</h2>
 			<ul>
 				<li>Books: three weeks, renewable twice.</li>
@@ -742,7 +744,7 @@
 		</article>
 	</main>
 
-	<p style="margin-top: 16px"><ui-component name="readingmode" path="reader2" config="button:false;print:false;source:.notes;storage:"></ui-component> <button type="button" onclick="SET('reader2', true)">Open the notes in the reader (button:false)</button></p>
+	<p style="margin-top: 16px"><ui-component name="readingmode" path="reader2" config="button:false;print:false;source:.notes;storage:"></ui-component> <button type="button" class="demo-btn" onclick="SET('reader2', true)">Open the notes in the reader (button:false)</button></p>
 	<div class="notes" style="max-width: 640px; font-size: 14px"><p>Notes of the meeting: the new timetable starts in January.</p></div>
 
 	<script>

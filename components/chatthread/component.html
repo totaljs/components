@@ -19,6 +19,7 @@
 		.ui-chatthread-title:empty { display: none; }
 		.ui-chatthread-wrap { position: relative; flex: 1 1 auto; min-height: 0; }
 		.ui-chatthread-log { box-sizing: border-box; height: var(--cth, 360px); padding: 10px 12px 6px; overflow-y: auto; overscroll-behavior: contain; }
+		@supports (color: color-mix(in srgb, red 50%, #000)) { .ui-chatthread { --ctmine: color-mix(in srgb, var(--color) 78%, #000); } }
 		.ui-chatthread-log:focus-visible { outline: 2px solid var(--color); outline-offset: -2px; }
 		.ui-chatthread-day { display: flex; align-items: center; gap: 10px; margin: 10px 0 8px; color: #6B6B6B; font-size: 11px; font-weight: 600; }
 		.ui-chatthread-day::before, .ui-chatthread-day::after { content: ''; flex: 1 1 auto; height: 1px; background: #E3E3E3; }
@@ -55,7 +56,7 @@
 		.ui-chatthread-mine .ui-chatthread-bubble { background: var(--ctmine); color: var(--ctminetext); }
 		.ui-chatthread-mine:not(.ui-chatthread-first) .ui-chatthread-bubble { border-top-left-radius: 16px; border-top-right-radius: 5px; }
 		.ui-chatthread-mine:not(.ui-chatthread-last) .ui-chatthread-bubble { border-bottom-left-radius: 16px; border-bottom-right-radius: 5px; }
-		.ui-chatthread-mine .ui-chatthread-meta { color: rgba(255, 255, 255, .85); }
+		.ui-chatthread-mine .ui-chatthread-meta { color: rgba(255, 255, 255, .92); }
 		.ui-chatthread-sending .ui-chatthread-bubble { opacity: .7; }
 
 		.ui-chatthread-new { animation: ui-chatthread-in .25s ease-out; }
@@ -65,14 +66,14 @@
 		.ui-chatthread-dots span { width: 5px; height: 5px; border-radius: 50%; background: #8A8A8A; animation: ui-chatthread-dot 1.2s infinite ease-in-out; }
 		.ui-chatthread-dots span:nth-child(2) { animation-delay: .15s; }
 		.ui-chatthread-dots span:nth-child(3) { animation-delay: .3s; }
-		.ui-chatthread-pill { position: absolute; bottom: 10px; left: 50%; z-index: 2; display: none; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: 15px; background: var(--color); color: #FFF; font: inherit; font-size: 12px; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); transform: translateX(-50%); cursor: pointer; white-space: nowrap; }
+		.ui-chatthread-pill { position: absolute; bottom: 10px; left: 50%; z-index: 2; display: none; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: 15px; background: var(--color); background: color-mix(in srgb, var(--color) 78%, #000); color: #FFF; font: inherit; font-size: 12px; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); transform: translateX(-50%); cursor: pointer; white-space: nowrap; }
 		.ui-chatthread-pill:focus-visible { outline: 2px solid #1F1F1F; outline-offset: 2px; }
 		.ui-chatthread-haspending .ui-chatthread-pill { display: inline-flex; }
 		.ui-chatthread-composer { display: flex; align-items: flex-end; gap: 8px; padding: 8px 10px; border-top: 1px solid #EBEBEB; }
 		.ui-chatthread-noinput .ui-chatthread-composer { display: none; }
 		.ui-chatthread-input { flex: 1 1 auto; box-sizing: border-box; min-height: 36px; max-height: 120px; padding: 8px 12px; border: 1px solid #DCDCDC; border-radius: 18px; background: #FFF; color: inherit; font: inherit; line-height: 1.35; resize: none; }
 		.ui-chatthread-input:focus { outline: 2px solid var(--color); outline-offset: -1px; border-color: transparent; }
-		.ui-chatthread-button { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--color); color: #FFF; font-size: 15px; cursor: pointer; }
+		.ui-chatthread-button { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--color); background: color-mix(in srgb, var(--color) 78%, #000); color: #FFF; font-size: 15px; cursor: pointer; }
 		.ui-chatthread-button:focus-visible { outline: 2px solid var(--color); outline-offset: 2px; }
 		.ui-chatthread-button:disabled, .ui-chatthread-input:disabled { opacity: .5; cursor: not-allowed; }
 		.ui-chatthread-empty { display: none; padding: 30px 10px; color: #8A8A8A; text-align: center; }
@@ -143,7 +144,7 @@
 		/* Reactions under the bubble */
 		.ui-chatthread-reactions { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 2px 0; }
 		.ui-chatthread-reactions:empty { display: none; }
-		.ui-chatthread-thread { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin: 4px 2px 0; padding: 4px 10px; border: 1px solid #DCDCDC; border-radius: 13px; background: var(--ctbg); color: var(--color); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+		.ui-chatthread-thread { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin: 4px 2px 0; padding: 4px 10px; border: 1px solid #DCDCDC; border-radius: 13px; background: var(--ctbg); color: var(--color); color: color-mix(in srgb, var(--color) 78%, #000); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 		.ui-chatthread-thread span { overflow: hidden; color: #5E5E5E; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 		.ui-chatthread-thread:hover { border-color: #B5B5B5; }
 		.ui-chatthread-thread:focus-visible { outline: 2px solid var(--color); outline-offset: 1px; }
@@ -209,7 +210,7 @@
 		.ui-dark .ui-chatthread-c6 { --cta: #E66767; }
 		.ui-dark .ui-chatthread-avatar { color: #141414; }
 		.ui-dark .ui-chatthread-meta, .ui-dark .ui-chatthread-typing { color: #ABABAB; }
-		.ui-dark .ui-chatthread-mine .ui-chatthread-meta { color: rgba(255, 255, 255, .85); }
+		.ui-dark .ui-chatthread-mine .ui-chatthread-meta { color: rgba(255, 255, 255, .92); }
 		.ui-dark .ui-chatthread-input { border-color: #444; background: #1E1E1E; }
 		.ui-dark .ui-chatthread-pill:focus-visible { outline-color: #EDEDED; }
 		.ui-dark .ui-chatthread-more { border-color: #444; }
@@ -225,7 +226,7 @@
 		.ui-dark .ui-chatthread-reaction { border-color: #444; }
 		.ui-dark .ui-chatthread-reaction:hover { border-color: #666; }
 		.ui-dark .ui-chatthread-reaction span { color: #ABABAB; }
-		.ui-dark .ui-chatthread-thread { border-color: #444; }
+		.ui-dark .ui-chatthread-thread { border-color: #444; color: var(--color); color: color-mix(in srgb, var(--color) 70%, #FFF); }
 		.ui-dark .ui-chatthread-thread span { color: #ABABAB; }
 		.ui-dark .ui-chatthread-reacted { border-color: var(--color); background: rgba(var(--rgb), .2); }
 		.ui-dark .ui-chatthread-reacted span { color: #EDEDED; }

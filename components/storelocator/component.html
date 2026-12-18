@@ -30,7 +30,7 @@
 		.ui-storelocator-near { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; height: 44px; margin: 0; padding: 0 12px; border: 1px solid var(--omborder); border-radius: var(--radius); background: var(--omctl); color: var(--omtext); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 		.ui-storelocator-near:hover { border-color: rgba(var(--rgb), .7); }
 		.ui-storelocator-near:focus-visible, .ui-storelocator-tag:focus-visible { outline: 3px solid var(--color); outline-offset: 2px; }
-		.ui-storelocator-near[aria-pressed="true"] { border-color: var(--color); background: rgba(var(--rgb), .1); color: var(--color); }
+		.ui-storelocator-near[aria-pressed="true"] { border-color: var(--color); background: rgba(var(--rgb), .1); color: var(--color); color: color-mix(in srgb, var(--color) 78%, #000); }
 		.ui-storelocator-near-busy i { animation: ui-storelocator-spin 1s linear infinite; }
 		.ui-storelocator-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 		.ui-storelocator-tags:empty { display: none; }
@@ -78,8 +78,8 @@
 		.ui-storelocator-on::before { background: var(--color); }
 		.ui-storelocator-select { display: flex; gap: 10px; box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; padding: 10px 10px 6px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 		.ui-storelocator-select:focus-visible { outline: 3px solid var(--color); outline-offset: -3px; border-radius: 4px; }
-		.ui-storelocator-num { flex: 0 0 auto; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid var(--color); border-radius: 50%; color: var(--color); font-weight: 700; font-size: 12px; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
-		.ui-storelocator-on .ui-storelocator-num { background: var(--color); color: #FFF; }
+		.ui-storelocator-num { flex: 0 0 auto; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid var(--color); border-radius: 50%; color: var(--color); color: color-mix(in srgb, var(--color) 78%, #000); font-weight: 700; font-size: 12px; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+		.ui-storelocator-on .ui-storelocator-num { background: var(--color); background: color-mix(in srgb, var(--color) 78%, #000); color: #FFF; }
 		.ui-storelocator-info { display: block; flex: 1; min-width: 0; }
 		.ui-storelocator-name { display: block; font-weight: 600; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
 		.ui-storelocator-address { display: block; color: var(--slmuted); line-height: 18px; overflow-wrap: anywhere; }
@@ -94,7 +94,7 @@
 		.ui-storelocator-itemtags { display: block; margin-top: 2px; color: var(--slmuted); font-size: 12px; }
 		.ui-storelocator-actions { display: flex; flex-wrap: wrap; gap: 0 2px; padding: 0 6px 4px 40px; }
 		.ui-storelocator-actions:empty { display: none; }
-		.ui-storelocator-action { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 44px; margin: 0; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--color); font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
+		.ui-storelocator-action { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 44px; margin: 0; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--color); color: color-mix(in srgb, var(--color) 78%, #000); font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
 		.ui-storelocator-action:hover { background: rgba(var(--rgb), .08); text-decoration: underline; }
 		.ui-storelocator-action:focus-visible { outline: 3px solid var(--color); outline-offset: -3px; }
 		.ui-storelocator-action[aria-expanded="true"] .ui-storelocator-caret { transform: rotate(180deg); }
@@ -110,7 +110,7 @@
 		.ui-storelocator-marker:focus-visible .ui-storelocator-pin { box-shadow: 0 0 0 2px #FFF, 0 0 0 5px #1F1F1F; }
 		.ui-storelocator-marker-on { z-index: 2; color: var(--om2); }
 		.ui-storelocator-marker-on .ui-storelocator-pin, .ui-storelocator-marker-on:hover .ui-storelocator-pin { border-width: 3px; transform: rotate(-45deg) scale(1.3); }
-		.ui-storelocator-cluster { position: absolute; left: 0; top: 0; box-sizing: border-box; width: 36px; height: 36px; margin: -18px 0 0 -18px; padding: 0; border: 3px solid #FFF; border-radius: 50%; background: var(--om1); color: #FFF; font: 700 12px/1 inherit; font-family: inherit; font-variant-numeric: tabular-nums; cursor: pointer; pointer-events: auto; box-shadow: 0 0 0 4px rgba(var(--rgb), .28), 0 2px 6px rgba(0, 0, 0, .3); outline: none; }
+		.ui-storelocator-cluster { position: absolute; left: 0; top: 0; box-sizing: border-box; width: 36px; height: 36px; margin: -18px 0 0 -18px; padding: 0; border: 3px solid #FFF; border-radius: 50%; background: var(--om1); background: color-mix(in srgb, var(--om1) 78%, #000); color: #FFF; font: 700 12px/1 inherit; font-family: inherit; font-variant-numeric: tabular-nums; cursor: pointer; pointer-events: auto; box-shadow: 0 0 0 4px rgba(var(--rgb), .28), 0 2px 6px rgba(0, 0, 0, .3); outline: none; }
 		.ui-storelocator-cluster-m { width: 42px; height: 42px; margin: -21px 0 0 -21px; font-size: 13px; }
 		.ui-storelocator-cluster-l { width: 50px; height: 50px; margin: -25px 0 0 -25px; font-size: 13px; }
 		.ui-storelocator-cluster:hover { box-shadow: 0 0 0 6px rgba(var(--rgb), .35), 0 2px 6px rgba(0, 0, 0, .3); }
@@ -141,6 +141,8 @@
 		.ui-dark .ui-storelocator-pin, .ui-dark .ui-storelocator-cluster, .ui-dark .ui-storelocator-me { border-color: #F2F2F2; }
 		.ui-dark .ui-storelocator-marker:focus-visible .ui-storelocator-pin, .ui-dark .ui-storelocator-cluster:focus-visible { box-shadow: 0 0 0 2px #1E1E1E, 0 0 0 5px #FFF; }
 		.ui-dark .ui-storelocator-action { color: #8AB4F8; }
+		.ui-dark .ui-storelocator-near[aria-pressed="true"], .ui-dark .ui-storelocator-num { color: var(--color); color: color-mix(in srgb, var(--color) 70%, #FFF); }
+		.ui-dark .ui-storelocator-on .ui-storelocator-num { color: #FFF; }
 
 		@media (forced-colors: active) {
 			.ui-storelocator-box, .ui-storelocator-list, .ui-storelocator-near, .ui-storelocator-tag, .ui-storelocator-search input, .ui-storelocator-notice { border: 1px solid CanvasText; }
@@ -2187,7 +2189,8 @@
 
 	<div style="padding:8px;max-width:980px">
 
-		<div style="display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 10px">
+		<style>.ui-dark .demo-btns button { border: 1px solid #555; background: #2A2A2A; color: #EDEDED; }</style>
+		<div class="demo-btns" style="display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 10px">
 			<button type="button" onclick="APPEARANCE({ dark: !document.body.classList.contains('ui-dark') })">Toggle dark mode</button>
 		</div>
 

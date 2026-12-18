@@ -1035,7 +1035,8 @@
 		<ui-component name="audioplayer" path="*radio.episode" config="remember:true;download:true;ended:onaudioended;progress:*radio.time">Morning podcast</ui-component>
 	</div>
 
-	<p style="font-size:12px;color:#777">Time written by <code>progress</code>: <ui-bind path="*radio.time" config="text"></ui-bind> s</p>
+	<style>.demo-note { font-size: 12px; color: #666; } .ui-dark .demo-note { color: #A8A8A8; }</style>
+	<p class="demo-note">Time written by <code>progress</code>: <ui-bind path="*radio.time" config="text"></ui-bind> s</p>
 
 	<div style="max-width:320px;margin-top:20px">
 		<ui-component name="audioplayer" path="*radio.clip" config="skip:5;speeds:1,1.5,2;loop:true">A short clip (a URL, narrow, loop)</ui-component>

@@ -28,7 +28,7 @@
 		.ui-pdfviewer-page:focus { outline: none; border-color: var(--color); box-shadow: 0 0 0 3px rgba(var(--rgb), .2); }
 		.ui-pdfviewer-of:empty { display: none; }
 		.ui-pdfviewer-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 16px; text-decoration: none; cursor: pointer; }
-		.ui-pdfviewer-button:hover { background: rgba(var(--rgb), .1); color: var(--color); }
+		.ui-pdfviewer-button:hover { background: rgba(var(--rgb), .1); color: var(--color); color: color-mix(in srgb, var(--color) 78%, #000); }
 		.ui-pdfviewer-button:focus { outline: none; }
 		.ui-pdfviewer-button:focus-visible, .ui-pdfviewer-cta:focus-visible { outline: 2px solid var(--color); outline-offset: 2px; }
 		.ui-pdfviewer-button[aria-disabled="true"], .ui-pdfviewer-button:disabled { opacity: .4; pointer-events: none; }
@@ -56,9 +56,9 @@
 		.ui-pdfviewer-actions { display: none; flex-wrap: wrap; justify-content: center; gap: 8px; }
 		.ui-pdfviewer-fallback .ui-pdfviewer-actions, .ui-pdfviewer-error.ui-pdfviewer-hasurl .ui-pdfviewer-actions { display: flex; }
 		.ui-pdfviewer-cta { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 16px; border-radius: 8px; border: 1px solid #DADADA; background: #FFF; color: #1F1F1F; font-weight: 600; text-decoration: none; }
-		.ui-pdfviewer-cta:hover { border-color: var(--color); color: var(--color); }
+		.ui-pdfviewer-cta:hover { border-color: var(--color); color: var(--color); color: color-mix(in srgb, var(--color) 78%, #000); }
 		.ui-pdfviewer-cta:focus { outline: none; }
-		.ui-pdfviewer-cta-main { border-color: var(--color); background: var(--color); color: #FFF; }
+		.ui-pdfviewer-cta-main { border-color: var(--color); background: var(--color); border-color: color-mix(in srgb, var(--color) 78%, #000); background: color-mix(in srgb, var(--color) 78%, #000); color: #FFF; }
 		.ui-pdfviewer-cta-main:hover { color: #FFF; filter: brightness(1.08); }
 		.ui-pdfviewer-error .ui-pdfviewer-cta-main { display: none; }
 		.ui-pdfviewer-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -79,7 +79,7 @@
 		.ui-dark .ui-pdfviewer-state { color: #C8C8C8; }
 		.ui-dark .ui-pdfviewer-loading .ui-pdfviewer-state { background: rgba(42, 42, 44, .85); }
 		.ui-dark .ui-pdfviewer-cta { border-color: #444; background: #262626; color: #E6E6E6; }
-		.ui-dark .ui-pdfviewer-cta-main { border-color: var(--color); background: var(--color); color: #FFF; }
+		.ui-dark .ui-pdfviewer-cta-main { border-color: var(--color); background: var(--color); border-color: color-mix(in srgb, var(--color) 78%, #000); background: color-mix(in srgb, var(--color) 78%, #000); color: #FFF; }
 		.ui-dark .ui-pdfviewer:fullscreen { background: #1E1E1E; }
 
 		@keyframes ui-pdfviewer-spin { to { transform: rotate(360deg); } }

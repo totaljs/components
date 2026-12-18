@@ -425,13 +425,15 @@
 
 	<ui-component name="a11ypanel" path="*a11y" config="display:embed;options:text,contrast,links;sizes:100,150,200">Display</ui-component>
 
+	<style>.ui-dark .demo-link { color: #8AB4F8; } .ui-dark .demo-btn { border: 1px solid #555; border-radius: var(--radius); background: #2A2A2A; color: #EDEDED; }</style>
+
 	<div style="margin-top: 24px; max-width: 640px">
 
 		<p>Choose a text size, contrast or spacing that suits you. The choices are kept in this browser and apply to the whole page.</p>
 
-		<p>Read the <a href="#guide">guide to the new timetable</a> or <a href="#contact">contact the library</a>.</p>
+		<p>Read the <a class="demo-link" href="#guide">guide to the new timetable</a> or <a class="demo-link" href="#contact">contact the library</a>.</p>
 
-		<p><button type="button">A button of the page</button> <input type="text" placeholder="A field of the page" aria-label="A field of the page" /></p>
+		<p><button type="button" class="demo-btn">A button of the page</button> <input type="text" placeholder="A field of the page" aria-label="A field of the page" /></p>
 
 		<ui-component name="a11ypanel" path="*a11y" config="display:button;options:text,contrast,spacing,links,cursor,motion,font,guide;change:ona11ychange">Accessibility</ui-component>
 

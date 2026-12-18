@@ -6,7 +6,7 @@ version: 1
 darkmode: true
 license: https://www.totaljs.com/license/
 created: 2026-12-15 12:23
-updated: 2026-12-15 12:23
+updated: 2026-12-18 08:24
 jcomponent: v20
 ---
 
