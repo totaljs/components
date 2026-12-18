@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body style="padding:12px">
+
+	<style component>
+
+		.ui-audioplayer { margin-bottom: var(--margin); font-size: 13px; color: #1F1F1F; }
+		.ui-audioplayer-label { margin-bottom: 6px; font-size: 12px; font-weight: 600; color: #6B6B6B; }
+		.ui-audioplayer-label:empty { display: none; }
+		.ui-audioplayer-card { position: relative; padding: 12px 12px 8px; border: 1px solid #E0E0E0; border-radius: 12px; background: #FFF; }
+
+		/* Head: the big play button, the title and the artist */
+		.ui-audioplayer-head { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+		.ui-audioplayer-play { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: var(--color); color: #FFF; font-size: 18px; cursor: pointer; transition: transform .15s; }
+		.ui-audioplayer-play .ti-play { margin-left: 3px; }
+		.ui-audioplayer-play:hover { transform: scale(1.05); }
+		.ui-audioplayer-play:focus { outline: none; }
+		.ui-audioplayer-play:focus-visible { box-shadow: 0 0 0 2px #FFF, 0 0 0 4px var(--color); }
+		.ui-audioplayer-play:disabled { opacity: .4; cursor: default; transform: none; }
+		.ui-audioplayer-meta { flex: 1; min-width: 0; }
+		.ui-audioplayer-title { font-size: 14px; font-weight: 700; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.ui-audioplayer-artist { margin-top: 1px; font-size: 12px; color: #6B6B6B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.ui-audioplayer-artist:empty, .ui-audioplayer-title:empty { display: none; }
+		.ui-audioplayer-spinner { flex: none; width: 18px; height: 18px; box-sizing: border-box; border: 2px solid rgba(0, 0, 0, .15); border-top-color: var(--color); border-radius: 50%; animation: ui-audioplayer-spin .8s linear infinite; display: none; }
+		.ui-audioplayer-waiting .ui-audioplayer-spinner { display: block; }
+
+		/* The seek bar: 44px tall for the pointer, 4px to see */
+		.ui-audioplayer-seekrow { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+		.ui-audioplayer-time { flex: none; min-width: 36px; font-size: 12px; font-variant-numeric: tabular-nums; color: #5A5A5A; }
+		.ui-audioplayer-duration { text-align: right; }
+		.ui-audioplayer-seek { position: relative; flex: 1; height: 44px; cursor: pointer; touch-action: none; }
+		.ui-audioplayer-seek:focus { outline: none; }
+		.ui-audioplayer-rail { position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: #E2E2E2; transition: height .15s, margin .15s; }
+		.ui-audioplayer-seek:hover .ui-audioplayer-rail, .ui-audioplayer-dragging .ui-audioplayer-rail { height: 6px; margin-top: -3px; }
+		.ui-audioplayer-buffered, .ui-audioplayer-played { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 2px; }
+		.ui-audioplayer-buffered { background: #C8C8C8; }
+		.ui-audioplayer-played { background: var(--color); }
+		/* A chapter starts: a gap in the rail */
+		.ui-audioplayer-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: #FFF; }
+		.ui-audioplayer-thumb { position: absolute; top: 50%; left: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #FFF; border: 2px solid var(--color); box-sizing: border-box; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+		.ui-audioplayer-seek:focus-visible .ui-audioplayer-thumb { box-shadow: 0 0 0 3px rgba(var(--rgb), .45); }
+		.ui-audioplayer-seek[aria-disabled="true"] { cursor: default; }
+		.ui-audioplayer-seek[aria-disabled="true"] .ui-audioplayer-thumb { display: none; }
+		.ui-audioplayer-tip { position: absolute; bottom: 34px; left: 0; padding: 3px 7px; border-radius: 5px; background: rgba(20, 20, 20, .92); color: #FFF; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; transform: translateX(-50%); pointer-events: none; display: none; z-index: 1; }
+		.ui-audioplayer-seek:hover .ui-audioplayer-tip, .ui-audioplayer-dragging .ui-audioplayer-tip { display: block; }
+		.ui-audioplayer-seek[aria-disabled="true"] .ui-audioplayer-tip { display: none; }
+
+		/* Controls */
+		.ui-audioplayer-row { display: flex; align-items: center; gap: 2px; }
+		.ui-audioplayer-space { flex: 1; }
+		.ui-audioplayer-button { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #3A3A3A; font: inherit; font-size: 16px; cursor: pointer; text-decoration: none; }
+		.ui-audioplayer-button:hover { background: rgba(0, 0, 0, .06); color: #1F1F1F; }
+		.ui-audioplayer-button:focus { outline: none; }
+		.ui-audioplayer-button:focus-visible { outline: 2px solid var(--color); outline-offset: -2px; }
+		.ui-audioplayer-button:disabled, .ui-audioplayer-button[aria-disabled="true"] { opacity: .4; cursor: default; background: transparent; pointer-events: none; }
+		/* The seconds of the skip buttons over the arrow */
+		.ui-audioplayer-skip b { position: absolute; left: 0; right: 0; bottom: 4px; font-size: 9px; font-weight: 700; line-height: 1; text-align: center; }
+		.ui-audioplayer-skip i { margin-top: -6px; }
+		.ui-audioplayer-select { height: 32px; margin: 0 4px; padding: 0 4px; border: 1px solid #D6D6D6; border-radius: 6px; background: #FFF; color: inherit; font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; cursor: pointer; }
+		.ui-audioplayer-select:disabled { opacity: .45; cursor: default; }
+		.ui-audioplayer-select:focus { outline: none; }
+		.ui-audioplayer-select:focus-visible { outline: 2px solid var(--color); outline-offset: 1px; }
+		.ui-audioplayer-volume { width: 76px; height: 40px; margin: 0 4px 0 0; accent-color: var(--color); cursor: pointer; background: transparent; }
+		.ui-audioplayer-volume:focus { outline: none; }
+		.ui-audioplayer-volume:focus-visible { outline: 2px solid var(--color); outline-offset: 2px; border-radius: 4px; }
+		.ui-audioplayer-nodownload .ui-audioplayer-download { display: none; }
+		/* A narrow player: no volume slider (M and the arrows still work) */
+		.ui-audioplayer-narrow .ui-audioplayer-volume { display: none; }
+
+		.ui-audioplayer-message { margin: 2px 0 4px; font-size: 12px; color: #B3261E; }
+		.ui-audioplayer-message:empty { display: none; }
+		.ui-audioplayer-nosrc .ui-audioplayer-message { color: #6B6B6B; }
+
+		/* Chapters */
+		.ui-audioplayer-chapters { margin-top: 6px; padding-top: 6px; border-top: 1px solid #EBEBEB; }
+		.ui-audioplayer-chapters[hidden] { display: none; }
+		.ui-audioplayer-chaptertitle { margin: 2px 4px 4px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6B6B6B; }
+		.ui-audioplayer-list { margin: 0; padding: 0; list-style: none; }
+		.ui-audioplayer-chapter { display: flex; align-items: baseline; gap: 10px; width: 100%; min-height: 36px; box-sizing: border-box; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+		.ui-audioplayer-chapter:hover { background: rgba(0, 0, 0, .04); }
+		.ui-audioplayer-chapter:focus { outline: none; }
+		.ui-audioplayer-chapter:focus-visible { outline: 2px solid var(--color); outline-offset: -2px; }
+		.ui-audioplayer-chapter:disabled { cursor: default; opacity: .6; }
+		.ui-audioplayer-chapter span:first-child { flex: none; min-width: 40px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--color); }
+		.ui-audioplayer-chapter[aria-current="true"] { background: rgba(var(--rgb), .1); box-shadow: inset 3px 0 0 var(--color); font-weight: 600; }
+
+		.ui-audioplayer-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+		.ui-dark .ui-audioplayer { color: #E6E6E6; }
+		.ui-dark .ui-audioplayer-label, .ui-dark .ui-audioplayer-artist, .ui-dark .ui-audioplayer-chaptertitle, .ui-dark .ui-audioplayer-nosrc .ui-audioplayer-message { color: #A0A0A0; }
+		.ui-dark .ui-audioplayer-card { border-color: #3A3A3A; background: #1E1E1E; }
+		.ui-dark .ui-audioplayer-play:focus-visible { box-shadow: 0 0 0 2px #1E1E1E, 0 0 0 4px var(--color); }
+		.ui-dark .ui-audioplayer-time { color: #B0B0B0; }
+		.ui-dark .ui-audioplayer-rail { background: #3D3D3D; }
+		.ui-dark .ui-audioplayer-buffered { background: #5A5A5A; }
+		.ui-dark .ui-audioplayer-mark { background: #1E1E1E; }
+		.ui-dark .ui-audioplayer-button { color: #D0D0D0; }
+		.ui-dark .ui-audioplayer-button:hover { background: rgba(255, 255, 255, .08); color: #FFF; }
+		.ui-dark .ui-audioplayer-select { border-color: #444; background: #262626; }
+		.ui-dark .ui-audioplayer-message { color: #FF8A80; }
+		.ui-dark .ui-audioplayer-chapters { border-color: #333; }
+		.ui-dark .ui-audioplayer-chapter:hover { background: rgba(255, 255, 255, .05); }
+		.ui-dark .ui-audioplayer-chapter[aria-current="true"] { background: rgba(var(--rgb), .22); }
+		.ui-dark .ui-audioplayer-spinner { border-color: rgba(255, 255, 255, .2); border-top-color: var(--color); }
+
+		@keyframes ui-audioplayer-spin { to { transform: rotate(360deg); } }
+
+		@media (prefers-reduced-motion: reduce) {
+			.ui-audioplayer-play, .ui-audioplayer-rail { transition: none; }
+			.ui-audioplayer-play:hover { transform: none; }
+			.ui-audioplayer-spinner { animation-duration: 2.4s; }
+		}
+
+		@media (pointer: coarse) {
+			.ui-audioplayer-button { width: 44px; height: 44px; }
+			.ui-audioplayer-select { height: 44px; }
+			.ui-audioplayer-chapter { min-height: 44px; }
+		}
+
+		@media (forced-colors: active) {
+			.ui-audioplayer-play { border: 2px solid ButtonText; }
+			.ui-audioplayer-rail { background: GrayText; }
+			.ui-audioplayer-played, .ui-audioplayer-thumb { background: Highlight; forced-color-adjust: none; }
+			.ui-audioplayer-mark { background: Canvas; forced-color-adjust: none; }
+			.ui-audioplayer-chapter[aria-current="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+			.ui-audioplayer-seek:focus-visible { outline: 2px solid Highlight; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('audioplayer', 'skip:10;speeds:0.75,1,1.25,1.5,1.75,2;loop:false;muted:false;remember:false;download:false;chapters:true;locale:;normal:Normal;play:Play;pause:Pause;back:Back {0} seconds;forward:Forward {0} seconds;mute:Mute;unmute:Unmute;volume:Volume;seek:Seek;speed:Speed;chapterslabel:Chapters;chapter:Chapter;downloadlabel:Download;error:The audio cannot be played.;empty:No audio;ended:;progress:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var STORAGE = 'ui-audioplayer';
+			var els = {};
+			var audio = null;
+			var model = null;     // the normalized model: { src, title, artist, chapters }
+			var signature = '';
+			var dragging = false;
+			var observer = null;
+			var fixing = false;   // reading the duration of a file without it (MediaRecorder WebM)
+			var restored = false;
+			var label = '';
+			var lastvolume = 1;
+			var chapter = -1;
+			var saved = 0;        // when the position was stored the last time
+			var session = 0;      // when the position of the Media Session was set the last time
+			var numfmt = null;
+			var padfmt = null;
+			var longfmt = null;
+
+			var locale = function() {
+				return config.locale || document.documentElement.lang || undefined;
+			};
+
+			var formats = function() {
+				try {
+					numfmt = new Intl.NumberFormat(locale());
+					padfmt = new Intl.NumberFormat(locale(), { minimumIntegerDigits: 2, useGrouping: false });
+				} catch (e) {
+					numfmt = padfmt = null;
+				}
+				try {
+					longfmt = Intl.DurationFormat ? new Intl.DurationFormat(locale(), { style: 'long' }) : null;
+				} catch (e) {
+					longfmt = null;
+				}
+			};
+
+			var num = function(value) {
+				return numfmt ? numfmt.format(value) : value + '';
+			};
+
+			var pad = function(value) {
+				return padfmt ? padfmt.format(value) : (value < 10 ? '0' : '') + value;
+			};
+
+			// 1:05, 12:30, 1:02:03
+			var digital = function(sec) {
+				if (!isFinite(sec) || sec < 0)
+					sec = 0;
+				sec = Math.floor(sec);
+				var h = Math.floor(sec / 3600);
+				var m = Math.floor(sec % 3600 / 60);
+				var s = sec % 60;
+				return h ? num(h) + ':' + pad(m) + ':' + pad(s) : num(m) + ':' + pad(s);
+			};
+
+			// "1 minute, 5 seconds" for screen readers when Intl.DurationFormat exists
+			var spoken = function(sec) {
+				if (!isFinite(sec) || sec < 0)
+					sec = 0;
+				sec = Math.floor(sec);
+				if (!longfmt)
+					return digital(sec);
+				var h = Math.floor(sec / 3600);
+				var m = Math.floor(sec % 3600 / 60);
+				var s = sec % 60;
+				return longfmt.format(h ? { hours: h, minutes: m, seconds: s } : m ? { minutes: m, seconds: s } : { seconds: s });
+			};
+
+			// 75, '75', '01:15', '1:02:03.5'
+			var seconds = function(value) {
+				if (typeof value === 'number')
+					return isFinite(value) && value > 0 ? value : 0;
+				var parts = ((value == null ? '' : value) + '').trim().replace(',', '.').split(':');
+				var sec = 0;
+				for (var i = 0; i < parts.length; i++)
+					sec = sec * 60 + (parseFloat(parts[i]) || 0);
+				return sec > 0 ? sec : 0;
+			};
+
+			var duration = function() {
+				var d = audio.duration;
+				return isFinite(d) && d > 0 ? d : 0;
+			};
+
+			var hassrc = function() {
+				return !!(model && model.src);
+			};
+
+			var tooltip = function(el, text) {
+				el.setAttribute('aria-label', text || '');
+				el.setAttribute('title', text || '');
+			};
+
+			var announce = function(text) {
+				els.status.textContent = '';
+				setTimeout2(self.ID + 'announce', function() {
+					els.status.textContent = text;
+				}, 50);
+			};
+
+			// Normalizes the model: String URL or Object { src, title, artist, chapters }
+			var normalize = function(value) {
+				if (!value)
+					return { src: '', title: '', artist: '', chapters: [] };
+				if (typeof value === 'string')
+					return { src: value, title: '', artist: '', chapters: [] };
+				var list = [];
+				var arr = value.chapters instanceof Array ? value.chapters : [];
+				for (var i = 0; i < arr.length; i++) {
+					var c = arr[i];
+					if (c && c.title != null && (c.title + '').trim())
+						list.push({ start: seconds(c.start), title: (c.title + '').trim() });
+				}
+				list.sort(function(a, b) {
+					return a.start - b.start;
+				});
+				return { src: (value.src || '') + '', title: (value.title || '') + '', artist: (value.artist || '') + '', chapters: list };
+			};
+
+			/* ---------- the remembered position ---------- */
+
+			var storage = function() {
+				try {
+					return JSON.parse(localStorage.getItem(STORAGE) || '{}') || {};
+				} catch (e) {
+					return {};
+				}
+			};
+
+			var remember = function(remove) {
+				if (!config.remember || !hassrc() || /^data:/.test(model.src) || fixing)
+					return;
+				var db = storage();
+				var keys = Object.keys(db);
+				if (remove)
+					delete db[model.src];
+				else {
+					var t = Math.floor(audio.currentTime || 0);
+					var d = duration();
+					// Near the start or the end nothing is remembered
+					if (t < 3 || (d && t > d - 5))
+						delete db[model.src];
+					else
+						db[model.src] = { t: t, d: Date.now() };
+				}
+				// Only the 50 newest
+				keys = Object.keys(db);
+				if (keys.length > 50) {
+					keys.sort(function(a, b) {
+						return (db[a].d || 0) - (db[b].d || 0);
+					});
+					for (var i = 0; i < keys.length - 50; i++)
+						delete db[keys[i]];
+				}
+				try {
+					localStorage.setItem(STORAGE, JSON.stringify(db));
+				} catch (e) {}
+				saved = Date.now();
+			};
+
+			var restore = function() {
+				if (restored || !config.remember || !hassrc())
+					return;
+				restored = true;
+				var item = storage()[model.src];
+				var d = duration();
+				if (item && item.t > 0 && (!d || item.t < d - 5)) {
+					try {
+						audio.currentTime = item.t;
+					} catch (e) {}
+				}
+			};
+
+			/* ---------- rendering of the state ---------- */
+
+			var updateplay = function() {
+				var playing = hassrc() && !audio.paused && !audio.ended;
+				self.tclass(cls + '-playing', playing);
+				els.play.firstChild.className = playing ? 'ti ti-pause' : 'ti ti-play';
+				tooltip(els.play, playing ? config.pause : config.play);
+				els.play.setAttribute('aria-pressed', playing ? 'true' : 'false');
+			};
+
+			var updatevolume = function() {
+				var muted = audio.muted || audio.volume === 0;
+				els.mute.firstChild.className = muted ? 'ti ti-mute' : audio.volume < 0.5 ? 'ti ti-volume-down' : 'ti ti-volume-up';
+				tooltip(els.mute, muted ? config.unmute : config.mute);
+				els.volume.value = muted ? 0 : Math.round(audio.volume * 100);
+				els.volume.setAttribute('aria-valuetext', muted ? config.mute : num(Math.round(audio.volume * 100)) + ' %');
+			};
+
+			var findchapter = function(t) {
+				var index = -1;
+				for (var i = 0; i < model.chapters.length; i++) {
+					if (model.chapters[i].start <= t + 0.05)
+						index = i;
+				}
+				return index;
+			};
+
+			var updatechapter = function(t) {
+				var index = findchapter(t);
+				if (index === chapter)
+					return;
+				chapter = index;
+				var buttons = els.list.children;
+				for (var i = 0; i < buttons.length; i++) {
+					var b = buttons[i].firstChild;
+					if (i === index)
+						b.setAttribute('aria-current', 'true');
+					else
+						b.removeAttribute('aria-current');
+				}
+			};
+
+			var updatetime = function() {
+				var d = duration();
+				var t = audio.currentTime || 0;
+				var ratio = d ? Math.min(1, t / d) : 0;
+				els.played.style.width = (ratio * 100) + '%';
+				els.thumb.style.left = (ratio * 100) + '%';
+				els.current.textContent = digital(t);
+				els.duration.textContent = d ? digital(d) : '-:--';
+				updatechapter(t);
+				var text = d ? spoken(t) + ' / ' + spoken(d) : spoken(t);
+				if (chapter !== -1)
+					text += ', ' + model.chapters[chapter].title;
+				els.seek.setAttribute('aria-valuemax', Math.floor(d));
+				els.seek.setAttribute('aria-valuenow', Math.floor(t));
+				els.seek.setAttribute('aria-valuetext', text);
+			};
+
+			var updatebuffer = function() {
+				var d = duration();
+				var b = audio.buffered;
+				var end = 0;
+				if (d && b && b.length) {
+					for (var i = 0; i < b.length; i++) {
+						if (b.start(i) <= audio.currentTime + 0.5)
+							end = b.end(i);
+					}
+				}
+				els.buffered.style.width = (d ? Math.min(1, end / d) * 100 : 0) + '%';
+			};
+
+			// The starts of the chapters on the rail (they need the duration)
+			var marks = function() {
+				var d = duration();
+				var html = '';
+				for (var i = 0; d && i < model.chapters.length; i++) {
+					var s = model.chapters[i].start;
+					if (s > 0 && s < d)
+						html += '<span class="{0}-mark" style="left:{1}%"></span>'.format(cls, (s / d * 100).toFixed(3));
+				}
+				$(els.rail).find(cls2 + '-mark').remove();
+				els.thumb.insertAdjacentHTML('beforebegin', html);
+			};
+
+			var renderchapters = function() {
+				var html = '';
+				var list = model.chapters;
+				for (var i = 0; i < list.length; i++)
+					html += '<li><button type="button" class="{0}-chapter" data-index="{1}"><span aria-hidden="true">{2}</span><span class="{0}-sr">{3}, </span><span>{4}</span></button></li>'.format(cls, i, digital(list[i].start), Thelpers.encode(spoken(list[i].start)), Thelpers.encode(list[i].title));
+				els.list.innerHTML = html;
+				els.chapters.hidden = !config.chapters || !list.length;
+				chapter = -1;
+			};
+
+			var enabled = function() {
+				var has = hassrc() && !self.hclass(cls + '-error');
+				var list = [els.play, els.back, els.forward, els.mute, els.speed];
+				for (var i = 0; i < list.length; i++)
+					list[i].disabled = !has;
+				els.volume.disabled = !has;
+				els.seek.setAttribute('tabindex', has ? '0' : '-1');
+				els.seek.setAttribute('aria-disabled', has ? 'false' : 'true');
+				var buttons = els.list.querySelectorAll('button');
+				for (var j = 0; j < buttons.length; j++)
+					buttons[j].disabled = !has;
+				// The download link
+				var url = hassrc() && config.download ? model.src : '';
+				if (url) {
+					els.download.setAttribute('href', url);
+					els.download.setAttribute('download', (model.title || '').replace(/[\\/:*?"<>|]+/g, '').trim() || '');
+					els.download.removeAttribute('aria-disabled');
+				} else {
+					els.download.removeAttribute('href');
+					els.download.setAttribute('aria-disabled', 'true');
+				}
+				self.tclass(cls + '-nodownload', !config.download);
+			};
+
+			var meta = function() {
+				els.title.textContent = model.title || '';
+				els.artist.textContent = model.artist || '';
+				var name = model.title || label || '';
+				if (name)
+					els.card.setAttribute('aria-label', name);
+				else
+					els.card.removeAttribute('aria-label');
+			};
+
+			/* ---------- Media Session ---------- */
+
+			var mediasession = function() {
+				var ms = navigator.mediaSession;
+				if (!ms || !hassrc())
+					return;
+				try {
+					if (window.MediaMetadata)
+						ms.metadata = new MediaMetadata({ title: model.title || label || '', artist: model.artist || '', album: model.title ? label : '' });
+					var handlers = {
+						play: function() {
+							toggle(true);
+						},
+						pause: function() {
+							audio.pause();
+						},
+						seekbackward: function(e) {
+							seekto(audio.currentTime - (e && e.seekOffset || config.skip || 10));
+						},
+						seekforward: function(e) {
+							seekto(audio.currentTime + (e && e.seekOffset || config.skip || 10));
+						},
+						seekto: function(e) {
+							e && e.seekTime != null && seekto(e.seekTime);
+						},
+						previoustrack: model.chapters.length ? function() {
+							jumpchapter(-1);
+						} : null,
+						nexttrack: model.chapters.length ? function() {
+							jumpchapter(1);
+						} : null
+					};
+					for (var key in handlers) {
+						try {
+							ms.setActionHandler(key, handlers[key]);
+						} catch (e) {}
+					}
+					// The page has one Media Session: the last player that played owns it
+					window.uiaudioplayersession = self.ID;
+				} catch (e) {}
+			};
+
+			var sessionposition = function() {
+				var ms = navigator.mediaSession;
+				var d = duration();
+				if (!ms || !ms.setPositionState || !d || audio.paused || Date.now() - session < 1000)
+					return;
+				session = Date.now();
+				try {
+					ms.setPositionState({ duration: d, playbackRate: audio.playbackRate || 1, position: Math.min(d, audio.currentTime || 0) });
+				} catch (e) {}
+			};
+
+			/* ---------- actions ---------- */
+
+			var toggle = function(play) {
+				if (!hassrc())
+					return;
+				if (play === true || audio.paused || audio.ended) {
+					var p = audio.play();
+					p && p.catch && p.catch(NOOP);
+				} else
+					audio.pause();
+			};
+
+			var progress = function() {
+				config.progress && SET(self.makepath(config.progress), Math.round(audio.currentTime * 10) / 10);
+			};
+
+			var seekto = function(sec) {
+				var d = duration();
+				if (!d)
+					return;
+				audio.currentTime = Math.max(0, Math.min(d, sec));
+				updatetime();
+			};
+
+			var jumpchapter = function(step) {
+				var list = model.chapters;
+				if (!list.length)
+					return;
+				var index = findchapter(audio.currentTime || 0);
+				// Back in the first seconds of a chapter goes to the previous one, later to its start
+				if (step < 0 && index !== -1 && audio.currentTime - list[index].start > 3)
+					step = 0;
+				index = Math.max(0, Math.min(list.length - 1, index + step));
+				seekto(list[index].start);
+			};
+
+			var setvolume = function(value) {
+				value = Math.max(0, Math.min(1, Math.round(value * 100) / 100));
+				audio.volume = value;
+				audio.muted = value === 0;
+				if (value)
+					lastvolume = value;
+			};
+
+			var togglemute = function() {
+				if (audio.muted || audio.volume === 0) {
+					audio.muted = false;
+					if (!audio.volume)
+						audio.volume = lastvolume || 1;
+				} else
+					audio.muted = true;
+			};
+
+			var speeds = function() {
+				var list = (config.speeds + '').split(',');
+				var html = '';
+				var current = audio.playbackRate || 1;
+				var found = false;
+				for (var i = 0; i < list.length; i++) {
+					var v = +list[i];
+					if (!v || v <= 0)
+						continue;
+					if (v === current)
+						found = true;
+					html += '<option value="{0}">{1}</option>'.format(v, Thelpers.encode(v === 1 && config.normal ? config.normal : num(v) + '×'));
+				}
+				if (!found)
+					html += '<option value="{0}">{1}</option>'.format(current, Thelpers.encode(num(current) + '×'));
+				els.speed.innerHTML = html;
+				els.speed.value = current + '';
+			};
+
+			var skiplabels = function() {
+				var s = config.skip || 10;
+				tooltip(els.back, (config.back || '').format(num(s)));
+				tooltip(els.forward, (config.forward || '').format(num(s)));
+				els.back.lastChild.textContent = num(s);
+				els.forward.lastChild.textContent = num(s);
+			};
+
+			var load = function() {
+				fixing = false;
+				restored = false;
+				self.rclass(cls + '-error');
+				self.rclass(cls + '-waiting');
+				self.tclass(cls + '-nosrc', !model.src);
+				els.message.textContent = model.src ? '' : (config.empty || '');
+				if (model.src)
+					audio.src = model.src;
+				else {
+					audio.removeAttribute('src');
+					try {
+						audio.load();
+					} catch (e) {}
+				}
+				meta();
+				renderchapters();
+				marks();
+				updatetime();
+				updatebuffer();
+				updateplay();
+				updatevolume();
+				enabled();
+			};
+
+			/* ---------- keyboard ---------- */
+
+			var keydown = function(e) {
+
+				if (e.ctrlKey || e.metaKey || e.altKey || !hassrc())
+					return;
+
+				var target = e.target;
+				var tag = target.tagName;
+				var field = tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA';
+				var button = tag === 'BUTTON' || tag === 'A';
+				var key = e.key;
+				var d = duration();
+				var skip = config.skip || 10;
+
+				if (field)
+					return;
+
+				var handled = true;
+
+				switch (key) {
+					case ' ':
+					case 'Spacebar':
+						if (button) {
+							handled = false;
+							break;
+						}
+						toggle();
+						break;
+					case 'k':
+					case 'K':
+						toggle();
+						break;
+					case 'j':
+					case 'J':
+						seekto(audio.currentTime - skip);
+						break;
+					case 'l':
+					case 'L':
+						seekto(audio.currentTime + skip);
+						break;
+					case 'ArrowLeft':
+						seekto(audio.currentTime - 5);
+						break;
+					case 'ArrowRight':
+						seekto(audio.currentTime + 5);
+						break;
+					case 'ArrowUp':
+					case 'ArrowDown':
+						if (target === els.seek)
+							seekto(audio.currentTime + (key === 'ArrowUp' ? 5 : -5));
+						else {
+							setvolume((audio.muted ? 0 : audio.volume) + (key === 'ArrowUp' ? 0.1 : -0.1));
+							announce(config.volume + ': ' + num(Math.round(audio.volume * (audio.muted ? 0 : 100))) + ' %');
+						}
+						break;
+					case 'PageUp':
+					case 'PageDown':
+						if (target !== els.seek) {
+							handled = false;
+							break;
+						}
+						seekto(audio.currentTime + (key === 'PageUp' ? 1 : -1) * skip);
+						break;
+					case 'Home':
+					case 'End':
+						seekto(key === 'Home' ? 0 : d);
+						break;
+					case 'm':
+					case 'M':
+						togglemute();
+						announce(audio.muted ? config.mute : config.unmute);
+						break;
+					case 'n':
+					case 'N':
+					case 'p':
+					case 'P':
+						if (!model.chapters.length) {
+							handled = false;
+							break;
+						}
+						jumpchapter(key === 'n' || key === 'N' ? 1 : -1);
+						chapter !== -1 && announce(config.chapter + ': ' + model.chapters[chapter].title);
+						break;
+					default:
+						if (/^[0-9]$/.test(key) && d)
+							seekto(d * (+key) / 10);
+						else
+							handled = false;
+						break;
+				}
+
+				if (handled) {
+					e.preventDefault();
+					progress();
+				}
+			};
+
+			/* ---------- seek bar ---------- */
+
+			var ratioat = function(e) {
+				var rect = els.seek.getBoundingClientRect();
+				return Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+			};
+
+			var hover = function(e) {
+				var d = duration();
+				var r = ratioat(e);
+				var index = findchapter(r * d);
+				els.tip.textContent = digital(r * d) + (index !== -1 ? ' · ' + model.chapters[index].title : '');
+				var w = els.seek.clientWidth;
+				var tw = els.tip.offsetWidth / 2;
+				els.tip.style.left = Math.max(tw, Math.min(w - tw, r * w)) + 'px';
+			};
+
+			self.make = function() {
+
+				// The label is the content of the tag (markup and @(...) translations are allowed)
+				label = self.html().trim();
+
+				self.aclass(cls);
+				self.html(('<div class="{0}-label"></div><div class="{0}-card" role="region">' +
+					'<audio class="{0}-audio" preload="metadata"></audio>' +
+					'<div class="{0}-head">' +
+					'<button type="button" class="{0}-play" aria-pressed="false"><i class="ti ti-play" aria-hidden="true"></i></button>' +
+					'<div class="{0}-meta"><div class="{0}-title"></div><div class="{0}-artist"></div></div>' +
+					'<span class="{0}-spinner" aria-hidden="true"></span>' +
+					'</div>' +
+					'<div class="{0}-seekrow"><span class="{0}-time {0}-current" aria-hidden="true">0:00</span><div class="{0}-seek" role="slider" tabindex="0" aria-valuemin="0"><div class="{0}-rail"><div class="{0}-buffered"></div><div class="{0}-played"></div><div class="{0}-thumb"></div></div><div class="{0}-tip" aria-hidden="true"></div></div><span class="{0}-time {0}-duration" aria-hidden="true">-:--</span></div>' +
+					'<div class="{0}-message"></div>' +
+					'<div class="{0}-row">' +
+					'<button type="button" class="{0}-button {0}-skip {0}-back"><i class="ti ti-undo" aria-hidden="true"></i><b aria-hidden="true"></b></button>' +
+					'<button type="button" class="{0}-button {0}-skip {0}-forward"><i class="ti ti-redo" aria-hidden="true"></i><b aria-hidden="true"></b></button>' +
+					'<select class="{0}-select {0}-speed"></select>' +
+					'<span class="{0}-space"></span>' +
+					'<button type="button" class="{0}-button {0}-mute"><i class="ti ti-volume-up" aria-hidden="true"></i></button>' +
+					'<input type="range" class="{0}-volume" min="0" max="100" step="5" />' +
+					'<a class="{0}-button {0}-download"><i class="ti ti-download" aria-hidden="true"></i></a>' +
+					'</div>' +
+					'<div class="{0}-chapters" role="group" hidden><div class="{0}-chaptertitle" aria-hidden="true"></div><ol class="{0}-list"></ol></div>' +
+					'<div class="{0}-sr {0}-status" role="status" aria-live="polite"></div>' +
+					'</div>').format(cls));
+
+				var names = ['label', 'card', 'audio', 'play', 'title', 'artist', 'current', 'seek', 'rail', 'buffered', 'played', 'thumb', 'tip', 'duration', 'message', 'back', 'forward', 'speed', 'mute', 'volume', 'download', 'chapters', 'chaptertitle', 'list', 'status'];
+				for (var i = 0; i < names.length; i++)
+					els[names[i]] = self.find(cls2 + '-' + names[i])[0];
+
+				audio = els.audio;
+				els.label.innerHTML = label;
+				label = els.label.textContent.trim();
+
+				formats();
+				model = normalize(null);
+
+				// Media events
+				audio.addEventListener('play', function() {
+					updateplay();
+					mediasession();
+				});
+				audio.addEventListener('pause', function() {
+					updateplay();
+					remember();
+				});
+				audio.addEventListener('playing', function() {
+					self.rclass(cls + '-waiting');
+				});
+				audio.addEventListener('waiting', function() {
+					self.aclass(cls + '-waiting');
+				});
+				audio.addEventListener('canplay', function() {
+					self.rclass(cls + '-waiting');
+				});
+				audio.addEventListener('volumechange', updatevolume);
+				audio.addEventListener('progress', updatebuffer);
+				audio.addEventListener('ratechange', function() {
+					els.speed.value = audio.playbackRate + '';
+					if (els.speed.value !== audio.playbackRate + '')
+						speeds();
+				});
+				audio.addEventListener('durationchange', function() {
+					// A file without its duration (a WebM of MediaRecorder) reports it after a seek to the end
+					if (fixing && isFinite(audio.duration)) {
+						fixing = false;
+						audio.currentTime = 0;
+					}
+					marks();
+					updatetime();
+					updatebuffer();
+				});
+				audio.addEventListener('loadedmetadata', function() {
+					if (audio.duration === Infinity && !fixing) {
+						fixing = true;
+						audio.currentTime = 1e101;
+						return;
+					}
+					marks();
+					restore();
+					updatetime();
+				});
+				audio.addEventListener('timeupdate', function() {
+					if (fixing)
+						return;
+					updatetime();
+					updatebuffer();
+					sessionposition();
+					!dragging && progress();
+					if (!audio.paused && Date.now() - saved > 5000)
+						remember();
+				});
+				audio.addEventListener('seeked', function() {
+					updatebuffer();
+					!fixing && !audio.paused && remember();
+				});
+				audio.addEventListener('ended', function() {
+					updateplay();
+					remember(true);
+					config.ended && self.EXEC(config.ended, model ? model.src : '', self);
+				});
+				audio.addEventListener('error', function() {
+					if (!hassrc())
+						return;
+					self.aclass(cls + '-error');
+					self.rclass(cls + '-waiting');
+					els.message.textContent = config.error || '';
+					announce(config.error || '');
+					enabled();
+				});
+
+				self.event('click', cls2 + '-play', function() {
+					toggle();
+				});
+				self.event('click', cls2 + '-back', function() {
+					seekto(audio.currentTime - (config.skip || 10));
+					progress();
+				});
+				self.event('click', cls2 + '-forward', function() {
+					seekto(audio.currentTime + (config.skip || 10));
+					progress();
+				});
+				self.event('click', cls2 + '-mute', togglemute);
+				self.event('click', cls2 + '-chapter', function() {
+					var c = model.chapters[+this.getAttribute('data-index')];
+					if (!c || !hassrc())
+						return;
+					if (duration())
+						seekto(c.start);
+					else {
+						try {
+							audio.currentTime = c.start;
+						} catch (e) {}
+					}
+					progress();
+					audio.paused && toggle(true);
+				});
+
+				self.event('input change', cls2 + '-volume', function() {
+					setvolume(+this.value / 100);
+				});
+
+				self.event('change', cls2 + '-speed', function() {
+					var v = +this.value;
+					if (v > 0)
+						audio.playbackRate = v;
+				});
+
+				self.event('keydown', cls2 + '-card', keydown);
+
+				// Seek bar
+				self.event('pointermove', cls2 + '-seek', function(e) {
+					if (!duration())
+						return;
+					hover(e);
+					if (dragging)
+						seekto(ratioat(e) * duration());
+				});
+
+				self.event('pointerdown', cls2 + '-seek', function(e) {
+					if (!duration() || (e.pointerType === 'mouse' && e.button !== 0))
+						return;
+					e.preventDefault();
+					els.seek.focus();
+					dragging = true;
+					self.aclass(cls + '-dragging');
+					try {
+						els.seek.setPointerCapture(e.pointerId);
+					} catch (err) {}
+					hover(e);
+					seekto(ratioat(e) * duration());
+				});
+
+				self.event('pointerup pointercancel', cls2 + '-seek', function() {
+					if (!dragging)
+						return;
+					dragging = false;
+					self.rclass(cls + '-dragging');
+					progress();
+				});
+
+				if (window.ResizeObserver) {
+					observer = new ResizeObserver(function() {
+						self.tclass(cls + '-narrow', els.card.clientWidth < 340);
+					});
+					observer.observe(els.card);
+				}
+
+				// The position is stored when the page is left
+				$(window).on('pagehide.' + self.ID, function() {
+					!audio.paused && remember();
+				});
+
+				speeds();
+				meta();
+				enabled();
+			};
+
+			self.configure = function(key, value, init) {
+				switch (key) {
+					case 'loop':
+						audio.loop = !!value;
+						break;
+					case 'muted':
+						audio.muted = !!value;
+						audio.defaultMuted = !!value;
+						break;
+					case 'locale':
+						formats();
+						!init && (speeds(), skiplabels(), renderchapters(), updatetime(), updatevolume());
+						break;
+					case 'speeds':
+					case 'normal':
+						!init && speeds();
+						break;
+					case 'skip':
+					case 'back':
+					case 'forward':
+						skiplabels();
+						break;
+					case 'chapters':
+						!init && renderchapters();
+						break;
+					case 'download':
+						!init && enabled();
+						break;
+					case 'seek':
+						els.seek.setAttribute('aria-label', value || '');
+						break;
+					case 'volume':
+						els.volume.setAttribute('aria-label', value || '');
+						break;
+					case 'speed':
+						els.speed.setAttribute('aria-label', value || '');
+						els.speed.setAttribute('title', value || '');
+						break;
+					case 'chapterslabel':
+						els.chaptertitle.textContent = value || '';
+						els.chapters.setAttribute('aria-label', value || '');
+						break;
+					case 'downloadlabel':
+						tooltip(els.download, value);
+						break;
+					case 'play':
+					case 'pause':
+						!init && updateplay();
+						break;
+					case 'mute':
+					case 'unmute':
+						!init && updatevolume();
+						break;
+					case 'empty':
+						if (!init && !hassrc())
+							els.message.textContent = value || '';
+						break;
+				}
+			};
+
+			// The model is a URL (String) or { src, title, artist, chapters: [{ start, title }] }
+			self.setter = function(value) {
+				var next = normalize(value);
+				var sig = JSON.stringify(next);
+				if (sig === signature)
+					return;
+				var samesrc = model && next.src && next.src === model.src;
+				signature = sig;
+				if (samesrc) {
+					// Only the texts or the chapters changed: the audio goes on
+					model = next;
+					meta();
+					renderchapters();
+					marks();
+					updatetime();
+					enabled();
+					return;
+				}
+				if (model && model.src && !audio.paused) {
+					remember();
+					audio.pause();
+				}
+				model = next;
+				load();
+			};
+
+			self.destroy = function() {
+				observer && observer.disconnect();
+				$(window).off('pagehide.' + self.ID);
+				!audio.paused && remember();
+				// The Media Session belongs to the page: it is cleared only when this player set it
+				if (window.uiaudioplayersession === self.ID && navigator.mediaSession) {
+					window.uiaudioplayersession = null;
+					var keys = ['play', 'pause', 'seekbackward', 'seekforward', 'seekto', 'previoustrack', 'nexttrack'];
+					for (var i = 0; i < keys.length; i++) {
+						try {
+							navigator.mediaSession.setActionHandler(keys[i], null);
+						} catch (e) {}
+					}
+					try {
+						navigator.mediaSession.metadata = null;
+					} catch (e) {}
+				}
+				audio.pause();
+				audio.removeAttribute('src');
+				try {
+					audio.load();
+				} catch (e) {}
+			};
+
+		});
+
+	</script>
+
+	<div style="max-width:520px">
+		<ui-component name="audioplayer" path="*radio.episode" config="remember:true;download:true;ended:onaudioended;progress:*radio.time">Morning podcast</ui-component>
+	</div>
+
+	<p style="font-size:12px;color:#777">Time written by <code>progress</code>: <ui-bind path="*radio.time" config="text"></ui-bind> s</p>
+
+	<div style="max-width:320px;margin-top:20px">
+		<ui-component name="audioplayer" path="*radio.clip" config="skip:5;speeds:1,1.5,2;loop:true">A short clip (a URL, narrow, loop)</ui-component>
+		<ui-component name="audioplayer" path="*radio.none">Without audio</ui-component>
+	</div>
+
+	<script>
+
+		// The demo audio is made in the page (a WAV file as a Blob URL), so the example works offline.
+		function wav(seconds, notes) {
+			var rate = 16000;
+			var n = seconds * rate;
+			var buffer = new ArrayBuffer(44 + n * 2);
+			var view = new DataView(buffer);
+			var text = function(offset, value) {
+				for (var i = 0; i < value.length; i++)
+					view.setUint8(offset + i, value.charCodeAt(i));
+			};
+			text(0, 'RIFF');
+			view.setUint32(4, 36 + n * 2, true);
+			text(8, 'WAVE');
+			text(12, 'fmt ');
+			view.setUint32(16, 16, true);
+			view.setUint16(20, 1, true);
+			view.setUint16(22, 1, true);
+			view.setUint32(24, rate, true);
+			view.setUint32(28, rate * 2, true);
+			view.setUint16(32, 2, true);
+			view.setUint16(34, 16, true);
+			text(36, 'data');
+			view.setUint32(40, n * 2, true);
+			// Soft notes with a short fade
+			for (var i = 0; i < n; i++) {
+				var t = i / rate;
+				var note = notes[Math.floor(t / 0.75) % notes.length];
+				var local = t % 0.75;
+				var env = Math.min(1, local * 40) * Math.exp(-local * 3);
+				var s = Math.sin(2 * Math.PI * note * t) * env * 0.3 + Math.sin(Math.PI * note * t) * env * 0.1;
+				view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 32767, true);
+			}
+			return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+		}
+
+		SET('*radio.time', 0);
+
+		SET('*radio.episode', {
+			src: wav(48, [261.63, 329.63, 392, 523.25, 440, 349.23, 392, 293.66]),
+			title: 'Episode 12: Making the web readable',
+			artist: 'The Open Web Show',
+			chapters: [
+				{ start: 0, title: 'Welcome' },
+				{ start: 9, title: 'Why transcripts matter' },
+				{ start: 24, title: 'Keyboard first' },
+				{ start: 38, title: 'See you next week' }
+			]
+		});
+
+		SET('*radio.clip', wav(6, [523.25, 659.25, 783.99]));
+		SET('*radio.none', '');
+
+		function onaudioended(src, component) {
+			// For example: mark the episode as heard
+		}
+
+	</script>
+
+</body>
+</html>

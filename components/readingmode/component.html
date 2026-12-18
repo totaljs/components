@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<title>Opening hours of the city library</title>
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body style="padding: 12px">
+
+	<style component>
+
+		.ui-readingmode { display: inline-block; vertical-align: middle; }
+		.ui-readingmode-toggle { display: inline-flex; align-items: center; gap: .5em; min-height: 44px; margin: 0; padding: 0 1em 0 .8em; border: 1px solid #8A8A8A; border-radius: var(--radius); background: #FFF; color: #1F1F1F; font: inherit; font-size: 15px; cursor: pointer; }
+		.ui-readingmode-toggle:hover { background: rgba(var(--rgb), .08); }
+		.ui-readingmode-toggle:focus-visible { outline: 3px solid var(--color); outline-offset: 1px; }
+		.ui-dark .ui-readingmode-toggle { border-color: #8E8E8E; background: #252525; color: #EDEDED; }
+		.ui-dark .ui-readingmode-toggle:hover { background-color: #333; }
+
+		/* The reader: a full screen modal dialog with its own theme */
+		.ui-readingmode-dialog { --ui-readingmode-bg: #FFF; --ui-readingmode-fg: #1F1F1F; --ui-readingmode-muted: #595959; --ui-readingmode-line: #DCDCDC; --ui-readingmode-link: #0B57D0; --ui-readingmode-chip: #F2F2F2; --ui-readingmode-size: 1; --ui-readingmode-width: 66ch; --ui-readingmode-lh: 1.6; --ui-readingmode-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+		.ui-readingmode-dialog { position: fixed; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: var(--ui-readingmode-bg); color: var(--ui-readingmode-fg); color-scheme: light; }
+		.ui-readingmode-dialog[open] { display: flex; flex-direction: column; }
+		.ui-readingmode-dialog::backdrop { background: rgba(0, 0, 0, .4); }
+		.ui-readingmode-sepia { --ui-readingmode-bg: #F4ECD8; --ui-readingmode-fg: #3B2F21; --ui-readingmode-muted: #5E4E3A; --ui-readingmode-line: #D9CBAA; --ui-readingmode-link: #7A3E00; --ui-readingmode-chip: #EADFC4; }
+		.ui-readingmode-dark { --ui-readingmode-bg: #161616; --ui-readingmode-fg: #E8E8E8; --ui-readingmode-muted: #B0B0B0; --ui-readingmode-line: #3A3A3A; --ui-readingmode-link: #8AB4F8; --ui-readingmode-chip: #262626; color-scheme: dark; }
+		.ui-readingmode-contrast { --ui-readingmode-fg: #000; --ui-readingmode-muted: #262626; --ui-readingmode-line: #6B6B6B; }
+		.ui-readingmode-contrast.ui-readingmode-dark { --ui-readingmode-bg: #000; --ui-readingmode-fg: #FFF; --ui-readingmode-muted: #E0E0E0; --ui-readingmode-line: #9A9A9A; }
+
+		.ui-readingmode-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; border-bottom: 1px solid var(--ui-readingmode-line); font: 15px/1.3 system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+		.ui-readingmode-name { font-weight: 700; }
+		.ui-readingmode-time { flex: 1; min-width: 8em; color: var(--ui-readingmode-muted); }
+		.ui-readingmode-time .ti { margin-right: .35em; }
+		@media (max-width: 560px) {
+			.ui-readingmode-name { flex: 1; }
+			.ui-readingmode-time { order: 9; flex-basis: 100%; padding-bottom: 2px; font-size: 13px; }
+			.ui-readingmode-bar .ui-readingmode-btn > span { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+			.ui-readingmode-bar .ui-readingmode-btn { padding: 0; }
+			.ui-readingmode-content { padding-top: 20px; }
+		}
+		.ui-readingmode-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4em; min-width: 44px; min-height: 44px; margin: 0; padding: 0 .8em; border: 1px solid transparent; border-radius: var(--radius); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+		.ui-readingmode-btn:hover { background: var(--ui-readingmode-chip); }
+		.ui-readingmode-btn[aria-expanded="true"] { border-color: var(--ui-readingmode-line); background: var(--ui-readingmode-chip); }
+		.ui-readingmode-btn[aria-disabled="true"] { opacity: .45; cursor: default; }
+		.ui-readingmode-dialog button:focus-visible, .ui-readingmode-dialog a:focus-visible, .ui-readingmode-tablewrap:focus-visible { outline: 3px solid var(--ui-readingmode-link); outline-offset: 1px; }
+
+		.ui-readingmode-settings { flex: none; display: flex; flex-wrap: wrap; gap: 10px 24px; max-height: 50vh; overflow: auto; padding: 10px 14px 14px; border-bottom: 1px solid var(--ui-readingmode-line); font: 14px/1.3 system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+		.ui-readingmode-settings[hidden] { display: none; }
+		.ui-readingmode-settings fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+		.ui-readingmode-settings legend { padding: 0 0 4px; color: var(--ui-readingmode-muted); font-size: 13px; }
+		.ui-readingmode-hint { display: block; margin-top: 4px; color: var(--ui-readingmode-muted); font-size: 12px; }
+		.ui-readingmode-hint[hidden] { display: none; }
+		.ui-readingmode-imagesrow { display: flex; align-items: flex-end; }
+		.ui-readingmode-choices { display: flex; flex-wrap: wrap; gap: 4px; }
+		.ui-readingmode-choice { position: relative; display: inline-flex; align-items: center; gap: .35em; min-height: 36px; padding: 0 .75em; border: 1px solid var(--ui-readingmode-line); border-radius: var(--radius); background: var(--ui-readingmode-bg); cursor: pointer; }
+		.ui-readingmode-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+		.ui-readingmode-choice .ti-check { display: none; font-size: .8em; }
+		.ui-readingmode-choice:has(input:checked) { border: 2px solid var(--ui-readingmode-link); padding: 0 calc(.75em - 1px); font-weight: 700; }
+		.ui-readingmode-choice:has(input:checked) .ti-check { display: inline-block; }
+		.ui-readingmode-choice:has(input:focus-visible) { outline: 3px solid var(--ui-readingmode-link); outline-offset: 1px; }
+		.ui-readingmode-choice:has(input:disabled) { opacity: .55; cursor: default; }
+		.ui-readingmode-swatch { display: inline-block; width: 1em; height: 1em; border: 1px solid #8A8A8A; border-radius: 50%; }
+		.ui-readingmode-size { display: flex; align-items: center; gap: 4px; }
+		.ui-readingmode-size .ui-readingmode-btn { min-height: 36px; min-width: 40px; border-color: var(--ui-readingmode-line); }
+		.ui-readingmode-size output { min-width: 3.5em; text-align: center; font-variant-numeric: tabular-nums; }
+		.ui-readingmode-check { display: inline-flex; align-items: center; gap: .5em; min-height: 36px; cursor: pointer; }
+		.ui-readingmode-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--ui-readingmode-link); }
+
+		.ui-readingmode-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+		.ui-readingmode-content { box-sizing: content-box; max-width: var(--ui-readingmode-width); margin: 0 auto; padding: 28px 20px 72px; font-family: var(--ui-readingmode-font); font-size: calc(1.125rem * var(--ui-readingmode-size)); line-height: var(--ui-readingmode-lh); overflow-wrap: break-word; outline: none; }
+		.ui-readingmode-narrow { --ui-readingmode-width: 50ch; }
+		.ui-readingmode-wide { --ui-readingmode-width: 85ch; }
+		.ui-readingmode-relaxed { --ui-readingmode-lh: 1.8; }
+		.ui-readingmode-loose { --ui-readingmode-lh: 2.1; }
+		.ui-readingmode-serif { --ui-readingmode-font: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, 'Times New Roman', serif; }
+		.ui-readingmode-readable { --ui-readingmode-font: var(--ui-a11ypanel-font, Verdana, Tahoma, 'Segoe UI', system-ui, sans-serif); }
+
+		.ui-readingmode-content h1, .ui-readingmode-content h2, .ui-readingmode-content h3, .ui-readingmode-content h4, .ui-readingmode-content h5, .ui-readingmode-content h6 { margin: 1.4em 0 .5em; line-height: 1.25; font-weight: 700; }
+		.ui-readingmode-content h1 { margin-top: 0; font-size: 1.9em; }
+		.ui-readingmode-content h2 { font-size: 1.45em; }
+		.ui-readingmode-content h3 { font-size: 1.2em; }
+		.ui-readingmode-content h4, .ui-readingmode-content h5, .ui-readingmode-content h6 { font-size: 1em; }
+		.ui-readingmode-content p, .ui-readingmode-content ul, .ui-readingmode-content ol, .ui-readingmode-content dl, .ui-readingmode-content blockquote, .ui-readingmode-content pre, .ui-readingmode-content figure, .ui-readingmode-content .ui-readingmode-tablewrap { margin: 0 0 1em; }
+		.ui-readingmode-content ul, .ui-readingmode-content ol { padding-left: 1.6em; }
+		.ui-readingmode-content li { margin: .25em 0; }
+		.ui-readingmode-content a { color: var(--ui-readingmode-link); text-decoration: underline; text-underline-offset: .18em; }
+		.ui-readingmode-content img { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 4px; }
+		.ui-readingmode-content figure { margin-left: 0; margin-right: 0; }
+		.ui-readingmode-content figcaption { margin-top: .4em; color: var(--ui-readingmode-muted); font-size: .85em; text-align: center; }
+		.ui-readingmode-content blockquote { margin-left: 0; padding-left: 1em; border-left: 4px solid var(--ui-readingmode-line); color: var(--ui-readingmode-muted); }
+		.ui-readingmode-content pre, .ui-readingmode-content code, .ui-readingmode-content kbd, .ui-readingmode-content samp { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88em; }
+		.ui-readingmode-content pre { padding: .8em 1em; overflow: auto; border-radius: 4px; background: var(--ui-readingmode-chip); line-height: 1.45; }
+		.ui-readingmode-content hr { border: 0; border-top: 1px solid var(--ui-readingmode-line); margin: 2em 0; }
+		.ui-readingmode-content .ui-readingmode-tablewrap { overflow-x: auto; }
+		.ui-readingmode-content table { border-collapse: collapse; font-size: .9em; }
+		.ui-readingmode-content th, .ui-readingmode-content td { padding: .35em .7em; border: 1px solid var(--ui-readingmode-line); text-align: left; vertical-align: top; }
+		.ui-readingmode-content mark { background: #FFE58A; color: #1F1F1F; }
+		.ui-readingmode-noimages .ui-readingmode-content img { display: none; }
+		.ui-readingmode-empty { color: var(--ui-readingmode-muted); }
+
+		/* Print only the reader */
+		@media print {
+			.ui-readingmode-print body > *:not(.ui-readingmode-dialog) { display: none !important; }
+			.ui-readingmode-print .ui-readingmode-dialog { position: absolute; inset: 0 auto auto 0; display: block; width: 100%; height: auto; overflow: visible; background: #FFF; color: #000; }
+			.ui-readingmode-print .ui-readingmode-dialog::backdrop { display: none; }
+			.ui-readingmode-print .ui-readingmode-bar, .ui-readingmode-print .ui-readingmode-settings { display: none !important; }
+			.ui-readingmode-print .ui-readingmode-scroll { overflow: visible; }
+			.ui-readingmode-print .ui-readingmode-content { max-width: none; padding: 0; }
+		}
+
+		/* A11yPanel zoom: the dialog keeps the size of the screen */
+		html.ui-a11ypanel-zoom .ui-readingmode-dialog { width: calc(100vw / var(--ui-a11ypanel-text, 1)); height: calc(100vh / var(--ui-a11ypanel-text, 1)); }
+
+		@media (pointer: coarse) {
+			.ui-readingmode-choice, .ui-readingmode-check, .ui-readingmode-size .ui-readingmode-btn { min-height: 44px; }
+			.ui-readingmode-size .ui-readingmode-btn { min-width: 44px; }
+		}
+
+		@media (forced-colors: active) {
+			.ui-readingmode-choice:has(input:checked) { border-color: Highlight; }
+			.ui-readingmode-dialog button:focus-visible, .ui-readingmode-choice:has(input:focus-visible) { outline-color: Highlight; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('readingmode', 'source:main, article, [role=main];remove:;button:true;icon:ti ti-book-open;print:true;images:true;sizes:87,100,112,125,150,175,200;wpm:220;storage:ui-readingmode;locale:;label:Reading mode;settings:Display;printtext:Print;close:Close;readtime:Reading time;sizetext:Text size;smaller:Smaller text;larger:Larger text;widthtext:Line width;narrow:Narrow;medium:Medium;wide:Wide;linetext:Line spacing;normal:Normal;relaxed:Relaxed;loose:Loose;fonttext:Font;sans:Sans serif;serif:Serif;readable:Readable;themetext:Theme;light:Light;sepia:Sepia;dark:Dark;imagestext:Show images;forced:Set in the accessibility preferences;empty:There is no text to show.;change:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+
+			// What never goes to the reader (besides the tags of DROP): navigation, side content, forms, ads, hidden parts
+			var REMOVE = 'nav,aside,footer,form,dialog,[role=navigation],[role=complementary],[role=search],[role=banner],[role=contentinfo],[role=dialog],[role=alertdialog],[role=toolbar],[role=menu],[role=menubar],[role=tablist],[role=tooltip],[hidden],[aria-hidden=true],.ad,.ads,.advert,.advertisement,.sponsored,[data-ad],[data-noreader],.ui-readingmode,.ui-glossary-popover';
+
+			// Elements taken as they are (any other element is unwrapped: its content stays)
+			var KEEP = 'P,H1,H2,H3,H4,H5,H6,UL,OL,LI,DL,DT,DD,BLOCKQUOTE,Q,CITE,PRE,CODE,KBD,SAMP,VAR,EM,STRONG,B,I,U,S,MARK,SMALL,SUB,SUP,ABBR,DFN,TIME,DATA,A,IMG,FIGURE,FIGCAPTION,TABLE,CAPTION,THEAD,TBODY,TFOOT,TR,TH,TD,COLGROUP,COL,BR,HR,SPAN,DIV,SECTION,ARTICLE,HEADER,ADDRESS,DEL,INS,BDI,BDO,WBR,RUBY,RT,RP'.split(',');
+
+			// Elements dropped with their content: code, embedded content, controls
+			var DROP = 'SCRIPT,STYLE,NOSCRIPT,TEMPLATE,IFRAME,FRAME,FRAMESET,OBJECT,EMBED,APPLET,PORTAL,FORM,INPUT,BUTTON,SELECT,TEXTAREA,OPTION,OPTGROUP,DATALIST,OUTPUT,PROGRESS,METER,LINK,META,BASE,DIALOG,CANVAS,SVG,MATH,AUDIO,VIDEO,SOURCE,TRACK,MAP,AREA,SLOT,HEAD,TITLE'.split(',');
+
+			// Attributes copied (everything else, on* handlers, style, class and ids included, is left out; ids come back with a prefix)
+			var ATTRS = { '*': ['lang', 'dir', 'title'], A: ['href'], IMG: ['alt', 'width', 'height'], OL: ['start', 'reversed', 'type'], LI: ['value'], TH: ['colspan', 'rowspan', 'scope', 'abbr'], TD: ['colspan', 'rowspan'], COL: ['span'], COLGROUP: ['span'], TIME: ['datetime'], DATA: ['value'], DEL: ['datetime'], INS: ['datetime'] };
+
+			var KEEPMAP = {};
+			var DROPMAP = {};
+			KEEP.forEach(function(tag) { KEEPMAP[tag] = 1; });
+			DROP.forEach(function(tag) { DROPMAP[tag] = 1; });
+
+			var WIDTHS = ['narrow', 'medium', 'wide'];
+			var LINES = ['normal', 'relaxed', 'loose'];
+			var FONTS = ['sans', 'serif', 'readable'];
+			var THEMES = ['light', 'sepia', 'dark'];
+			var SWATCH = { light: '#FFF', sepia: '#F4ECD8', dark: '#161616' };
+
+			var els = {};
+			var labelhtml = '';
+			var prefs = null;
+			var previous = null;
+			var prefix = 'rm' + GUID(8).toLowerCase() + '-';
+			var group = 'uirm' + GUID(8);
+
+			var encode = function(value) {
+				return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+			};
+
+			var root = function() {
+				return document.documentElement.classList;
+			};
+
+			var media = function(query) {
+				return !!(window.matchMedia && window.matchMedia(query).matches);
+			};
+
+			var sizes = function() {
+				var arr = String(config.sizes || '100').split(',').map(function(v) {
+					return +v;
+				}).filter(function(v) {
+					return v >= 50 && v <= 400;
+				});
+				arr.indexOf(100) === -1 && arr.push(100);
+				return arr.sort(function(a, b) {
+					return a - b;
+				});
+			};
+
+			var lang = function() {
+				var el = els.source && els.source.closest && els.source.closest('[lang]');
+				return config.locale || (el && el.lang) || document.documentElement.lang || navigator.language || 'en';
+			};
+
+			var labeltext = function() {
+				var div = document.createElement('div');
+				div.innerHTML = labelhtml;
+				return (div.textContent || '').trim() || config.label;
+			};
+
+			// Preferences: the saved ones, else the page (dark mode, A11yPanel), else the defaults
+
+			var forced = function() {
+				var list = root();
+				return { font: list.contains('ui-a11ypanel-font'), line: list.contains('ui-a11ypanel-spacing') };
+			};
+
+			var defaults = function() {
+				var f = forced();
+				var dark = document.body.classList.contains('ui-dark') || media('(prefers-color-scheme: dark)');
+				return { size: 100, width: 'medium', line: f.line ? 'loose' : 'normal', font: f.font ? 'readable' : 'sans', theme: dark ? 'dark' : 'light', images: !!config.images };
+			};
+
+			var load = function() {
+				var p = defaults();
+				var saved = null;
+				if (config.storage) {
+					try {
+						saved = JSON.parse(localStorage.getItem(config.storage));
+					} catch (e) {}
+				}
+				if (saved && typeof(saved) === 'object') {
+					sizes().indexOf(+saved.size) !== -1 && (p.size = +saved.size);
+					WIDTHS.indexOf(saved.width) !== -1 && (p.width = saved.width);
+					LINES.indexOf(saved.line) !== -1 && (p.line = saved.line);
+					FONTS.indexOf(saved.font) !== -1 && (p.font = saved.font);
+					THEMES.indexOf(saved.theme) !== -1 && (p.theme = saved.theme);
+					typeof(saved.images) === 'boolean' && (p.images = saved.images);
+				}
+				// A11yPanel wins over the reader for what it forces with its classes
+				var f = forced();
+				f.font && (p.font = 'readable');
+				f.line && (p.line = 'loose');
+				return p;
+			};
+
+			var save = function() {
+				if (!config.storage)
+					return;
+				try {
+					localStorage.setItem(config.storage, JSON.stringify(prefs));
+				} catch (e) {}
+			};
+
+			var percent = function(value) {
+				try {
+					return new Intl.NumberFormat(lang(), { style: 'percent' }).format(value / 100);
+				} catch (e) {
+					return value + ' %';
+				}
+			};
+
+			var apply = function() {
+
+				var dialog = els.dialog;
+				if (!dialog || !prefs)
+					return;
+
+				var classes = [cls + '-dialog', cls + '-' + prefs.theme, cls + '-' + prefs.width, cls + '-' + prefs.line, cls + '-' + prefs.font];
+				!prefs.images && classes.push(cls + '-noimages');
+				root().contains('ui-a11ypanel-contrast') && classes.push(cls + '-contrast');
+				dialog.className = classes.join(' ');
+				dialog.style.setProperty('--ui-readingmode-size', prefs.size / 100);
+
+				var list = sizes();
+				var index = list.indexOf(prefs.size);
+				els.output.textContent = percent(prefs.size);
+				els.smaller.setAttribute('aria-disabled', index <= 0 ? 'true' : 'false');
+				els.larger.setAttribute('aria-disabled', index >= list.length - 1 ? 'true' : 'false');
+
+				var f = forced();
+				var inputs = els.settings.querySelectorAll('input[type="radio"]');
+				for (var i = 0; i < inputs.length; i++) {
+					var input = inputs[i];
+					var key = input.getAttribute('data-key');
+					input.checked = prefs[key] === input.value;
+					input.disabled = !!f[key];
+				}
+
+				var hints = els.settings.querySelectorAll(cls2 + '-hint');
+				for (var j = 0; j < hints.length; j++)
+					hints[j].hidden = !f[hints[j].getAttribute('data-key')];
+
+				els.images.checked = prefs.images;
+			};
+
+			// Clean copy of the content: built element by element, never cloned
+
+			var safeurl = function(url, image) {
+				url = String(url || '').trim();
+				if (!url)
+					return '';
+				if (url.charAt(0) === '#')
+					return url;
+				var a;
+				try {
+					a = new URL(url, location.href);
+				} catch (e) {
+					return '';
+				}
+				if ((/^(https?|mailto|tel):$/).test(a.protocol) || (a.protocol === 'file:' && location.protocol === 'file:'))
+					return a.href;
+				if (image && ((/^data:image\//i).test(url) || a.protocol === 'blob:'))
+					return url;
+				return '';
+			};
+
+			var hidden = function(el) {
+				var style = getComputedStyle(el);
+				return style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse';
+			};
+
+			var remove = function() {
+				var sel = REMOVE + (config.remove ? ',' + config.remove : '');
+				try {
+					document.createDocumentFragment().querySelector(sel);
+					return sel;
+				} catch (e) {
+					WARN('readingmode: the selector "' + config.remove + '" in "remove" is not valid');
+					return REMOVE;
+				}
+			};
+
+			var copy = function(src, parent, ctx) {
+
+				for (var node = src.firstChild; node; node = node.nextSibling) {
+
+					if (node.nodeType === 3) {
+						parent.appendChild(document.createTextNode(node.nodeValue));
+						continue;
+					}
+
+					if (node.nodeType !== 1)
+						continue;
+
+					var tag = node.tagName.toUpperCase();
+
+					// A Glossary term: only its word
+					if (node.classList.contains('ui-glossary-term')) {
+						parent.appendChild(document.createTextNode(node.textContent));
+						continue;
+					}
+
+					if (DROPMAP[tag] || node.matches(ctx.remove) || hidden(node))
+						continue;
+
+					if (!KEEPMAP[tag]) {
+						// Custom elements (ui-component too), main, picture, label, font...: only the content
+						copy(node, parent, ctx);
+						continue;
+					}
+
+					var el = document.createElement(tag.toLowerCase());
+					var allowed = ATTRS['*'].concat(ATTRS[tag] || []);
+
+					for (var i = 0; i < allowed.length; i++) {
+						var name = allowed[i];
+						if (node.hasAttribute(name))
+							el.setAttribute(name, node.getAttribute(name));
+					}
+
+					if (node.id) {
+						el.id = prefix + node.id;
+						ctx.ids[node.id] = true;
+					}
+
+					if (tag === 'A') {
+						var href = safeurl(node.getAttribute('href'));
+						href ? el.setAttribute('href', href) : el.removeAttribute('href');
+					} else if (tag === 'IMG') {
+						var src2 = safeurl(node.currentSrc || node.getAttribute('src'), true);
+						if (!src2)
+							continue;
+						el.setAttribute('src', src2);
+						el.setAttribute('alt', node.getAttribute('alt') || '');
+						el.setAttribute('loading', 'lazy');
+					} else if (tag === 'TABLE') {
+						var wrap = document.createElement('div');
+						wrap.className = cls + '-tablewrap';
+						wrap.appendChild(el);
+						parent.appendChild(wrap);
+						copy(node, el, ctx);
+						continue;
+					}
+
+					parent.appendChild(el);
+					copy(node, el, ctx);
+				}
+			};
+
+			var words = function(text) {
+				var count = 0;
+				if (window.Intl && Intl.Segmenter) {
+					try {
+						var iterator = new Intl.Segmenter(lang(), { granularity: 'word' }).segment(text)[Symbol.iterator]();
+						var item;
+						while (!(item = iterator.next()).done)
+							item.value.isWordLike && count++;
+						return count;
+					} catch (e) {}
+				}
+				text.replace(/\S+/g, function() {
+					count++;
+				});
+				return count;
+			};
+
+			var minutes = function(count) {
+				var value = Math.max(1, Math.round(count / (+config.wpm || 220)));
+				try {
+					return new Intl.NumberFormat(lang(), { style: 'unit', unit: 'minute', unitDisplay: 'long' }).format(value);
+				} catch (e) {
+					return value + ' min';
+				}
+			};
+
+			var build = function() {
+
+				var content = els.content;
+				content.innerHTML = '';
+
+				var source = null;
+				try {
+					source = document.querySelector(config.source || 'main');
+				} catch (e) {
+					WARN('readingmode: the selector "' + config.source + '" in "source" is not valid');
+				}
+
+				els.source = source;
+				content.setAttribute('lang', lang());
+
+				var ctx = { remove: remove(), ids: {} };
+				source && copy(source, content, ctx);
+
+				// In-page links point to the copies
+				var links = content.querySelectorAll('a[href^="#"]');
+				for (var i = 0; i < links.length; i++) {
+					var id = decodeURIComponent(links[i].getAttribute('href').substring(1));
+					ctx.ids[id] && links[i].setAttribute('href', '#' + prefix + id);
+				}
+
+				var cells = source ? source.querySelectorAll('[headers]') : [];
+				if (cells.length) {
+					// headers="a b" of table cells: same prefix
+					var copies = content.querySelectorAll('td,th');
+					var originals = source.querySelectorAll('td,th');
+					for (var j = 0; j < originals.length && j < copies.length; j++) {
+						var headers = originals[j].getAttribute('headers');
+						headers && copies[j].setAttribute('headers', headers.split(/\s+/).map(function(h) {
+							return prefix + h;
+						}).join(' '));
+					}
+				}
+
+				var text = (content.textContent || '').trim();
+
+				if (!text) {
+					content.innerHTML = '<p class="{0}-empty">{1}</p>'.format(cls, encode(config.empty));
+					els.time.textContent = '';
+					return;
+				}
+
+				if (!content.querySelector('h1') && document.title) {
+					var h1 = document.createElement('h1');
+					h1.textContent = document.title;
+					content.insertBefore(h1, content.firstChild);
+				}
+
+				els.time.innerHTML = '<i class="ti ti-clock" aria-hidden="true"></i>{0}: {1}'.format(encode(config.readtime), encode(minutes(words(text))));
+			};
+
+			var radios = function(key, title, values, swatch) {
+				var builder = [];
+				values.forEach(function(value) {
+					builder.push('<label class="{0}-choice"><input type="radio" name="{1}" value="{2}" data-key="{3}" />{4}<span>{5}</span><i class="ti ti-check" aria-hidden="true"></i></label>'.format(cls, group + key, value, key, swatch ? '<span class="{0}-swatch" style="background:{1}" aria-hidden="true"></span>'.format(cls, SWATCH[value]) : '', encode(config[value])));
+				});
+				return '<fieldset><legend>{0}</legend><div class="{1}-choices">{2}</div>{3}</fieldset>'.format(encode(title), cls, builder.join(''), key === 'font' || key === 'line' ? '<span class="{0}-hint" data-key="{1}" hidden>{2}</span>'.format(cls, key, encode(config.forced)) : '');
+			};
+
+			var create = function() {
+
+				if (els.dialog)
+					return;
+
+				var settings = '<fieldset><legend>{1}</legend><div class="{0}-size"><button type="button" class="{0}-btn {0}-smaller" aria-label="{2}" title="{2}"><i class="ti ti-minus" aria-hidden="true"></i></button><output aria-live="polite"></output><button type="button" class="{0}-btn {0}-larger" aria-label="{3}" title="{3}"><i class="ti ti-plus" aria-hidden="true"></i></button></div></fieldset>'.format(cls, encode(config.sizetext), encode(config.smaller), encode(config.larger));
+				settings += radios('width', config.widthtext, WIDTHS);
+				settings += radios('line', config.linetext, LINES);
+				settings += radios('font', config.fonttext, FONTS);
+				settings += radios('theme', config.themetext, THEMES, true);
+				settings += '<div class="{0}-imagesrow"><label class="{0}-check"><input type="checkbox" class="{0}-images" /><span>{1}</span></label></div>'.format(cls, encode(config.imagestext));
+
+				var bar = '<div class="{0}-bar"><span class="{0}-name">{1}</span><span class="{0}-time"></span><button type="button" class="{0}-btn {0}-showsettings" aria-expanded="false" title="{2}"><i class="ti ti-font" aria-hidden="true"></i><span>{2}</span></button>{3}<button type="button" class="{0}-btn {0}-close" aria-label="{4}" title="{4}"><i class="ti ti-times" aria-hidden="true"></i></button></div>'.format(cls, labelhtml || encode(config.label), encode(config.settings), config.print ? '<button type="button" class="{0}-btn {0}-printbtn" title="{1}"><i class="ti ti-print" aria-hidden="true"></i><span>{1}</span></button>'.format(cls, encode(config.printtext)) : '', encode(config.close));
+
+				var dialog = document.createElement('dialog');
+				dialog.className = cls + '-dialog';
+				dialog.setAttribute('aria-modal', 'true');
+				dialog.setAttribute('aria-label', labeltext());
+				dialog.innerHTML = bar + '<div class="{0}-settings" role="group" aria-label="{1}" hidden>{2}</div><div class="{0}-scroll"><article class="{0}-content" tabindex="-1"></article></div>'.format(cls, encode(config.settings), settings);
+				document.body.appendChild(dialog);
+
+				els.dialog = dialog;
+				els.content = dialog.querySelector(cls2 + '-content');
+				els.time = dialog.querySelector(cls2 + '-time');
+				els.settings = dialog.querySelector(cls2 + '-settings');
+				els.toggleset = dialog.querySelector(cls2 + '-showsettings');
+				els.output = dialog.querySelector('output');
+				els.smaller = dialog.querySelector(cls2 + '-smaller');
+				els.larger = dialog.querySelector(cls2 + '-larger');
+				els.images = dialog.querySelector(cls2 + '-images');
+
+				dialog.addEventListener('close', onclose);
+				dialog.addEventListener('click', onclick);
+				dialog.addEventListener('change', onchange);
+			};
+
+			var step = function(dir) {
+				var list = sizes();
+				var index = list.indexOf(prefs.size);
+				index === -1 && (index = list.indexOf(100));
+				index += dir;
+				if (index < 0 || index >= list.length)
+					return;
+				prefs.size = list[index];
+				save();
+				apply();
+			};
+
+			var onclick = function(e) {
+
+				var target = e.target;
+				var button = target.closest && target.closest('button');
+
+				if (button) {
+					if (button.classList.contains(cls + '-close'))
+						close();
+					else if (button.classList.contains(cls + '-showsettings')) {
+						var show = els.settings.hidden;
+						els.settings.hidden = !show;
+						button.setAttribute('aria-expanded', show ? 'true' : 'false');
+					} else if (button.classList.contains(cls + '-smaller'))
+						step(-1);
+					else if (button.classList.contains(cls + '-larger'))
+						step(1);
+					else if (button.classList.contains(cls + '-printbtn'))
+						print();
+					return;
+				}
+
+				// In-page links scroll the reader, not the page
+				var link = target.closest && target.closest('a[href^="#"]');
+				if (link && els.content.contains(link)) {
+					var id = decodeURIComponent(link.getAttribute('href').substring(1));
+					var el = null;
+					var withid = els.content.querySelectorAll('[id]');
+					for (var i = 0; i < withid.length && id; i++) {
+						if (withid[i].id === id) {
+							el = withid[i];
+							break;
+						}
+					}
+					e.preventDefault();
+					if (el) {
+						el.scrollIntoView({ block: 'start', behavior: media('(prefers-reduced-motion: reduce)') || root().contains('ui-a11ypanel-motion') ? 'auto' : 'smooth' });
+						el.hasAttribute('tabindex') || el.setAttribute('tabindex', '-1');
+						el.focus({ preventScroll: true });
+					}
+				}
+			};
+
+			var onchange = function(e) {
+				var input = e.target;
+				if (input === els.images)
+					prefs.images = input.checked;
+				else if (input.type === 'radio' && input.checked)
+					prefs[input.getAttribute('data-key')] = input.value;
+				else
+					return;
+				save();
+				apply();
+			};
+
+			var afterprint = function() {
+				root().remove(cls + '-print');
+				window.removeEventListener('afterprint', afterprint);
+			};
+
+			var print = function() {
+				root().add(cls + '-print');
+				window.addEventListener('afterprint', afterprint);
+				window.print();
+			};
+
+			var onclose = function() {
+				els.content.innerHTML = '';
+				els.settings.hidden = true;
+				els.toggleset.setAttribute('aria-expanded', 'false');
+				var el = previous;
+				previous = null;
+				if (el && el.isConnected && el.focus)
+					el.focus();
+				else if (els.toggle)
+					els.toggle.focus();
+				// Closed by the visitor (Escape, the close button): the model follows
+				if (self.get()) {
+					self.modify(false);
+					config.change && self.EXEC(config.change, false, self);
+				}
+			};
+
+			var open = function() {
+				create();
+				if (els.dialog.open)
+					return;
+				var current = document.activeElement;
+				previous = current && current !== document.body ? current : null;
+				prefs = load();
+				build();
+				apply();
+				els.dialog.showModal();
+				els.dialog.querySelector(cls2 + '-scroll').scrollTop = 0;
+				els.content.focus({ preventScroll: true });
+			};
+
+			var close = function() {
+				els.dialog && els.dialog.open && els.dialog.close();
+			};
+
+			var render = function() {
+				if (config.button) {
+					self.html('<button type="button" class="{0}-toggle" aria-haspopup="dialog"><i class="{1}" aria-hidden="true"></i><span>{2}</span></button>'.format(cls, encode(self.icon(config.icon || 'ti ti-book-open')), labelhtml || encode(config.label)));
+					els.toggle = self.find(cls2 + '-toggle')[0];
+				} else {
+					self.empty();
+					els.toggle = null;
+				}
+			};
+
+			self.make = function() {
+				self.aclass(cls);
+				labelhtml = self.html().trim();
+				render();
+				self.event('click', cls2 + '-toggle', function() {
+					if (self.get())
+						return;
+					self.modify(true);
+					config.change && self.EXEC(config.change, true, self);
+				});
+			};
+
+			self.configure = function(key, value, init) {
+				if (init)
+					return;
+				switch (key) {
+					case 'button':
+					case 'icon':
+					case 'label':
+						render();
+						break;
+					case 'print':
+					case 'settings':
+					case 'printtext':
+					case 'close':
+					case 'sizetext':
+					case 'smaller':
+					case 'larger':
+					case 'widthtext':
+					case 'narrow':
+					case 'medium':
+					case 'wide':
+					case 'linetext':
+					case 'normal':
+					case 'relaxed':
+					case 'loose':
+					case 'fonttext':
+					case 'sans':
+					case 'serif':
+					case 'readable':
+					case 'themetext':
+					case 'light':
+					case 'sepia':
+					case 'dark':
+					case 'imagestext':
+					case 'forced':
+						// The dialog is built again the next time it opens
+						if (els.dialog && !els.dialog.open) {
+							els.dialog.parentNode.removeChild(els.dialog);
+							els.dialog = null;
+						}
+						break;
+				}
+			};
+
+			self.setter = function(value) {
+				value ? open() : close();
+			};
+
+			self.destroy = function() {
+				previous = null;
+				if (els.dialog) {
+					els.dialog.removeEventListener('close', onclose);
+					els.dialog.open && els.dialog.close();
+					els.dialog.parentNode && els.dialog.parentNode.removeChild(els.dialog);
+					els.dialog = null;
+				}
+				afterprint();
+			};
+
+		});
+
+	</script>
+
+	<ui-component name="readingmode" path="reader" config="change:onreader"></ui-component>
+
+	<nav aria-label="Site" style="margin: 12px 0; font-size: 14px"><a href="#">Home</a> · <a href="#">Events</a> · <a href="#">Contact</a></nav>
+
+	<main id="main" style="max-width: 640px; font-size: 15px; line-height: 1.5">
+		<article>
+			<h1 id="title">Opening hours of the city library</h1>
+			<p class="lead" style="color: #555">From <time datetime="2027-01-07">7 January</time> the library opens <strong>longer on weekdays</strong> and on Sunday mornings. <a href="#loans">How loans work</a>.</p>
+			<aside class="ad" style="padding: 8px; background: #FFF6D6; border: 1px dashed #C9A400">Advert: Buy a premium library card!</aside>
+			<figure>
+				<img alt="Reading room with tall windows and long wooden tables" width="320" height="120" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='120'%3E%3Crect width='320' height='120' fill='%23C9DDF0'/%3E%3Crect x='20' y='70' width='280' height='14' fill='%238A6A44'/%3E%3Crect x='40' y='15' width='40' height='45' fill='%23FFF'/%3E%3Crect x='140' y='15' width='40' height='45' fill='%23FFF'/%3E%3Crect x='240' y='15' width='40' height='45' fill='%23FFF'/%3E%3C/svg%3E" />
+				<figcaption>The reading room on the first floor.</figcaption>
+			</figure>
+			<h2>New timetable</h2>
+			<table>
+				<caption>Opening hours</caption>
+				<thead><tr><th scope="col">Day</th><th scope="col">Hours</th></tr></thead>
+				<tbody><tr><td>Monday to Friday</td><td>8:00 – 21:00</td></tr><tr><td>Saturday</td><td>10:00 – 14:00</td></tr><tr><td>Sunday</td><td>10:00 – 13:00</td></tr></tbody>
+			</table>
+			<p onclick="window.readerClicked = true" style="color: red">The study rooms can be booked online up to <em>two weeks</em> ahead. Bring your library card to the front desk.</p>
+			<form><label>Your e-mail <input type="email" /></label> <button type="submit">Subscribe</button></form>
+			<h2 id="loans">How loans work</h2>
+			<ul>
+				<li>Books: three weeks, renewable twice.</li>
+				<li>Films and music: one week.</li>
+				<li>Magazines: in the reading room only.</li>
+			</ul>
+			<blockquote>A library is not a luxury but one of the necessities of life.</blockquote>
+			<p hidden>A hidden paragraph that the reader leaves out.</p>
+			<script>window.readerScriptRuns = (window.readerScriptRuns || 0) + 1;</script>
+		</article>
+	</main>
+
+	<p style="margin-top: 16px"><ui-component name="readingmode" path="reader2" config="button:false;print:false;source:.notes;storage:"></ui-component> <button type="button" onclick="SET('reader2', true)">Open the notes in the reader (button:false)</button></p>
+	<div class="notes" style="max-width: 640px; font-size: 14px"><p>Notes of the meeting: the new timetable starts in January.</p></div>
+
+	<script>
+
+		SET('reader', false);
+
+		function onreader(open, component) {
+			// e.g. count how many visitors use the reader
+		}
+
+	</script>
+
+</body>
+</html>
