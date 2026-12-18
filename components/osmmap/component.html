@@ -50,7 +50,7 @@
 		.ui-osmmap-dot::after { content: ''; position: absolute; left: 7px; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: #FFF; }
 		.ui-osmmap-marker:hover .ui-osmmap-pin, .ui-osmmap-marker[aria-expanded="true"] .ui-osmmap-pin { transform: rotate(-45deg) scale(1.12); }
 		.ui-osmmap-marker:focus-visible .ui-osmmap-pin { box-shadow: 0 0 0 2px #FFF, 0 0 0 5px #1F1F1F; }
-		.ui-osmmap-cluster { position: absolute; left: 0; top: 0; box-sizing: border-box; width: 36px; height: 36px; margin: -18px 0 0 -18px; padding: 0; border: 3px solid #FFF; border-radius: 50%; background: var(--om1); color: #FFF; font: 700 12px/1 inherit; font-family: inherit; font-variant-numeric: tabular-nums; cursor: pointer; pointer-events: auto; box-shadow: 0 0 0 4px rgba(var(--rgb), .28), 0 2px 6px rgba(0, 0, 0, .3); outline: none; }
+		.ui-osmmap-cluster { position: absolute; left: 0; top: 0; box-sizing: border-box; width: 36px; height: 36px; margin: -18px 0 0 -18px; padding: 0; border: 3px solid #FFF; border-radius: 50%; background: var(--om1); background: color-mix(in srgb, var(--om1) 78%, #000); color: #FFF; font: 700 12px/1 inherit; font-family: inherit; font-variant-numeric: tabular-nums; cursor: pointer; pointer-events: auto; box-shadow: 0 0 0 4px rgba(var(--rgb), .28), 0 2px 6px rgba(0, 0, 0, .3); outline: none; }
 		.ui-osmmap-cluster-m { width: 42px; height: 42px; margin: -21px 0 0 -21px; font-size: 13px; }
 		.ui-osmmap-cluster-l { width: 50px; height: 50px; margin: -25px 0 0 -25px; font-size: 13px; }
 		.ui-osmmap-cluster:hover { box-shadow: 0 0 0 6px rgba(var(--rgb), .35), 0 2px 6px rgba(0, 0, 0, .3); }
@@ -1579,7 +1579,8 @@
 
 		<ui-component name="osmmap" path="offices.list" config="height:194;cluster:false;click:onofficeclick;move:offices.view">Our offices</ui-component>
 
-		<div style="display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 10px">
+		<style>.ui-dark .demo-btns button { border: 1px solid #555; background: #2A2A2A; color: #EDEDED; }</style>
+		<div class="demo-btns" style="display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 10px">
 			<button type="button" onclick="APPEARANCE({ dark: !document.body.classList.contains('ui-dark') })">Toggle dark mode</button>
 			<button type="button" onclick="SET('stores.list', randomstores(2000))">New random stores</button>
 		</div>

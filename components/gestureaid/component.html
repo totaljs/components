@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body style="padding: 12px">
+
+	<style component>
+
+		.ui-gestureaid-sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+		/* The Move button added to every item */
+		.ui-gestureaid-move { display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; width: 32px; height: 32px; margin: 0; padding: 0; border: 1px solid #A8A8A8; border-radius: var(--radius); background: #FFF; color: #333; font-size: 15px; line-height: 1; cursor: pointer; touch-action: manipulation; }
+		.ui-gestureaid-move:hover { border-color: var(--color); color: var(--color); }
+		.ui-gestureaid-move:focus-visible { outline: 3px solid var(--color); outline-offset: 1px; }
+		.ui-gestureaid-move[aria-expanded="true"] { border-color: var(--color); background: rgba(var(--rgb), .12); color: var(--color); }
+
+		/* The menu of the moves */
+		.ui-gestureaid-menu { position: fixed; z-index: 2147482000; min-width: 190px; max-width: calc(100vw - 16px); box-sizing: border-box; margin: 0; padding: 4px; border: 1px solid #C8C8C8; border-radius: calc(var(--radius) + 2px); background: #FFF; color: #1F1F1F; font-size: 14px; box-shadow: 0 8px 28px rgba(0, 0, 0, .18); }
+		.ui-gestureaid-menu[hidden] { display: none; }
+		.ui-gestureaid-menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; margin: 0; padding: 0 12px; border: 0; border-radius: var(--radius); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+		.ui-gestureaid-menu button .ti { width: 16px; text-align: center; color: #5E5E5E; }
+		.ui-gestureaid-menu button:hover, .ui-gestureaid-menu button:focus { background: rgba(var(--rgb), .12); outline: none; }
+		.ui-gestureaid-menu button:focus-visible { box-shadow: inset 0 0 0 2px var(--color); }
+		.ui-gestureaid-menu hr { height: 1px; margin: 4px 6px; border: 0; background: #E0E0E0; }
+
+		/* The pad */
+		.ui-gestureaid-pad { display: inline-flex; align-items: center; gap: 10px; padding: 6px; border: 1px solid #D0D0D0; border-radius: calc(var(--radius) + 4px); background: #FFF; }
+		.ui-gestureaid-dpad { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 2px; }
+		.ui-gestureaid-zoom { display: grid; grid-template-rows: 44px 44px; gap: 6px; }
+		.ui-gestureaid-pad button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 1px solid #A8A8A8; border-radius: var(--radius); background: #F7F7F7; color: #1F1F1F; font-size: 18px; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+		.ui-gestureaid-pad button:hover { border-color: var(--color); color: var(--color); }
+		.ui-gestureaid-pad button:active { background: rgba(var(--rgb), .18); }
+		.ui-gestureaid-pad button:focus-visible { outline: 3px solid var(--color); outline-offset: 1px; }
+		.ui-gestureaid-pad [data-dir="up"] { grid-column: 2; grid-row: 1; }
+		.ui-gestureaid-pad [data-dir="left"] { grid-column: 1; grid-row: 2; }
+		.ui-gestureaid-pad [data-dir="right"] { grid-column: 3; grid-row: 2; }
+		.ui-gestureaid-pad [data-dir="down"] { grid-column: 2; grid-row: 3; }
+		.ui-gestureaid-nozoom .ui-gestureaid-zoom { display: none; }
+
+		@media (pointer: coarse) {
+			.ui-gestureaid-move { width: 44px; height: 44px; font-size: 18px; }
+			.ui-gestureaid-menu button { min-height: 44px; }
+		}
+
+		.ui-dark .ui-gestureaid-move { border-color: #6A6A6A; background: #252525; color: #E0E0E0; }
+		.ui-dark .ui-gestureaid-move:hover, .ui-dark .ui-gestureaid-move[aria-expanded="true"] { border-color: var(--color); color: #FFF; }
+		.ui-dark .ui-gestureaid-menu { border-color: #4A4A4A; background: #2A2A2A; color: #EDEDED; box-shadow: 0 8px 28px rgba(0, 0, 0, .5); }
+		.ui-dark .ui-gestureaid-menu button .ti { color: #BDBDBD; }
+		.ui-dark .ui-gestureaid-menu hr { background: #444; }
+		.ui-dark .ui-gestureaid-pad { border-color: #4A4A4A; background: #222; }
+		.ui-dark .ui-gestureaid-pad button { border-color: #6A6A6A; background: #2E2E2E; color: #EDEDED; }
+		.ui-dark .ui-gestureaid-pad button:hover { border-color: var(--color); color: #FFF; }
+
+		@media (forced-colors: active) {
+			.ui-gestureaid-move, .ui-gestureaid-pad button { border-color: ButtonText; color: ButtonText; }
+			.ui-gestureaid-menu { border: 2px solid CanvasText; }
+			.ui-gestureaid-menu button:focus, .ui-gestureaid-menu button:hover { outline: 2px solid Highlight; }
+			.ui-gestureaid-move:focus-visible, .ui-gestureaid-pad button:focus-visible { outline-color: Highlight; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('gestureaid', 'mode:move;label:;target:;lists:;place:append;key:data-id;move:;icon:ti ti-sort;movelabel:Move {0};up:Move up;down:Move down;first:Move to top;last:Move to bottom;to:Move to {0};moved:{0} moved to position {1} of {2};movedto:{0} moved to {3}, position {1} of {2};failed:{0} could not be moved;action:scroll;step:80;zoom:true;exec:;panup:Up;pandown:Down;panleft:Left;panright:Right;zoomin:Zoom in;zoomout:Zoom out;edge:Edge reached', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var els = {};
+			var labelhtml = '';
+			var observer = null;
+			var opened = null;
+			var hold = null;
+			var KEYS = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', 'in': '+', out: '-' };
+			var CODES = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', 'in': 'Equal', out: 'Minus' };
+
+			var encode = function(value) {
+				return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+			};
+
+			var text = function(el) {
+				return (el.textContent || '').replace(/\s+/g, ' ').trim();
+			};
+
+			// Uses the Announcer component when it is on the page, its own live region otherwise
+			var announce = function(msg) {
+				if (!msg)
+					return;
+				if (typeof(W.ANNOUNCE) === 'function') {
+					W.ANNOUNCE(msg);
+					return;
+				}
+				els.live.textContent = '';
+				setTimeout2(self.ID + 'announce', function() {
+					els.live.textContent = msg;
+				}, 100);
+			};
+
+			var ismove = function() {
+				return config.mode !== 'pad';
+			};
+
+			// ===== Move =====
+
+			var owned = function(item) {
+				for (var i = 0; i < item.children.length; i++) {
+					var child = item.children[i];
+					if (child.classList.contains(cls + '-move') && child.getAttribute('data-owner') === self.ID)
+						return child;
+				}
+				return null;
+			};
+
+			var listof = function(item) {
+				var parent = item.parentNode;
+				if (!parent || parent.nodeType !== 1)
+					return null;
+				return config.lists ? parent.closest(config.lists) : parent;
+			};
+
+			var itemsof = function(list) {
+				return Array.prototype.filter.call(list.querySelectorAll(config.target), function(el) {
+					return listof(el) === list;
+				});
+			};
+
+			var allists = function() {
+				return config.lists ? Array.prototype.slice.call(document.querySelectorAll(config.lists)) : [];
+			};
+
+			var nameof = function(el, index) {
+				var label = el.getAttribute('aria-label') || el.getAttribute('data-name');
+				if (!label && el.getAttribute('aria-labelledby')) {
+					var ids = el.getAttribute('aria-labelledby').split(/\s+/);
+					label = ids.map(function(id) {
+						var ref = document.getElementById(id);
+						return ref ? text(ref) : '';
+					}).join(' ').trim();
+				}
+				if (label)
+					return label;
+				if (index != null)
+					return String(index + 1);
+				// The text of the item without the Move button
+				var copy = el.cloneNode(true);
+				var own = copy.querySelectorAll(cls2 + '-move');
+				for (var i = 0; i < own.length; i++)
+					own[i].parentNode.removeChild(own[i]);
+				label = text(copy);
+				return label.length > 60 ? label.substring(0, 57) + '...' : label;
+			};
+
+			var listname = function(list) {
+				return nameof(list, allists().indexOf(list));
+			};
+
+			var inject = function() {
+				if (!config.target || !ismove())
+					return;
+				var items;
+				try {
+					items = document.querySelectorAll(config.target);
+				} catch (e) {
+					return;
+				}
+				for (var i = 0; i < items.length; i++) {
+					var item = items[i];
+					var btn = owned(item);
+					if (!btn) {
+						btn = document.createElement('button');
+						btn.type = 'button';
+						btn.className = cls + '-move';
+						btn.setAttribute('data-owner', self.ID);
+						btn.setAttribute('data-nopan', '1');
+						btn.setAttribute('aria-haspopup', 'menu');
+						btn.setAttribute('aria-expanded', 'false');
+						btn.innerHTML = '<i class="{0}" aria-hidden="true"></i>'.format(encode(self.icon(config.icon || 'ti ti-sort')));
+						if (config.place === 'prepend')
+							item.insertBefore(btn, item.firstChild);
+						else
+							item.appendChild(btn);
+					}
+					var name = config.movelabel.format(nameof(item));
+					btn.getAttribute('aria-label') !== name && btn.setAttribute('aria-label', name);
+				}
+			};
+
+			var removebuttons = function() {
+				var all = document.querySelectorAll(cls2 + '-move[data-owner="' + self.ID + '"]');
+				for (var i = 0; i < all.length; i++)
+					all[i].parentNode.removeChild(all[i]);
+			};
+
+			var entries = function(item) {
+				var list = listof(item);
+				var out = [];
+				if (!list)
+					return out;
+				var items = itemsof(list);
+				var index = items.indexOf(item);
+				var n = items.length;
+				index > 0 && out.push({ text: config.up, icon: 'ti-arrow-up', list: list, index: index - 1 });
+				index < n - 1 && out.push({ text: config.down, icon: 'ti-arrow-down', list: list, index: index + 1 });
+				index > 1 && out.push({ text: config.first, icon: 'ti-angle-double-up', list: list, index: 0 });
+				index < n - 2 && out.push({ text: config.last, icon: 'ti-angle-double-down', list: list, index: n - 1 });
+				var lists = allists();
+				var sep = out.length > 0;
+				for (var i = 0; i < lists.length; i++) {
+					if (lists[i] === list)
+						continue;
+					out.push({ text: config.to.format(listname(lists[i])), icon: 'ti-arrow-right', list: lists[i], index: itemsof(lists[i]).length, sep: sep });
+					sep = false;
+				}
+				return out;
+			};
+
+			var close = function(refocus) {
+				if (!opened)
+					return;
+				var btn = opened.btn;
+				opened = null;
+				els.menu.hidden = true;
+				els.menu.innerHTML = '';
+				btn.setAttribute('aria-expanded', 'false');
+				refocus && btn.isConnected && btn.focus();
+			};
+
+			var open = function(btn, last) {
+				close();
+				var item = btn.parentNode;
+				var list = entries(item);
+				if (!list.length) {
+					announce(config.failed.format(nameof(item)));
+					return;
+				}
+				var builder = [];
+				for (var i = 0; i < list.length; i++) {
+					list[i].sep && builder.push('<hr aria-hidden="true" />');
+					builder.push('<button type="button" role="menuitem" tabindex="-1" data-index="{0}"><i class="ti {1}" aria-hidden="true"></i><span>{2}</span></button>'.format(i, list[i].icon, encode(list[i].text)));
+				}
+				var menu = els.menu;
+				menu.innerHTML = builder.join('');
+				menu.setAttribute('aria-label', btn.getAttribute('aria-label'));
+				menu.hidden = false;
+				opened = { btn: btn, item: item, list: list };
+				btn.setAttribute('aria-expanded', 'true');
+
+				// Below the button, or above when there is no room
+				var r = btn.getBoundingClientRect();
+				var w = menu.offsetWidth;
+				var h = menu.offsetHeight;
+				var left = Math.max(8, Math.min(r.right - w, W.innerWidth - w - 8));
+				var top = r.bottom + 4;
+				if (top + h > W.innerHeight - 8 && r.top - h - 4 > 8)
+					top = r.top - h - 4;
+				menu.style.left = left + 'px';
+				menu.style.top = Math.max(8, top) + 'px';
+
+				var items = menu.querySelectorAll('[role="menuitem"]');
+				items[last ? items.length - 1 : 0].focus();
+			};
+
+			var findagain = function(item, key) {
+				if (key) {
+					var all = document.querySelectorAll(config.target);
+					for (var i = 0; i < all.length; i++) {
+						if (all[i].getAttribute(config.key) === key)
+							return all[i];
+					}
+				}
+				return item.isConnected ? item : null;
+			};
+
+			var run = function(entry) {
+
+				var item = opened.item;
+				var from = listof(item);
+				var to = entry.list;
+				var index = entry.index;
+				var name = nameof(item);
+				var same = from === to;
+				var count = itemsof(to).length + (same ? 0 : 1);
+				var key = config.key ? item.getAttribute(config.key) : null;
+				var result;
+
+				close();
+
+				var fn = config.move ? (typeof(config.move) === 'function' ? config.move : GET(config.move)) : null;
+
+				if (typeof(fn) === 'function') {
+					result = fn(item, to, index, self);
+				} else {
+					// Without a function the element itself is moved
+					var items = itemsof(to).filter(function(el) {
+						return el !== item;
+					});
+					var before = items[index];
+					if (before)
+						before.parentNode.insertBefore(item, before);
+					else if (items.length) {
+						var lastone = items[items.length - 1];
+						lastone.parentNode.insertBefore(item, lastone.nextSibling);
+					} else
+						to.appendChild(item);
+				}
+
+				if (result === false) {
+					announce(config.failed.format(name));
+					item.isConnected && owned(item) && owned(item).focus();
+					return;
+				}
+
+				announce(same ? config.moved.format(name, index + 1, count) : config.movedto.format(name, index + 1, count, listname(to)));
+
+				// The focus follows the item, also when the application renders the list again
+				setTimeout(function() {
+					inject();
+					var again = findagain(item, key);
+					var btn = again && owned(again);
+					if (btn)
+						btn.focus();
+					else if (to.isConnected && to.tabIndex >= 0)
+						to.focus();
+				}, 80);
+			};
+
+			var ondocclick = function(e) {
+				var btn = e.target.closest && e.target.closest(cls2 + '-move');
+				if (btn && btn.getAttribute('data-owner') === self.ID) {
+					if (opened && opened.btn === btn)
+						close(true);
+					else
+						open(btn);
+					return;
+				}
+				if (opened && !els.menu.contains(e.target))
+					close();
+			};
+
+			// A press on the Move button never starts the drag of the item (drag libraries listen to its parent)
+			var ondocdown = function(e) {
+				var btn = e.target.closest && e.target.closest(cls2 + '-move');
+				if (btn && btn.getAttribute('data-owner') === self.ID) {
+					e.stopPropagation();
+					return;
+				}
+				if (opened && !els.menu.contains(e.target))
+					close();
+			};
+
+			var ondockey = function(e) {
+				var btn = e.target.closest && e.target.closest(cls2 + '-move');
+				if (btn && btn.getAttribute('data-owner') === self.ID && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+					e.preventDefault();
+					e.stopPropagation();
+					open(btn, e.key === 'ArrowUp');
+				}
+			};
+
+			var onmenuclick = function(e) {
+				var b = e.target.closest && e.target.closest('[role="menuitem"]');
+				if (b && opened)
+					run(opened.list[+b.getAttribute('data-index')]);
+			};
+
+			var onmenukey = function(e) {
+				var items = Array.prototype.slice.call(els.menu.querySelectorAll('[role="menuitem"]'));
+				var i = items.indexOf(document.activeElement);
+				switch (e.key) {
+					case 'ArrowDown':
+						items[(i + 1) % items.length].focus();
+						break;
+					case 'ArrowUp':
+						items[(i - 1 + items.length) % items.length].focus();
+						break;
+					case 'Home':
+						items[0].focus();
+						break;
+					case 'End':
+						items[items.length - 1].focus();
+						break;
+					case 'Escape':
+					case 'Tab':
+						close(true);
+						break;
+					default:
+						return;
+				}
+				e.preventDefault();
+				e.stopPropagation();
+			};
+
+			var onviewport = function() {
+				opened && close();
+			};
+
+			var startmove = function() {
+				els.menu = document.createElement('div');
+				els.menu.className = cls + '-menu';
+				els.menu.setAttribute('role', 'menu');
+				els.menu.hidden = true;
+				document.body.appendChild(els.menu);
+				els.menu.addEventListener('click', onmenuclick);
+				els.menu.addEventListener('keydown', onmenukey);
+				document.addEventListener('click', ondocclick);
+				document.addEventListener('pointerdown', ondocdown, true);
+				document.addEventListener('mousedown', ondocdown, true);
+				document.addEventListener('touchstart', ondocdown, { capture: true, passive: true });
+				document.addEventListener('keydown', ondockey, true);
+				W.addEventListener('resize', onviewport);
+				W.addEventListener('scroll', onviewport, true);
+				observer = new MutationObserver(function(list) {
+					for (var i = 0; i < list.length; i++) {
+						// Changes inside the menu or the live region are ours
+						if (els.menu && els.menu.contains(list[i].target) || self.dom.contains(list[i].target))
+							continue;
+						setTimeout2(self.ID + 'inject', inject, 50);
+						return;
+					}
+				});
+				observer.observe(document.body, { childList: true, subtree: true });
+				inject();
+			};
+
+			var stopmove = function() {
+				close();
+				observer && observer.disconnect();
+				observer = null;
+				clearTimeout2(self.ID + 'inject');
+				document.removeEventListener('click', ondocclick);
+				document.removeEventListener('pointerdown', ondocdown, true);
+				document.removeEventListener('mousedown', ondocdown, true);
+				document.removeEventListener('touchstart', ondocdown, { capture: true, passive: true });
+				document.removeEventListener('keydown', ondockey, true);
+				W.removeEventListener('resize', onviewport);
+				W.removeEventListener('scroll', onviewport, true);
+				els.menu && els.menu.parentNode && els.menu.parentNode.removeChild(els.menu);
+				els.menu = null;
+				removebuttons();
+			};
+
+			// ===== Pad =====
+
+			var padtarget = function() {
+				if (!config.target)
+					return document.scrollingElement || document.documentElement;
+				try {
+					return document.querySelector(config.target);
+				} catch (e) {
+					return null;
+				}
+			};
+
+			var act = function(dir) {
+
+				var step = +config.step || 80;
+
+				if (config.action === 'exec') {
+					config.exec && self.EXEC(config.exec, dir, step, self);
+					return;
+				}
+
+				var el = padtarget();
+				if (!el)
+					return;
+
+				if (config.action === 'keys') {
+					// The target handles the keys as if it had the focus (e.g. the map of OsmMap)
+					var opt = { key: KEYS[dir], code: CODES[dir], bubbles: true, cancelable: true, composed: true };
+					el.dispatchEvent(new KeyboardEvent('keydown', opt));
+					el.dispatchEvent(new KeyboardEvent('keyup', opt));
+					return;
+				}
+
+				if (dir === 'in' || dir === 'out')
+					return;
+
+				var dx = dir === 'left' ? -step : dir === 'right' ? step : 0;
+				var dy = dir === 'up' ? -step : dir === 'down' ? step : 0;
+				var edge = (dx < 0 && el.scrollLeft <= 0) || (dx > 0 && el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) || (dy < 0 && el.scrollTop <= 0) || (dy > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 1);
+				if (edge) {
+					announce(config.edge);
+					return;
+				}
+				var smooth = !(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches) && !hold;
+				el.scrollBy({ left: dx, top: dy, behavior: smooth ? 'smooth' : 'auto' });
+			};
+
+			var stophold = function() {
+				if (hold) {
+					clearTimeout(hold.timer);
+					clearInterval(hold.interval);
+				}
+				hold = hold && hold.repeated ? { repeated: true, done: Date.now() } : null;
+			};
+
+			var renderpad = function() {
+				var label = labelhtml || encode(config.label);
+				var b = '<button type="button" data-dir="{0}" aria-label="{1}"><i class="ti {2}" aria-hidden="true"></i></button>';
+				var builder = ['<div class="{0}-pad" role="group">'.format(cls)];
+				builder.push('<div class="{0}-dpad">'.format(cls));
+				builder.push(b.format('up', encode(config.panup), 'ti-arrow-up'));
+				builder.push(b.format('left', encode(config.panleft), 'ti-arrow-left'));
+				builder.push(b.format('right', encode(config.panright), 'ti-arrow-right'));
+				builder.push(b.format('down', encode(config.pandown), 'ti-arrow-down'));
+				builder.push('</div><div class="{0}-zoom">'.format(cls));
+				builder.push(b.format('in', encode(config.zoomin), 'ti-plus'));
+				builder.push(b.format('out', encode(config.zoomout), 'ti-minus'));
+				builder.push('</div></div><span class="{0}-sr" aria-live="polite"></span>'.format(cls));
+				self.html(builder.join(''));
+				els.live = self.find(cls2 + '-sr')[0];
+				var pad = self.find(cls2 + '-pad')[0];
+				var tmp = document.createElement('div');
+				tmp.innerHTML = label;
+				var name = text(tmp);
+				name && pad.setAttribute('aria-label', name);
+				self.tclass(cls + '-nozoom', !config.zoom || config.action === 'scroll');
+			};
+
+			var renderlive = function() {
+				self.html('<span class="{0}-sr" aria-live="polite"></span>'.format(cls));
+				els.live = self.find(cls2 + '-sr')[0];
+			};
+
+			var build = function() {
+				stophold();
+				hold = null;
+				stopmove();
+				if (ismove()) {
+					renderlive();
+					startmove();
+				} else
+					renderpad();
+			};
+
+			self.make = function() {
+
+				labelhtml = self.dom.innerHTML.trim();
+				self.aclass(cls);
+				build();
+
+				self.event('click', cls2 + '-pad button', function() {
+					// A long press already moved: its click is not one more step
+					if (hold && hold.repeated && (!hold.done || Date.now() - hold.done < 500)) {
+						stophold();
+						hold = null;
+						return;
+					}
+					hold = null;
+					act(this.getAttribute('data-dir'));
+				});
+
+				// Holding a button repeats the step (a tap is enough, holding is only faster)
+				self.event('pointerdown', cls2 + '-pad button', function(e) {
+					if (e.button)
+						return;
+					var dir = this.getAttribute('data-dir');
+					stophold();
+					hold = { repeated: false };
+					hold.timer = setTimeout(function() {
+						hold.interval = setInterval(function() {
+							hold.repeated = true;
+							act(dir);
+						}, 120);
+					}, 450);
+				});
+
+				self.event('pointerup pointercancel pointerleave', cls2 + '-pad button', function() {
+					hold && !hold.done && stophold();
+				});
+			};
+
+			self.configure = function(key, value, init) {
+				if (init)
+					return;
+				switch (key) {
+					case 'mode':
+					case 'target':
+					case 'lists':
+					case 'place':
+					case 'icon':
+					case 'label':
+					case 'panup':
+					case 'pandown':
+					case 'panleft':
+					case 'panright':
+					case 'zoomin':
+					case 'zoomout':
+						build();
+						break;
+					case 'movelabel':
+						inject();
+						break;
+					case 'zoom':
+					case 'action':
+						self.tclass(cls + '-nozoom', !config.zoom || config.action === 'scroll');
+						break;
+				}
+			};
+
+			self.destroy = function() {
+				stophold();
+				hold = null;
+				stopmove();
+			};
+
+		});
+
+	</script>
+
+	<style>
+		.demo { display: flex; flex-wrap: wrap; gap: 12px; font-size: 14px; color: #1F1F1F; }
+		.board { display: flex; gap: 8px; }
+		.column { width: 136px; }
+		.column h3 { margin: 0 0 6px; font-size: 13px; }
+		.cards { display: flex; flex-direction: column; gap: 6px; min-height: 40px; margin: 0; padding: 6px; border-radius: var(--radius); background: #F1F1F1; list-style: none; }
+		.card { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 10px; border: 1px solid #D6D6D6; border-radius: var(--radius); background: #FFF; cursor: grab; }
+		.card span { flex: 1; min-width: 0; }
+		.map { position: relative; width: 300px; height: 190px; overflow: auto; border: 1px solid #C8C8C8; border-radius: var(--radius); }
+		.map-canvas { width: 900px; height: 600px; background: linear-gradient(90deg, rgba(0, 0, 0, .06) 1px, transparent 1px) 0 0 / 50px 50px, linear-gradient(rgba(0, 0, 0, .06) 1px, transparent 1px) 0 0 / 50px 50px, radial-gradient(circle at 30% 40%, #CDE6C1 0, #E7F2DD 40%, #F5F9F0 70%); }
+		.map-pin { position: absolute; padding: 2px 8px; border-radius: 10px; background: #1F1F1F; color: #FFF; font-size: 12px; }
+		.ui-dark .demo { color: #EDEDED; }
+		.ui-dark .cards { background: #2A2A2A; }
+		.ui-dark .card { border-color: #444; background: #1F1F1F; }
+		.ui-dark .map { border-color: #444; }
+		.ui-dark .map-canvas { filter: brightness(.55) contrast(1.1); }
+	</style>
+
+	<!-- Move: a Move button on every card of the board -->
+	<ui-component name="gestureaid" config="mode:move;target:.card;lists:.cards;move:oncardmove"></ui-component>
+
+	<div class="demo">
+		<div class="board">
+			<div class="column">
+				<h3>To do</h3>
+				<ul class="cards" aria-label="To do">
+					<li class="card" data-id="1" draggable="true"><span>Write release notes</span></li>
+					<li class="card" data-id="2" draggable="true"><span>Fix login bug</span></li>
+					<li class="card" data-id="3" draggable="true"><span>Update icons</span></li>
+				</ul>
+			</div>
+			<div class="column">
+				<h3>Done</h3>
+				<ul class="cards" aria-label="Done">
+					<li class="card" data-id="4" draggable="true"><span>Plan sprint</span></li>
+				</ul>
+			</div>
+		</div>
+
+		<div>
+			<div class="map" tabindex="0" aria-label="Venue map">
+				<div class="map-canvas">
+					<span class="map-pin" style="left: 380px; top: 250px">Stage</span>
+					<span class="map-pin" style="left: 120px; top: 90px">Entrance</span>
+					<span class="map-pin" style="left: 640px; top: 420px">Food court</span>
+				</div>
+			</div>
+			<!-- Pad: buttons that scroll the map, no dragging needed -->
+			<ui-component name="gestureaid" config="mode:pad;target:.map;action:scroll;step:100" style="margin-top: 8px">Move the map</ui-component>
+		</div>
+	</div>
+
+	<script>
+
+		// The application moves the item (here: the DOM, a real app changes its model and renders)
+		function oncardmove(item, to, index, component) {
+			var cards = Array.prototype.filter.call(to.querySelectorAll('.card'), function(el) {
+				return el !== item;
+			});
+			to.insertBefore(item, cards[index] || null);
+		}
+
+		// The same move with drag and drop of the browser, for mouse users
+		var dragged = null;
+		document.addEventListener('dragstart', function(e) {
+			dragged = e.target.closest && e.target.closest('.card');
+		});
+		document.addEventListener('dragover', function(e) {
+			e.target.closest && e.target.closest('.cards') && e.preventDefault();
+		});
+		document.addEventListener('drop', function(e) {
+			var list = e.target.closest && e.target.closest('.cards');
+			if (!list || !dragged)
+				return;
+			e.preventDefault();
+			var over = e.target.closest('.card');
+			list.insertBefore(dragged, over && over !== dragged ? over : null);
+			dragged = null;
+		});
+
+	</script>
+
+</body>
+</html>

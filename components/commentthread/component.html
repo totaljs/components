@@ -41,11 +41,11 @@
 		.ui-commentthread-badge { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border: 1px solid var(--ctresolved); border-radius: 9px; color: var(--ctresolved); font-size: 11px; font-weight: 600; line-height: 16px; }
 		.ui-commentthread-replyto { display: flex; align-items: center; gap: 4px; color: var(--ctmuted); font-size: 12px; }
 		.ui-commentthread-text { margin-top: 1px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
-		.ui-commentthread-text a { color: var(--color); text-decoration: underline; text-underline-offset: 2px; }
+		.ui-commentthread-text a { color: var(--color); color: color-mix(in srgb, var(--color) 78%, #000); text-decoration: underline; text-underline-offset: 2px; }
 		.ui-commentthread-text a:focus-visible { outline: 2px solid var(--color); outline-offset: 1px; border-radius: 2px; }
-		.ui-commentthread-mention, .ui-commentthread-tag { padding: 0 2px; border-radius: 3px; background: rgba(var(--rgb), .1); color: var(--color); font-weight: 600; }
+		.ui-commentthread-mention, .ui-commentthread-tag { padding: 0 2px; border-radius: 3px; background: rgba(var(--rgb), .1); color: var(--color); color: color-mix(in srgb, var(--color) 78%, #000); font-weight: 600; }
 		.ui-commentthread-tag { font-weight: 500; }
-		.ui-commentthread-mentionme { background: var(--color); color: #FFF; }
+		.ui-commentthread-mentionme { background: var(--color); background: color-mix(in srgb, var(--color) 78%, #000); color: #FFF; }
 		.ui-commentthread-isresolved > .ui-commentthread-comment .ui-commentthread-text { color: var(--ctmuted); }
 
 		/* Buttons are small to the eye; the ::after extends the touch target to 44px */

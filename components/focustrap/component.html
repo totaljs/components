@@ -451,7 +451,7 @@
 		.demo-page h1 { margin: 0 0 8px; font-size: 18px; }
 		.demo-page p { margin: 0 0 12px; color: #4A4A4A; }
 		.demo-button { min-height: 40px; padding: 0 16px; border: 1px solid #C8C8C8; border-radius: var(--radius); background: #FFF; color: #1F1F1F; font: inherit; cursor: pointer; }
-		.demo-button-primary { border-color: var(--color); background: var(--color); color: #FFF; }
+		.demo-button-primary { border-color: var(--color); background: var(--color); border-color: color-mix(in srgb, var(--color) 78%, #000); background: color-mix(in srgb, var(--color) 78%, #000); color: #FFF; }
 		.demo-button-danger { border-color: #C62828; color: #C62828; }
 		.demo-button:focus-visible, .demo-field input:focus-visible, .demo-menu a:focus-visible { outline: 2px solid var(--color); outline-offset: 2px; }
 		.demo-overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(0, 0, 0, .45); }
@@ -471,7 +471,7 @@
 		.ui-dark .demo-page p, .ui-dark .demo-dialog p, .ui-dark .demo-field { color: #B0B0B0; }
 		.ui-dark .demo-dialog, .ui-dark .demo-confirm, .ui-dark .demo-menu { background: #252525; color: #EDEDED; }
 		.ui-dark .demo-button, .ui-dark .demo-field input { border-color: #4A4A4A; background: #1E1E1E; color: #EDEDED; }
-		.ui-dark .demo-button-primary { border-color: var(--color); background: var(--color); color: #FFF; }
+		.ui-dark .demo-button-primary { border-color: var(--color); background: var(--color); border-color: color-mix(in srgb, var(--color) 78%, #000); background: color-mix(in srgb, var(--color) 78%, #000); color: #FFF; }
 		.ui-dark .demo-button-danger { border-color: #EF5350; color: #EF9A9A; }
 		.ui-dark .demo-menu a { color: #EDEDED; }
 		.ui-dark .demo-menu a:hover { background: #333; }

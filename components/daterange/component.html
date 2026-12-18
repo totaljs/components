@@ -64,17 +64,17 @@
 		.ui-daterange-nav button:focus-visible { outline: 2px solid var(--color); outline-offset: -2px; }
 		.ui-daterange-nav button:disabled { opacity: .3; cursor: default; }
 		.ui-daterange-grid { border-collapse: collapse; }
-		.ui-daterange-grid th { width: 36px; height: 26px; color: #8A8A8A; font-size: 11px; font-weight: normal; text-transform: uppercase; }
+		.ui-daterange-grid th { width: 36px; height: 26px; color: #6B6B6B; font-size: 11px; font-weight: normal; text-transform: uppercase; }
 		.ui-daterange-grid td { padding: 1px 0; }
 		.ui-daterange-day { display: block; width: 36px; height: 34px; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
 		.ui-daterange-day:hover { background: rgba(0, 0, 0, .06); border-radius: 6px; }
 		.ui-daterange-day:focus-visible { position: relative; outline: 2px solid var(--color); outline-offset: -2px; border-radius: 6px; }
 		.ui-daterange-day:disabled { color: #C4C4C4; cursor: default; background: transparent; }
-		.ui-daterange-other { color: #A8A8A8; }
+		.ui-daterange-other { color: #666; }
 		.ui-daterange-today { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 		.ui-daterange-in { background: rgba(var(--rgb), .13); }
 		.ui-daterange-in:hover { border-radius: 0; background: rgba(var(--rgb), .22); }
-		.ui-daterange-edge, .ui-daterange-edge:hover { background: var(--color); color: #FFF; border-radius: 6px; }
+		.ui-daterange-edge, .ui-daterange-edge:hover { background: var(--color); background: color-mix(in srgb, var(--color) 78%, #000); color: #FFF; border-radius: 6px; }
 		.ui-daterange-from { border-radius: 6px 0 0 6px; }
 		.ui-daterange-to { border-radius: 0 6px 6px 0; }
 		.ui-daterange-from.ui-daterange-to { border-radius: 6px; }
@@ -104,8 +104,8 @@
 		.ui-dark .ui-daterange-preset:hover, .ui-dark .ui-daterange-nav button:hover, .ui-dark .ui-daterange-day:hover { background: rgba(255, 255, 255, .08); }
 		.ui-dark .ui-daterange-preset[aria-pressed="true"] { background: rgba(var(--rgb), .22); }
 		.ui-dark .ui-daterange-in { background: rgba(var(--rgb), .25); }
-		.ui-dark .ui-daterange-edge, .ui-dark .ui-daterange-edge:hover { background: var(--color); color: #FFF; }
-		.ui-dark .ui-daterange-other, .ui-dark .ui-daterange-grid th { color: #7A7A7A; }
+		.ui-dark .ui-daterange-edge, .ui-dark .ui-daterange-edge:hover { background: var(--color); background: color-mix(in srgb, var(--color) 78%, #000); color: #FFF; }
+		.ui-dark .ui-daterange-other, .ui-dark .ui-daterange-grid th { color: #B0B0B0; }
 		.ui-dark .ui-daterange-day:disabled { color: #555; }
 
 		@media (forced-colors: active) {

@@ -33,7 +33,9 @@
 		.ui-heatmap-null { background: transparent; }
 		.ui-heatmap-cell span { display: block; overflow: hidden; white-space: nowrap; }
 		.ui-heatmap-nolabels .ui-heatmap-cell span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+		/* Cell texts: white or black, whichever reads better on the cell, worked out for the light and the dark surface */
 		.ui-heatmap-light { color: #FFF; }
+		.ui-heatmap-ink { color: #000; }
 		.ui-heatmap-clickable .ui-heatmap-cell { cursor: pointer; }
 		.ui-heatmap-tip { position: absolute; top: 0; left: 0; z-index: 5; display: none; padding: 7px 10px; border-radius: 8px; background: #1F1F1F; color: #FFF; font-size: 12px; white-space: nowrap; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); pointer-events: none; }
 		.ui-heatmap-hover .ui-heatmap-tip { display: block; }
@@ -60,6 +62,9 @@
 		.ui-dark .ui-heatmap-null { background: transparent; }
 		.ui-dark .ui-heatmap-tip { background: #F2F2F2; color: #1F1F1F; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); }
 		.ui-dark .ui-heatmap-tip div { color: #5E5E5E; }
+		.ui-dark .ui-heatmap-light, .ui-dark .ui-heatmap-ink { color: inherit; }
+		.ui-dark .ui-heatmap-dlight { color: #FFF; }
+		.ui-dark .ui-heatmap-dink { color: #000; }
 
 		@media (forced-colors: active) {
 			.ui-heatmap { border: 1px solid CanvasText; }
@@ -230,6 +235,33 @@
 				return 'color-mix(in srgb, var(--color) ' + Math.round(12 + t * 88) + '%, var(--hmbase))';
 			};
 
+			// Relative luminance (WCAG) of an [r, g, b] colour
+			var luminance = function(rgb) {
+				var sum = 0;
+				for (var i = 0; i < 3; i++) {
+					var v = rgb[i] / 255;
+					sum += (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)) * [0.2126, 0.7152, 0.0722][i];
+				}
+				return sum;
+			};
+
+			// The text class of a cell: the same mix as mix(t) over the light (#F4F4F4) and the dark (#2E2E2E) empty cell,
+			// then white or black, whichever has more contrast; the normal text colour stays when it reaches 4.5:1 too
+			var ink = function(rgb, t) {
+				var p = (12 + t * 88) / 100;
+				var out = '';
+				var bases = [[244, 244, 244, 0.0137, ''], [46, 46, 46, 0.8388, 'd']];
+				for (var b = 0; b < 2; b++) {
+					var base = bases[b];
+					var L = luminance([rgb[0] * p + base[0] * (1 - p), rgb[1] * p + base[1] * (1 - p), rgb[2] * p + base[2] * (1 - p)]);
+					var white = 1.05 / (L + 0.05) >= (L + 0.05) / 0.05;
+					var normal = (Math.max(L, base[3]) + 0.05) / (Math.min(L, base[3]) + 0.05) >= 4.5;
+					if (!normal || white !== (base[4] === 'd'))
+						out += ' ' + cls + '-' + base[4] + (white ? 'light' : 'ink');
+				}
+				return out;
+			};
+
 			var render = function() {
 
 				var rows = model.rows;
@@ -258,6 +290,10 @@
 					builder.push('<th scope="col"{0}><span>{1}</span></th>'.format(j % every === 0 ? ' class="' + cls + '-mark"' : '', esc(columns[j])));
 				builder.push('</tr></thead><tbody>');
 
+				var rgb = (getComputedStyle(self.dom).getPropertyValue('--rgb') || '').split(',').map(Number);
+				if (rgb.length !== 3 || isNaN(rgb[0] + rgb[1] + rgb[2]))
+					rgb = [66, 133, 244];
+
 				for (var i = 0; i < rows.length; i++) {
 					builder.push('<tr><th scope="row">' + esc(rows[i]) + '</th>');
 					for (j = 0; j < columns.length; j++) {
@@ -267,7 +303,7 @@
 							continue;
 						}
 						var t = value == null ? null : intensity(value);
-						builder.push('<td class="{0}-cell{1}" data-r="{2}" data-c="{3}" tabindex="-1"{4}><span>{5}</span></td>'.format(cls, t != null && t > 0.55 ? ' ' + cls + '-light' : '', i, j, t == null ? '' : ' style="background:' + mix(t) + '"', esc(value == null ? '' : format(value, true))));
+						builder.push('<td class="{0}-cell{1}" data-r="{2}" data-c="{3}" tabindex="-1"{4}><span>{5}</span></td>'.format(cls, t == null ? '' : ink(rgb, t), i, j, t == null ? '' : ' style="background:' + mix(t) + '"', esc(value == null ? '' : format(value, true))));
 					}
 					builder.push('</tr>');
 				}
@@ -447,6 +483,7 @@
 						break;
 					case 'color':
 						setcolor(value);
+						!init && render();
 						break;
 					case 'labels':
 						self.tclass(cls + '-nolabels', !value);

@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body style="padding:12px">
+
+	<style component>
+
+		.ui-transcript { margin-bottom: var(--margin); font-size: 13px; color: #1F1F1F; }
+		.ui-transcript-label { margin-bottom: 6px; font-size: 12px; font-weight: 600; color: #6B6B6B; }
+		.ui-transcript-label:empty { display: none; }
+		.ui-transcript-box { border: 1px solid #E0E0E0; border-radius: var(--radius, 8px); background: #FFF; overflow: hidden; }
+
+		/* Toolbar: search, follow, copy and download */
+		.ui-transcript-toolbar { display: flex; align-items: center; gap: 4px; padding: 6px; border-bottom: 1px solid #EBEBEB; }
+		.ui-transcript-search { position: relative; flex: 1; min-width: 0; }
+		.ui-transcript-search > i { position: absolute; left: 10px; top: 50%; margin-top: -7px; font-size: 13px; color: #8A8A8A; pointer-events: none; }
+		.ui-transcript-search .ui-transcript-input { display: block; width: 100%; height: 36px; margin: 0; box-sizing: border-box; -webkit-appearance: none; appearance: none; padding: 0 30px 0 30px; border: 1px solid #D6D6D6; border-radius: 8px; background: #FAFAFA; color: inherit; font: inherit; font-size: 13px; }
+		.ui-transcript-input::-webkit-search-cancel-button { display: none; }
+		.ui-transcript-input:focus { outline: none; border-color: var(--color); background: #FFF; box-shadow: 0 0 0 3px rgba(var(--rgb), .2); }
+		.ui-transcript-clear { position: absolute; right: 2px; top: 2px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #707070; cursor: pointer; }
+		.ui-transcript-clear[hidden] { display: none; }
+		.ui-transcript-nosearch .ui-transcript-search { visibility: hidden; }
+		.ui-transcript-button { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #4A4A4A; font: inherit; font-size: 15px; cursor: pointer; }
+		.ui-transcript-button:hover, .ui-transcript-clear:hover { background: rgba(0, 0, 0, .06); color: #1F1F1F; }
+		.ui-transcript-button:focus, .ui-transcript-clear:focus { outline: none; }
+		.ui-transcript-button:focus-visible, .ui-transcript-clear:focus-visible { outline: 2px solid var(--color); outline-offset: -2px; }
+		.ui-transcript-button:disabled, .ui-transcript-input:disabled { opacity: .45; cursor: default; background: transparent; }
+		/* Follow shows its state with a bar under it, not only with a colour */
+		.ui-transcript-follow[aria-pressed="true"] { color: var(--color); }
+		.ui-transcript-follow[aria-pressed="true"]::after { content: ''; position: absolute; left: 11px; right: 11px; bottom: 5px; height: 3px; border-radius: 2px; background: var(--color); }
+		.ui-transcript-static .ui-transcript-follow, .ui-transcript-nocopy .ui-transcript-copy, .ui-transcript-nodownload .ui-transcript-download { display: none; }
+		.ui-transcript-status { padding: 4px 10px; font-size: 12px; color: #6B6B6B; border-bottom: 1px solid #EBEBEB; }
+		.ui-transcript-status:empty { display: none; }
+
+		/* The cues */
+		.ui-transcript-list { margin: 0; padding: 4px; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
+		.ui-transcript-item { margin: 0; padding: 0; }
+		.ui-transcript-item[hidden] { display: none; }
+		.ui-transcript-cue { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; width: 100%; box-sizing: border-box; padding: 7px 8px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; line-height: 1.45; }
+		button.ui-transcript-cue { cursor: pointer; }
+		button.ui-transcript-cue:hover { background: rgba(0, 0, 0, .04); }
+		.ui-transcript-cue:focus { outline: none; }
+		.ui-transcript-cue:focus-visible { outline: 2px solid var(--color); outline-offset: -2px; }
+		.ui-transcript-time { grid-row: 1 / span 2; padding-top: 1px; font-size: 12px; font-variant-numeric: tabular-nums; color: #707070; }
+		button.ui-transcript-cue .ui-transcript-time { color: var(--color); text-decoration: underline; text-decoration-color: rgba(var(--rgb), .35); text-underline-offset: 2px; }
+		.ui-transcript-speaker { grid-column: 2; font-size: 12px; font-weight: 700; color: #3A3A3A; }
+		.ui-transcript-text { grid-column: 2; white-space: pre-line; overflow-wrap: anywhere; }
+		.ui-transcript-text mark { padding: 0 1px; border-radius: 2px; background: #FFE58A; color: inherit; box-shadow: 0 1px 0 #C9A400; }
+		/* The current cue: a bar on the left and a tint, not only a colour */
+		.ui-transcript-cue[aria-current="true"] { background: rgba(var(--rgb), .1); box-shadow: inset 3px 0 0 var(--color); }
+		.ui-transcript-empty { padding: 18px 12px; text-align: center; color: #707070; }
+		.ui-transcript-empty:empty { display: none; }
+
+		.ui-transcript-sr, .ui-transcript-repeat { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+		.ui-dark .ui-transcript { color: #E6E6E6; }
+		.ui-dark .ui-transcript-label, .ui-dark .ui-transcript-status, .ui-dark .ui-transcript-empty { color: #A0A0A0; }
+		.ui-dark .ui-transcript-box { border-color: #3A3A3A; background: #1E1E1E; }
+		.ui-dark .ui-transcript-toolbar, .ui-dark .ui-transcript-status { border-color: #333; }
+		.ui-dark .ui-transcript-input { border-color: #444; background: #262626; }
+		.ui-dark .ui-transcript-input:focus { background: #1E1E1E; }
+		.ui-dark .ui-transcript-search > i, .ui-dark .ui-transcript-clear { color: #9A9A9A; }
+		.ui-dark .ui-transcript-button { color: #C8C8C8; }
+		.ui-dark .ui-transcript-button:hover, .ui-dark .ui-transcript-clear:hover { background: rgba(255, 255, 255, .08); color: #FFF; }
+		.ui-dark button.ui-transcript-cue:hover { background: rgba(255, 255, 255, .05); }
+		.ui-dark .ui-transcript-time { color: #9A9A9A; }
+		.ui-dark .ui-transcript-speaker { color: #D0D0D0; }
+		.ui-dark .ui-transcript-cue[aria-current="true"] { background: rgba(var(--rgb), .22); }
+		.ui-dark .ui-transcript-text mark { background: #7A5F00; color: #FFF; box-shadow: 0 1px 0 #E0B800; }
+
+		@media (forced-colors: active) {
+			.ui-transcript-cue[aria-current="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+			.ui-transcript-follow[aria-pressed="true"]::after { background: Highlight; }
+			.ui-transcript-text mark { background: Mark; color: MarkText; }
+		}
+
+		@media (pointer: coarse) {
+			.ui-transcript-button { width: 44px; height: 44px; }
+			.ui-transcript-search .ui-transcript-input { height: 44px; }
+			.ui-transcript-clear { width: 40px; height: 40px; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('transcript', 'label:Transcript;target:;src:;follow:true;followdelay:5;autoplay:true;search:true;filter:true;speakers:true;copy:true;download:true;filename:transcript.txt;height:360;locale:;placeholder:Search;clear:Clear the search;followlabel:Follow the media;copylabel:Copy the transcript;downloadlabel:Download as text;copied:The transcript was copied;matches:{0} matches;match:1 match;nomatch:No matches;empty:No transcript;loading:Loading the transcript…;error:The transcript cannot be loaded.;select:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var els = {};
+			var cues = [];        // [{ start, end, text, speaker }] sorted by start
+			var items = [];       // the <li> of each cue
+			var current = -1;     // the cue being played
+			var query = '';
+			var media = null;
+			var poll = null;
+			var xhr = null;
+			var loaded = '';      // the src that is loaded
+			var userscroll = 0;   // when the user scrolled the list the last time
+			var autoscroll = 0;   // when the component scrolled the list the last time
+			var label = '';
+			var hours = false;
+			var padfmt = null;
+			var numfmt = null;
+			var longfmt = null;
+			var ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: '\'', nbsp: '\u00a0', lrm: '', rlm: '' };
+
+			/* ---------- formats ---------- */
+
+			var formats = function() {
+				var lang = config.locale || document.documentElement.lang || undefined;
+				try {
+					numfmt = new Intl.NumberFormat(lang);
+					padfmt = new Intl.NumberFormat(lang, { minimumIntegerDigits: 2, useGrouping: false });
+				} catch (e) {
+					numfmt = padfmt = null;
+				}
+				try {
+					longfmt = Intl.DurationFormat ? new Intl.DurationFormat(lang, { style: 'long' }) : null;
+				} catch (e) {
+					longfmt = null;
+				}
+			};
+
+			var pad = function(value) {
+				return padfmt ? padfmt.format(value) : (value < 10 ? '0' : '') + value;
+			};
+
+			// 01:05 or 1:02:03 when the transcript is longer than an hour
+			var digital = function(sec) {
+				sec = Math.floor(Math.max(0, sec || 0));
+				var h = Math.floor(sec / 3600);
+				var m = Math.floor(sec % 3600 / 60);
+				var s = sec % 60;
+				return hours ? (numfmt ? numfmt.format(h) : h) + ':' + pad(m) + ':' + pad(s) : pad(m + h * 60) + ':' + pad(s);
+			};
+
+			// "1 minute, 5 seconds" for screen readers when Intl.DurationFormat exists
+			var spoken = function(sec) {
+				sec = Math.floor(Math.max(0, sec || 0));
+				if (!longfmt)
+					return digital(sec);
+				var h = Math.floor(sec / 3600);
+				var m = Math.floor(sec % 3600 / 60);
+				var s = sec % 60;
+				return longfmt.format(h ? { hours: h, minutes: m, seconds: s } : m ? { minutes: m, seconds: s } : { seconds: s });
+			};
+
+			/* ---------- parsing ---------- */
+
+			// 75, '75', '01:15', '01:15.500', '00:01:15,5'
+			var seconds = function(value) {
+				if (typeof value === 'number')
+					return isFinite(value) && value > 0 ? value : 0;
+				var parts = ((value == null ? '' : value) + '').trim().replace(',', '.').split(':');
+				var sec = 0;
+				for (var i = 0; i < parts.length; i++)
+					sec = sec * 60 + (parseFloat(parts[i]) || 0);
+				return sec > 0 ? sec : 0;
+			};
+
+			var decode = function(text) {
+				return text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, function(all, code) {
+					if (code.charAt(0) === '#') {
+						var n = code.charAt(1) === 'x' || code.charAt(1) === 'X' ? parseInt(code.substring(2), 16) : parseInt(code.substring(1), 10);
+						try {
+							return n ? (String.fromCodePoint ? String.fromCodePoint(n) : String.fromCharCode(n)) : all;
+						} catch (e) {
+							return all;
+						}
+					}
+					var value = ENTITIES[code.toLowerCase()];
+					return value == null ? all : value;
+				});
+			};
+
+			// The text of a WebVTT cue: <v Speaker> gives the speaker, the other tags are removed.
+			// A line of another voice keeps its name in the text ("Ben: ...").
+			var vttcue = function(start, end, body) {
+				var lines = body.split('\n');
+				var speaker = '';
+				var out = [];
+				for (var i = 0; i < lines.length; i++) {
+					var m = lines[i].match(/<v(?:\.[^\s>]*)?\s+([^>]+)>/i);
+					var name = m ? decode(m[1]).trim() : '';
+					var text = decode(lines[i].replace(/<[^>]*>/g, '')).trim();
+					if (!text)
+						continue;
+					if (name && !speaker && !out.length)
+						speaker = name;
+					else if (name && name !== speaker)
+						text = name + ': ' + text;
+					out.push(text);
+				}
+				return out.length ? { start: start, end: end, text: out.join('\n'), speaker: speaker } : null;
+			};
+
+			var parsevtt = function(text) {
+				var out = [];
+				var blocks = (text || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split(/\n[ \t]*\n/);
+				var time = /^\s*((?:\d+:)?\d{1,2}:\d{2}(?:[.,]\d+)?)\s*-->\s*((?:\d+:)?\d{1,2}:\d{2}(?:[.,]\d+)?)/;
+				for (var i = 0; i < blocks.length; i++) {
+					var lines = blocks[i].split('\n');
+					// The timing line is the first or the second line (after the identifier of the cue)
+					for (var j = 0; j < lines.length && j < 2; j++) {
+						var m = lines[j].match(time);
+						if (m) {
+							var cue = vttcue(seconds(m[1]), seconds(m[2]), lines.slice(j + 1).join('\n'));
+							cue && out.push(cue);
+							break;
+						}
+					}
+				}
+				return out;
+			};
+
+			// The model: an Array [{ start, end, text, speaker }] or a WebVTT String
+			var normalize = function(value) {
+				var list = [];
+				if (typeof value === 'string')
+					list = parsevtt(value);
+				else if (value instanceof Array) {
+					for (var i = 0; i < value.length; i++) {
+						var item = value[i];
+						if (!item || item.text == null || !(item.text + '').trim())
+							continue;
+						list.push({ start: seconds(item.start), end: item.end == null || item.end === '' ? -1 : seconds(item.end), text: (item.text + '').trim(), speaker: item.speaker ? (item.speaker + '').trim() : '' });
+					}
+				}
+				for (var k = 0; k < list.length; k++)
+					list[k].order = k;
+				list.sort(function(a, b) {
+					return a.start - b.start || a.order - b.order;
+				});
+				// A cue without its end lasts until the next one (5 seconds the last one)
+				for (var n = 0; n < list.length; n++) {
+					var c = list[n];
+					delete c.order;
+					if (c.end <= c.start) {
+						var next = list[n + 1];
+						c.end = next && next.start > c.start ? next.start : c.start + 5;
+					}
+				}
+				return list;
+			};
+
+			/* ---------- search ---------- */
+
+			// Lower case and without accents, with the position of every folded character in the original text
+			var fold = function(text) {
+				var out = '';
+				var map = [];
+				for (var i = 0; i < text.length; i++) {
+					var ch = text.charAt(i).toLowerCase();
+					if (ch.normalize)
+						ch = ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+					for (var j = 0; j < ch.length; j++) {
+						out += ch.charAt(j);
+						map.push(i);
+					}
+				}
+				return { text: out, map: map };
+			};
+
+			var foldquery = function(text) {
+				return fold(text.trim().replace(/\s+/g, ' ')).text;
+			};
+
+			// The escaped text with <mark> around the matches; null when nothing matches
+			var marked = function(text, q) {
+				if (!q)
+					return Thelpers.encode(text);
+				var f = fold(text);
+				var html = '';
+				var last = 0;
+				var pos = 0;
+				var found = false;
+				while ((pos = f.text.indexOf(q, pos)) !== -1) {
+					var a = f.map[pos];
+					var b = f.map[pos + q.length - 1] + 1;
+					if (a >= last) {
+						html += Thelpers.encode(text.substring(last, a)) + '<mark>' + Thelpers.encode(text.substring(a, b)) + '</mark>';
+						last = b;
+						found = true;
+					}
+					pos += q.length;
+				}
+				return found ? html + Thelpers.encode(text.substring(last)) : null;
+			};
+
+			/* ---------- rendering ---------- */
+
+			var interactive = function() {
+				return !!config.target;
+			};
+
+			var status = function(text) {
+				els.status.textContent = text || '';
+			};
+
+			var render = function() {
+
+				hours = cues.length ? cues[cues.length - 1].start >= 3600 : false;
+				current = -1;
+
+				var html = '';
+				var prev = null;
+				var tag = interactive() ? 'button' : 'div';
+				var attrs = interactive() ? ' type="button" tabindex="-1"' : '';
+
+				for (var i = 0; i < cues.length; i++) {
+					var c = cues[i];
+					var speaker = '';
+					if (config.speakers && c.speaker) {
+						// The name is shown when the speaker changes; screen readers always hear it
+						speaker = '<span class="{0}-speaker{1}">{2}<span class="{0}-sr">: </span></span>'.format(cls, c.speaker === prev ? (' ' + cls + '-repeat') : '', Thelpers.encode(c.speaker));
+						prev = c.speaker;
+					} else
+						prev = null;
+					html += '<li class="{0}-item"><{1} class="{0}-cue"{2}><span class="{0}-time" aria-hidden="true">{3}</span><span class="{0}-sr">{4}, </span>{5}<span class="{0}-text">{6}</span></{1}></li>'.format(cls, tag, attrs, digital(c.start), Thelpers.encode(spoken(c.start)), speaker, Thelpers.encode(c.text));
+				}
+
+				els.list.innerHTML = html;
+				items = els.list.children;
+				els.list.hidden = !cues.length;
+				if (cues.length) {
+					var first = els.list.querySelector('button');
+					first && first.setAttribute('tabindex', '0');
+				}
+				els.empty.textContent = cues.length ? '' : (config.empty || '');
+				// Nothing to search, copy or download without cues
+				els.copy.disabled = els.download.disabled = !cues.length;
+				els.input.disabled = !config.search || !cues.length;
+				search(true);
+				sync();
+			};
+
+			var cuebutton = function(index) {
+				var li = items[index];
+				return li ? li.firstChild : null;
+			};
+
+			// Only one cue is in the tab order; the arrows move between the visible cues
+			var roving = function(index) {
+				var old = els.list.querySelector('button[tabindex="0"]');
+				old && old.setAttribute('tabindex', '-1');
+				var el = cuebutton(index);
+				if (el && el.tagName === 'BUTTON')
+					el.setAttribute('tabindex', '0');
+			};
+
+			var search = function(silent) {
+				var q = foldquery(query);
+				var count = 0;
+				var firstmatch = -1;
+				for (var i = 0; i < cues.length; i++) {
+					var html = marked(cues[i].text, q);
+					var match = html != null;
+					if (match && q) {
+						count++;
+						firstmatch === -1 && (firstmatch = i);
+					}
+					var li = items[i];
+					li.hidden = !!(q && config.filter && !match);
+					li.querySelector(cls2 + '-text').innerHTML = match ? html : Thelpers.encode(cues[i].text);
+				}
+				els.clear.hidden = !query;
+				if (!q)
+					status('');
+				else
+					status(count ? (count === 1 ? config.match : (config.matches || '').format(count)) : config.nomatch);
+				// The tabbable cue must be visible
+				if (q && config.filter && firstmatch !== -1) {
+					var tabbable = els.list.querySelector('button[tabindex="0"]');
+					if (!tabbable || tabbable.parentNode.hidden)
+						roving(firstmatch);
+				} else if (!q && silent !== true)
+					roving(current === -1 ? 0 : current);
+				return firstmatch;
+			};
+
+			var reduced = function() {
+				return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+			};
+
+			// Scrolls the list (never the page) so the cue is in the upper third
+			var scrollto = function(index, force) {
+				var li = items[index];
+				if (!li || li.hidden || !config.height)
+					return;
+				var list = els.list;
+				var top = li.offsetTop - list.offsetTop;
+				var view = list.clientHeight;
+				if (!force && top >= list.scrollTop + view * 0.1 && top + li.offsetHeight <= list.scrollTop + view * 0.8)
+					return;
+				var to = Math.max(0, top - view / 3);
+				if (Math.abs(list.scrollTop - to) < 2)
+					return;
+				autoscroll = Date.now();
+				if (list.scrollTo)
+					list.scrollTo({ top: to, behavior: reduced() ? 'auto' : 'smooth' });
+				else
+					list.scrollTop = to;
+			};
+
+			var following = function() {
+				return config.follow && Date.now() - userscroll > (config.followdelay || 0) * 1000;
+			};
+
+			var highlight = function(index) {
+				if (index === current)
+					return;
+				var old = cuebutton(current);
+				old && old.removeAttribute('aria-current');
+				current = index;
+				var el = cuebutton(index);
+				if (!el)
+					return;
+				el.setAttribute('aria-current', 'true');
+				// The tabbable cue follows the media while the focus is not in the list
+				if (!els.list.contains(document.activeElement) && !items[index].hidden)
+					roving(index);
+				following() && scrollto(index);
+			};
+
+			// The last cue that started and has not ended
+			var find = function(t) {
+				var lo = 0;
+				var hi = cues.length - 1;
+				var idx = -1;
+				while (lo <= hi) {
+					var mid = (lo + hi) >> 1;
+					if (cues[mid].start <= t) {
+						idx = mid;
+						lo = mid + 1;
+					} else
+						hi = mid - 1;
+				}
+				for (var i = idx; i >= 0 && i > idx - 30; i--) {
+					if (t < cues[i].end)
+						return i;
+				}
+				return -1;
+			};
+
+			var sync = function() {
+				if (!interactive() || !media)
+					return highlight(-1);
+				highlight(find(media.currentTime || 0));
+			};
+
+			/* ---------- the media ---------- */
+
+			var onmedia = function() {
+				sync();
+			};
+
+			var listen = function(el, on) {
+				var fn = on ? 'addEventListener' : 'removeEventListener';
+				var names = ['timeupdate', 'seeked', 'loadedmetadata', 'emptied'];
+				for (var i = 0; i < names.length; i++)
+					el[fn](names[i], onmedia);
+			};
+
+			// The target is a <video>/<audio> or an element with one inside (a VideoPlayer, an AudioPlayer):
+			// it is looked for again while it is missing or when it was replaced
+			var bind = function() {
+				var el = null;
+				if (config.target) {
+					var target = null;
+					try {
+						target = document.querySelector(config.target);
+					} catch (e) {}
+					if (target)
+						el = /^(VIDEO|AUDIO)$/.test(target.tagName) ? target : target.querySelector('video,audio');
+				}
+				if (el === media)
+					return;
+				media && listen(media, false);
+				media = el;
+				media && listen(media, true);
+				self.tclass(cls + '-nomedia', !media);
+				sync();
+			};
+
+			var seek = function(index) {
+				var cue = cues[index];
+				if (!cue)
+					return;
+				bind();
+				if (media) {
+					try {
+						media.currentTime = cue.start;
+					} catch (e) {}
+					if (config.autoplay && media.paused) {
+						var p = media.play();
+						p && p.catch && p.catch(NOOP);
+					}
+				}
+				userscroll = 0;
+				highlight(index);
+				roving(index);
+				config.select && self.EXEC(config.select, { start: cue.start, end: cue.end, text: cue.text, speaker: cue.speaker }, self);
+			};
+
+			/* ---------- the source ---------- */
+
+			var load = function(url) {
+				xhr && xhr.abort();
+				xhr = null;
+				loaded = url;
+				if (!url) {
+					cues = normalize(self.get());
+					render();
+					return;
+				}
+				cues = [];
+				render();
+				els.empty.textContent = config.loading || '';
+				var req = xhr = new XMLHttpRequest();
+				req.onload = function() {
+					if (xhr !== req)
+						return;
+					xhr = null;
+					if (req.status && (req.status < 200 || req.status > 299))
+						return req.onerror();
+					cues = normalize(req.responseText + '');
+					render();
+				};
+				req.onerror = function() {
+					if (xhr !== req && xhr)
+						return;
+					xhr = null;
+					cues = [];
+					render();
+					els.empty.textContent = config.error || '';
+				};
+				try {
+					req.open('GET', url, true);
+					req.send();
+				} catch (e) {
+					req.onerror();
+				}
+			};
+
+			/* ---------- export ---------- */
+
+			var plain = function() {
+				var lines = [];
+				for (var i = 0; i < cues.length; i++) {
+					var c = cues[i];
+					lines.push('[' + digital(c.start) + '] ' + (c.speaker ? c.speaker + ': ' : '') + c.text.replace(/\n/g, ' '));
+				}
+				return lines.join('\n') + '\n';
+			};
+
+			var copy = function() {
+				var text = plain();
+				var done = function() {
+					status(config.copied);
+					setTimeout2(self.ID + 'copied', function() {
+						if (els.status.textContent === config.copied)
+							search(true);
+					}, 4000);
+				};
+				var fallback = function() {
+					var area = document.createElement('textarea');
+					area.value = text;
+					area.setAttribute('readonly', '');
+					area.style.cssText = 'position:fixed;left:-9999px;top:0';
+					document.body.appendChild(area);
+					area.select();
+					try {
+						document.execCommand('copy');
+						done();
+					} catch (e) {}
+					document.body.removeChild(area);
+					els.copy.focus();
+				};
+				if (navigator.clipboard && navigator.clipboard.writeText)
+					navigator.clipboard.writeText(text).then(done, fallback);
+				else
+					fallback();
+			};
+
+			var download = function() {
+				var url = URL.createObjectURL(new Blob([plain()], { type: 'text/plain;charset=utf-8' }));
+				var a = document.createElement('a');
+				a.href = url;
+				a.download = config.filename || 'transcript.txt';
+				a.style.display = 'none';
+				document.body.appendChild(a);
+				a.click();
+				document.body.removeChild(a);
+				setTimeout(function() {
+					URL.revokeObjectURL(url);
+				}, 1000);
+			};
+
+			/* ---------- keyboard in the list ---------- */
+
+			var visible = function(from, step) {
+				for (var i = from; i >= 0 && i < items.length; i += step) {
+					if (!items[i].hidden)
+						return i;
+				}
+				return -1;
+			};
+
+			var indexof = function(el) {
+				var li = el.closest ? el.closest(cls2 + '-item') : null;
+				return li ? Array.prototype.indexOf.call(items, li) : -1;
+			};
+
+			var keydown = function(e) {
+				if (e.ctrlKey || e.metaKey || e.altKey)
+					return;
+				var index = indexof(e.target);
+				if (index === -1)
+					return;
+				var next = -1;
+				var page = Math.max(1, Math.floor(els.list.clientHeight / 48));
+				switch (e.key) {
+					case 'ArrowDown':
+						next = visible(index + 1, 1);
+						break;
+					case 'ArrowUp':
+						next = visible(index - 1, -1);
+						break;
+					case 'PageDown':
+						next = visible(Math.min(items.length - 1, index + page), -1);
+						next <= index && (next = visible(index + 1, 1));
+						break;
+					case 'PageUp':
+						next = visible(Math.max(0, index - page), 1);
+						next >= index && (next = visible(index - 1, -1));
+						break;
+					case 'Home':
+						next = visible(0, 1);
+						break;
+					case 'End':
+						next = visible(items.length - 1, -1);
+						break;
+					default:
+						return;
+				}
+				e.preventDefault();
+				userscroll = Date.now();
+				if (next !== -1) {
+					roving(next);
+					cuebutton(next).focus();
+				}
+			};
+
+			self.make = function() {
+
+				// The label is the content of the tag (markup and @(...) translations are allowed)
+				label = self.html().trim();
+
+				self.aclass(cls);
+				self.html(('<div class="{0}-label"></div><div class="{0}-box" role="region">' +
+					'<div class="{0}-toolbar">' +
+					'<div class="{0}-search"><i class="ti ti-search" aria-hidden="true"></i><input type="search" class="{0}-input" autocomplete="off" spellcheck="false" /><button type="button" class="{0}-clear" hidden><i class="ti ti-times" aria-hidden="true"></i></button></div>' +
+					'<button type="button" class="{0}-button {0}-follow" aria-pressed="true"><i class="ti ti-crosshairs" aria-hidden="true"></i></button>' +
+					'<button type="button" class="{0}-button {0}-copy"><i class="ti ti-copy" aria-hidden="true"></i></button>' +
+					'<button type="button" class="{0}-button {0}-download"><i class="ti ti-download" aria-hidden="true"></i></button>' +
+					'</div>' +
+					'<div class="{0}-status" role="status" aria-live="polite"></div>' +
+					'<ol class="{0}-list" hidden></ol>' +
+					'<div class="{0}-empty"></div>' +
+					'</div>').format(cls));
+
+				var names = ['label', 'box', 'toolbar', 'input', 'clear', 'follow', 'copy', 'download', 'status', 'list', 'empty'];
+				for (var i = 0; i < names.length; i++)
+					els[names[i]] = self.find(cls2 + '-' + names[i])[0];
+
+				els.label.innerHTML = label;
+				formats();
+
+				self.event('click', cls2 + '-cue', function() {
+					if (this.tagName === 'BUTTON')
+						seek(indexof(this));
+				});
+
+				self.event('keydown', cls2 + '-list', keydown);
+
+				self.event('input', cls2 + '-input', function() {
+					var value = this.value;
+					setTimeout2(self.ID + 'search', function() {
+						query = value;
+						search();
+					}, 150);
+				});
+
+				self.event('keydown', cls2 + '-input', function(e) {
+					if (e.key === 'Escape' && this.value) {
+						e.preventDefault();
+						e.stopPropagation();
+						this.value = query = '';
+						search();
+					} else if (e.key === 'Enter') {
+						e.preventDefault();
+						query = this.value;
+						var first = search();
+						// Enter goes to the first match
+						if (first !== -1) {
+							userscroll = Date.now();
+							roving(first);
+							scrollto(first, true);
+							var el = cuebutton(first);
+							el.tagName === 'BUTTON' && el.focus();
+						}
+					}
+				});
+
+				self.event('click', cls2 + '-clear', function() {
+					els.input.value = query = '';
+					search();
+					els.input.focus();
+				});
+
+				self.event('click', cls2 + '-follow', function() {
+					config.follow = !config.follow;
+					els.follow.setAttribute('aria-pressed', config.follow ? 'true' : 'false');
+					if (config.follow) {
+						userscroll = 0;
+						current !== -1 && scrollto(current, true);
+					}
+				});
+
+				self.event('click', cls2 + '-copy', copy);
+				self.event('click', cls2 + '-download', download);
+
+				// A scroll of the user stops the following for a while
+				self.event('wheel touchmove', cls2 + '-list', function() {
+					userscroll = Date.now();
+				});
+				self.event('scroll', cls2 + '-list', function() {
+					if (Date.now() - autoscroll > 1000)
+						userscroll = Date.now();
+				});
+			};
+
+			self.configure = function(key, value, init) {
+				switch (key) {
+					case 'label':
+						var name = els.label.textContent.trim() || value || '';
+						els.box.setAttribute('aria-label', name);
+						els.list.setAttribute('aria-label', name);
+						break;
+					case 'target':
+						clearInterval(poll);
+						poll = null;
+						if (value)
+							poll = setInterval(bind, 1000);
+						bind();
+						!init && render();
+						self.tclass(cls + '-static', !value);
+						break;
+					case 'src':
+						!init && load(value || '');
+						break;
+					case 'follow':
+						els.follow.setAttribute('aria-pressed', value ? 'true' : 'false');
+						break;
+					case 'search':
+						self.tclass(cls + '-nosearch', !value);
+						els.input.disabled = !value || !cues.length;
+						break;
+					case 'filter':
+						!init && search(true);
+						break;
+					case 'speakers':
+					case 'locale':
+						key === 'locale' && formats();
+						!init && render();
+						break;
+					case 'copy':
+						self.tclass(cls + '-nocopy', !value);
+						break;
+					case 'download':
+						self.tclass(cls + '-nodownload', !value);
+						break;
+					case 'height':
+						els.list.style.maxHeight = value > 0 ? value + 'px' : '';
+						break;
+					case 'placeholder':
+						els.input.setAttribute('placeholder', value || '');
+						els.input.setAttribute('aria-label', value || '');
+						break;
+					case 'clear':
+						els.clear.setAttribute('aria-label', value || '');
+						els.clear.setAttribute('title', value || '');
+						break;
+					case 'followlabel':
+						els.follow.setAttribute('aria-label', value || '');
+						els.follow.setAttribute('title', value || '');
+						break;
+					case 'copylabel':
+						els.copy.setAttribute('aria-label', value || '');
+						els.copy.setAttribute('title', value || '');
+						break;
+					case 'downloadlabel':
+						els.download.setAttribute('aria-label', value || '');
+						els.download.setAttribute('title', value || '');
+						break;
+					case 'empty':
+						if (!init && !cues.length && !xhr)
+							els.empty.textContent = value || '';
+						break;
+				}
+			};
+
+			// The model is an Array of cues or a WebVTT String; with `src` the file is used instead
+			self.setter = function(value) {
+				if (config.src) {
+					if (loaded !== config.src)
+						load(config.src);
+					return;
+				}
+				loaded = '';
+				cues = normalize(value);
+				render();
+			};
+
+			self.destroy = function() {
+				clearInterval(poll);
+				xhr && xhr.abort();
+				xhr = null;
+				media && listen(media, false);
+				media = null;
+			};
+
+		});
+
+	</script>
+
+	<ui-component name="transcript" path="*podcast.cues" config="target:.demo-audio;height:300;filename:episode-12.txt">Episode 12 · Making the web readable</ui-component>
+
+	<audio class="demo-audio" controls preload="metadata" style="display:block;width:100%;max-width:520px;margin:0 0 24px"></audio>
+
+	<div style="max-width:520px">
+		<ui-component name="transcript" path="*podcast.static" config="filter:false;height:220;download:false;speakers:false">A transcript without media (WebVTT with hours, only highlights the matches)</ui-component>
+		<ui-component name="transcript" path="*podcast.none" config="search:false;copy:false;download:false">An empty transcript</ui-component>
+	</div>
+
+	<script>
+
+		// The demo audio is made in the page (a WAV file as a Blob URL), so the example works offline.
+		function wav(seconds) {
+			var rate = 16000;
+			var n = seconds * rate;
+			var buffer = new ArrayBuffer(44 + n * 2);
+			var view = new DataView(buffer);
+			var text = function(offset, value) {
+				for (var i = 0; i < value.length; i++)
+					view.setUint8(offset + i, value.charCodeAt(i));
+			};
+			text(0, 'RIFF');
+			view.setUint32(4, 36 + n * 2, true);
+			text(8, 'WAVE');
+			text(12, 'fmt ');
+			view.setUint32(16, 16, true);
+			view.setUint16(20, 1, true);
+			view.setUint16(22, 1, true);
+			view.setUint32(24, rate, true);
+			view.setUint32(28, rate * 2, true);
+			view.setUint16(32, 2, true);
+			view.setUint16(34, 16, true);
+			text(36, 'data');
+			view.setUint32(40, n * 2, true);
+			// A calm melody of soft notes
+			var notes = [261.63, 329.63, 392, 523.25, 440, 349.23, 392, 293.66];
+			for (var i = 0; i < n; i++) {
+				var t = i / rate;
+				var note = notes[Math.floor(t / 0.75) % notes.length];
+				var local = t % 0.75;
+				var env = Math.min(1, local * 40) * Math.exp(-local * 3);
+				var s = Math.sin(2 * Math.PI * note * t) * env * 0.3 + Math.sin(Math.PI * note * t) * env * 0.1;
+				view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 32767, true);
+			}
+			return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+		}
+
+		document.querySelector('.demo-audio').src = wav(30);
+
+		SET('*podcast.cues', [
+			'WEBVTT',
+			'',
+			'1',
+			'00:00.000 --> 00:04.000',
+			'<v Anna>Welcome back to the show. Today we talk about transcripts.',
+			'',
+			'2',
+			'00:04.000 --> 00:08.500',
+			'<v Anna>Why should every video and every podcast have one?',
+			'',
+			'00:08.500 --> 00:13.000',
+			'<v Ben>Because not everybody can hear it, and many people',
+			'watch with the sound off.',
+			'',
+			'NOTE The search also finds words without their accents',
+			'',
+			'00:13.000 --> 00:17.500',
+			'<v Ben>A transcript is also easy to search, to quote and to translate.',
+			'',
+			'00:17.500 --> 00:21.000',
+			'<v Anna>And search engines can read it &amp; index it.',
+			'',
+			'00:21.000 --> 00:25.500',
+			'<v Ben>Click any line and the audio jumps there. Try it with the keyboard too.',
+			'',
+			'00:25.500 --> 00:30.000',
+			'<v Anna>Thanks for listening. See you next week!'
+		].join('\n'));
+
+		SET('*podcast.static', 'WEBVTT\n\n01:00:05.000 --> 01:00:09.000\n<v.lead Chair>The meeting starts now.\nFirst point: the budget.\n\n01:00:09.000 --> 01:00:15.000\n<i>The budget is approved</i> by everybody.\n\n1:00:15.000 --> 1:00:20.000 align:start\n<v Chair>Second point: the new café in the lobby.\n<v Ana>It opens in March.');
+
+		SET('*podcast.none', []);
+
+	</script>
+
+</body>
+</html>

@@ -14,7 +14,7 @@
 	<style component>
 
 		/* Event colours: 1 is the primary colour of the app, the rest is a colour-blind safe palette in a fixed order */
-		.ui-scheduler { --sd1: var(--color); --sd2: #EB6834; --sd3: #1BAF7A; --sd4: #EDA100; --sd5: #E87BA4; --sd6: #008300; --sd7: #6250D6; --sd8: #E34948; --sdbg: #FFF; --sdline: #ECECEC; --sdslot: #F6F6F6; --sdink: #1F1F1F; --sdmuted: #6B6B6B; --sdnow: #E34948; --sdgutter: 48px; box-sizing: border-box; min-width: 0; border: 1px solid #E3E3E3; border-radius: var(--radius); background: var(--sdbg); color: var(--sdink); font-size: 13px; overflow: hidden; }
+		.ui-scheduler { --sd1: var(--color); --sd2: #EB6834; --sd3: #1BAF7A; --sd4: #EDA100; --sd5: #E87BA4; --sd6: #008300; --sd7: #6250D6; --sd8: #E34948; --sdbg: #FFF; --sdline: #ECECEC; --sdslot: #F6F6F6; --sdink: #1F1F1F; --sdmuted: #6B6B6B; --sdevmuted: #4D4D4D; --sdnow: #E34948; --sdgutter: 48px; box-sizing: border-box; min-width: 0; border: 1px solid #E3E3E3; border-radius: var(--radius); background: var(--sdbg); color: var(--sdink); font-size: 13px; overflow: hidden; }
 		.ui-scheduler-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; border-bottom: 1px solid #E3E3E3; }
 		.ui-scheduler-nav { display: flex; gap: 4px; }
 		.ui-scheduler-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 9px; border: 1px solid #DCDCDC; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
@@ -57,7 +57,7 @@
 		.ui-scheduler-ev:focus-visible { z-index: 4; outline: 2px solid var(--sdink); outline-offset: 1px; }
 		.ui-scheduler-ev:disabled { cursor: default; }
 		.ui-scheduler-et, .ui-scheduler-en { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
-		.ui-scheduler-et { color: var(--sdmuted); font-size: 11px; font-variant-numeric: tabular-nums; }
+		.ui-scheduler-et { color: var(--sdevmuted); font-size: 11px; font-variant-numeric: tabular-nums; }
 		.ui-scheduler-en { font-weight: 600; }
 		.ui-scheduler-short .ui-scheduler-et, .ui-scheduler-short .ui-scheduler-en { display: inline; }
 		.ui-scheduler-short .ui-scheduler-en { margin-right: 4px; }
@@ -92,7 +92,7 @@
 			.ui-scheduler-now, .ui-scheduler-now::before { background: Highlight; forced-color-adjust: none; }
 		}
 
-		.ui-dark .ui-scheduler { --sd2: #D95926; --sd3: #199E70; --sd4: #C98500; --sd5: #D55181; --sd6: #0CA30C; --sd7: #9085E9; --sd8: #E66767; --sdbg: #252525; --sdline: #383838; --sdslot: #2D2D2D; --sdink: #EDEDED; --sdmuted: #A0A0A0; --sdnow: #E66767; border-color: #3A3A3A; }
+		.ui-dark .ui-scheduler { --sd2: #D95926; --sd3: #199E70; --sd4: #C98500; --sd5: #D55181; --sd6: #0CA30C; --sd7: #9085E9; --sd8: #E66767; --sdbg: #252525; --sdline: #383838; --sdslot: #2D2D2D; --sdink: #EDEDED; --sdmuted: #A0A0A0; --sdevmuted: #D0D0D0; --sdnow: #E66767; border-color: #3A3A3A; }
 		.ui-dark .ui-scheduler-bar { border-color: #3A3A3A; }
 		.ui-dark .ui-scheduler-btn { border-color: #444; }
 		.ui-dark .ui-scheduler-btn:hover { background: rgba(255, 255, 255, .08); }

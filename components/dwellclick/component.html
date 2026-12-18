@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body style="padding: 12px">
+
+	<style component>
+
+		.ui-dwellclick { display: inline-block; vertical-align: middle; }
+		.ui-dwellclick-button { display: inline-flex; align-items: center; gap: .5em; min-height: 48px; margin: 0; padding: 0 1.1em 0 .9em; border: 1px solid #8A8A8A; border-radius: var(--radius); background: #FFF; color: #1F1F1F; font: inherit; font-size: 15px; cursor: pointer; }
+		.ui-dwellclick-button:hover { background: rgba(var(--rgb), .08); }
+		.ui-dwellclick-button:focus-visible { outline: 3px solid var(--color); outline-offset: 1px; }
+		.ui-dwellclick-button[aria-pressed="true"] { border: 2px solid var(--color); padding: 0 calc(1.1em - 1px) 0 calc(.9em - 1px); background: rgba(var(--rgb), .12); font-weight: 700; }
+		.ui-dwellclick-mark { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 1.15em; height: 1.15em; border: 2px solid #757575; border-radius: 3px; font-size: .85em; color: transparent; }
+		.ui-dwellclick-button[aria-pressed="true"] .ui-dwellclick-mark { border-color: var(--color); background: var(--color); color: #FFF; }
+		.ui-dwellclick-mark .ti { font-size: .75em; }
+		.ui-dwellclick-sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+		/* The ring around the pointer: never takes a click, in the top layer (popover) so it shows over modal dialogs */
+		.ui-dwellclick-ring { position: fixed; inset: 0 auto auto 0; z-index: 2147483001; width: auto; height: auto; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; pointer-events: none; color: var(--color); }
+		.ui-dwellclick-ring[hidden] { display: none; }
+		.ui-dwellclick-ring svg { display: block; overflow: visible; }
+		.ui-dwellclick-ring circle { fill: none; }
+		.ui-dwellclick-ring .ui-dwellclick-halo { stroke: rgba(255, 255, 255, .9); }
+		.ui-dwellclick-ring .ui-dwellclick-track { stroke: rgba(0, 0, 0, .25); }
+		.ui-dwellclick-ring .ui-dwellclick-fill { stroke: currentColor; stroke-linecap: round; }
+		.ui-dwellclick-ring.ui-dwellclick-dragring .ui-dwellclick-track { stroke: currentColor; stroke-dasharray: 4 4; }
+		.ui-dwellclick-count { position: absolute; left: 100%; top: 100%; display: none; padding: 1px 6px; border-radius: 4px; background: #1F1F1F; color: #FFF; font: 600 13px/1.4 Arial, sans-serif; white-space: nowrap; }
+		.ui-dwellclick-static .ui-dwellclick-count { display: block; }
+		.ui-dwellclick-static .ui-dwellclick-fill { display: none; }
+		.ui-dwellclick-static .ui-dwellclick-track { stroke: currentColor; }
+
+		/* The floating toolbar: the kind of the next click and the time */
+		.ui-dwellclick-toolbar { position: fixed; right: 12px; bottom: 12px; z-index: 2147483000; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100% - 24px); box-sizing: border-box; padding: 6px; border: 1px solid #C8C8C8; border-radius: calc(var(--radius) + 4px); background: #FFF; color: #1F1F1F; font-size: 13px; box-shadow: 0 6px 24px rgba(0, 0, 0, .16); }
+		.ui-dwellclick-toolbar[hidden] { display: none; }
+		.ui-dwellclick-toolbar.ui-dwellclick-bottom-left { right: auto; left: 12px; }
+		.ui-dwellclick-toolbar.ui-dwellclick-top-right { bottom: auto; top: 12px; }
+		.ui-dwellclick-toolbar.ui-dwellclick-top-left { bottom: auto; top: 12px; right: auto; left: 12px; }
+		.ui-dwellclick-toolbar button { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 52px; min-height: 52px; margin: 0; padding: 4px 6px; border: 1px solid #B5B5B5; border-radius: var(--radius); background: #FFF; color: inherit; font: inherit; font-size: 11px; line-height: 1.1; cursor: pointer; }
+		.ui-dwellclick-toolbar button .ti { font-size: 18px; }
+		.ui-dwellclick-toolbar button:hover { background: rgba(var(--rgb), .08); }
+		.ui-dwellclick-toolbar button:focus-visible { outline: 3px solid var(--color); outline-offset: 1px; }
+		.ui-dwellclick-toolbar button[aria-pressed="true"] { border: 2px solid var(--color); padding: 3px 5px; background: rgba(var(--rgb), .14); font-weight: 700; }
+		.ui-dwellclick-toolbar button:disabled { opacity: .45; cursor: default; }
+		.ui-dwellclick-sep { width: 1px; align-self: stretch; background: #D0D0D0; }
+		.ui-dwellclick-time { min-width: 44px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+		.ui-dark .ui-dwellclick-button { border-color: #8E8E8E; background: #252525; color: #EDEDED; }
+		.ui-dark .ui-dwellclick-button[aria-pressed="true"] { border-color: var(--color); background: rgba(var(--rgb), .28); color: #FFF; }
+		.ui-dark .ui-dwellclick-button:hover { background-color: rgba(255, 255, 255, .08); }
+		.ui-dark .ui-dwellclick-mark { border-color: #9E9E9E; }
+		.ui-dark .ui-dwellclick-toolbar { border-color: #4A4A4A; background: #2A2A2A; color: #EDEDED; box-shadow: 0 6px 24px rgba(0, 0, 0, .5); }
+		.ui-dark .ui-dwellclick-toolbar button { border-color: #5A5A5A; background: #252525; }
+		.ui-dark .ui-dwellclick-toolbar button:hover { background: rgba(255, 255, 255, .08); }
+		.ui-dark .ui-dwellclick-toolbar button[aria-pressed="true"] { border-color: var(--color); background: rgba(var(--rgb), .3); color: #FFF; }
+		.ui-dark .ui-dwellclick-sep { background: #4A4A4A; }
+		.ui-dark .ui-dwellclick-ring .ui-dwellclick-halo { stroke: rgba(0, 0, 0, .75); }
+		.ui-dark .ui-dwellclick-ring .ui-dwellclick-track { stroke: rgba(255, 255, 255, .3); }
+		.ui-dark .ui-dwellclick-count { background: #EDEDED; color: #1F1F1F; }
+
+		@media (forced-colors: active) {
+			.ui-dwellclick-ring { forced-color-adjust: none; color: Highlight; }
+			.ui-dwellclick-ring .ui-dwellclick-halo { stroke: Canvas; }
+			.ui-dwellclick-ring .ui-dwellclick-track { stroke: CanvasText; }
+			.ui-dwellclick-count { forced-color-adjust: none; background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
+			.ui-dwellclick-toolbar { border: 2px solid CanvasText; }
+			.ui-dwellclick-button[aria-pressed="true"], .ui-dwellclick-toolbar button[aria-pressed="true"] { border-color: Highlight; }
+			.ui-dwellclick-button[aria-pressed="true"] .ui-dwellclick-mark { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: Canvas; }
+			.ui-dwellclick-button:focus-visible, .ui-dwellclick-toolbar button:focus-visible { outline-color: Highlight; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('dwellclick', 'label:Dwell click;icon:ti ti-bullseye;delay:1000;radius:12;once:true;cooldown:500;size:48;color:;selector:;toolbar:true;position:bottom-right;wake:true;storage:ui-dwellclick;announce:true;on:Dwell click on;off:Dwell click off;single:Click;double:Double;right:Right;drag:Drag;slower:Slower;faster:Faster;dragging:Drag started, dwell where to drop;dropped:Dropped;change:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var MIN = 250;
+			var MAX = 5000;
+			var STEP = 250;
+			var SELECTOR = 'a[href],button,input,select,textarea,label,summary,[role="button"],[role="link"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="option"],[role="tab"],[role="checkbox"],[role="radio"],[role="switch"],[role="treeitem"],[role="gridcell"],[tabindex],[contenteditable=""],[contenteditable="true"]';
+			var TEXT = /^(text|search|email|url|tel|password|number|date|datetime-local|month|week|time|color|file|range)$/;
+			var C = 2 * Math.PI * 20;
+
+			var els = {};
+			var labelhtml = '';
+			var enabled = false;
+			var listening = false;
+			var delay = 1000;
+			var mode = 'click';
+			var drag = null;
+			var dwell = null;
+			var blocked = null;
+			var cooldown = 0;
+			var frame = 0;
+			var busy = 0;
+			var pointerid = 1;
+			var reduced = W.matchMedia ? W.matchMedia('(prefers-reduced-motion: reduce)') : null;
+			var format = null;
+
+			var encode = function(value) {
+				return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+			};
+
+			var clamp = function(value) {
+				value = +value;
+				return value > 0 ? Math.min(MAX, Math.max(MIN, Math.round(value))) : 1000;
+			};
+
+			var load = function() {
+				if (!config.storage)
+					return null;
+				try {
+					var value = JSON.parse(localStorage.getItem(config.storage));
+					return value && typeof(value) === 'object' ? value : null;
+				} catch (e) {
+					return null;
+				}
+			};
+
+			var save = function() {
+				if (!config.storage)
+					return;
+				try {
+					localStorage.setItem(config.storage, JSON.stringify({ on: enabled, delay: delay }));
+				} catch (e) {}
+			};
+
+			// Uses the Announcer component when it is on the page, its own live region otherwise
+			var announce = function(text) {
+				if (!config.announce || !text)
+					return;
+				if (typeof(W.ANNOUNCE) === 'function') {
+					W.ANNOUNCE(text);
+					return;
+				}
+				els.live.textContent = '';
+				setTimeout2(self.ID + 'announce', function() {
+					els.live.textContent = text;
+				}, 100);
+			};
+
+			var distance = function(a, x, y) {
+				var dx = a.x - x;
+				var dy = a.y - y;
+				return Math.sqrt(dx * dx + dy * dy);
+			};
+
+			var radius = function() {
+				var r = +config.radius;
+				return r >= 0 ? r : 12;
+			};
+
+			var istext = function(el) {
+				var tag = el.tagName;
+				if (tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable)
+					return true;
+				return tag === 'INPUT' && TEXT.test((el.getAttribute('type') || 'text').toLowerCase());
+			};
+
+			var isdisabled = function(el) {
+				return !!(el.disabled || el.getAttribute('aria-disabled') === 'true' || (el.closest && el.closest('fieldset[disabled]')));
+			};
+
+			var ours = function(el) {
+				return (els.toolbar && els.toolbar.contains(el)) || self.dom.contains(el);
+			};
+
+			// What a dwell at x, y would act on: { hit, target, kind } or null
+			var resolve = function(x, y) {
+
+				var hit = document.elementFromPoint(x, y);
+				if (!hit || hit === document.documentElement || hit === document.body)
+					return drag && hit ? { hit: hit, target: hit, kind: 'drop' } : null;
+
+				if (ours(hit)) {
+					var own = hit.closest('button');
+					// The toggle and the toolbar are always clicked once, whatever the mode
+					if (!own || own.disabled || (!enabled && !self.dom.contains(own)))
+						return null;
+					return { hit: hit, target: own, kind: 'own' };
+				}
+
+				if (!enabled)
+					return null;
+
+				// A drag in progress: the next dwell drops wherever it is
+				if (drag)
+					return { hit: hit, target: hit, kind: 'drop' };
+
+				if (hit.closest('[data-nodwell]'))
+					return null;
+
+				var target = hit.closest(SELECTOR + (config.selector ? ',' + config.selector : ''));
+				if (!target || isdisabled(target))
+					return null;
+
+				if (istext(target)) {
+					// A text field is focused, never clicked; a focused field needs nothing
+					if (document.activeElement === target)
+						return null;
+					return { hit: hit, target: target, kind: 'focus' };
+				}
+
+				return { hit: hit, target: target, kind: mode };
+			};
+
+			var options = function(x, y, button, buttons, detail) {
+				return { bubbles: true, cancelable: true, composed: true, view: W, clientX: x, clientY: y, screenX: x + (W.screenX || 0), screenY: y + (W.screenY || 0), button: button, buttons: buttons, detail: detail, pointerId: pointerid, pointerType: 'mouse', isPrimary: true, width: 1, height: 1, pressure: buttons ? 0.5 : 0 };
+			};
+
+			var send = function(el, type, opt) {
+				if (!el || !el.isConnected)
+					return true;
+				var pointer = type.indexOf('pointer') === 0;
+				if (pointer && typeof(PointerEvent) === 'undefined')
+					return true;
+				var e = pointer ? new PointerEvent(type, opt) : new MouseEvent(type, opt);
+				busy++;
+				try {
+					return el.dispatchEvent(e);
+				} finally {
+					busy--;
+				}
+			};
+
+			var focus = function(el) {
+				if (el && el.focus && el !== document.activeElement && el.isConnected) {
+					try {
+						el.focus({ preventScroll: true });
+					} catch (e) {}
+				}
+			};
+
+			var down = function(r, x, y, button) {
+				var buttons = button === 2 ? 2 : 1;
+				var ok = send(r.hit, 'pointerdown', options(x, y, button, buttons, 0));
+				// A cancelled pointerdown cancels the compatibility mouse events, as in the browser
+				if (ok)
+					ok = send(r.hit, 'mousedown', options(x, y, button, buttons, 1));
+				// The focus is the default action of mousedown
+				ok && focus(r.target);
+			};
+
+			var up = function(el, x, y, button, detail) {
+				send(el, 'pointerup', options(x, y, button, 0, 0));
+				send(el, 'mouseup', options(x, y, button, 0, detail));
+			};
+
+			var click = function(r, x, y, detail) {
+				down(r, x, y, 0);
+				var el = r.hit.isConnected ? r.hit : r.target;
+				up(el, x, y, 0, detail);
+				send(el, 'click', options(x, y, 0, 0, detail));
+			};
+
+			var setmode = function(value) {
+				mode = value;
+				if (els.toolbar) {
+					var buttons = els.toolbar.querySelectorAll('[data-mode]');
+					for (var i = 0; i < buttons.length; i++)
+						buttons[i].setAttribute('aria-pressed', buttons[i].getAttribute('data-mode') === value ? 'true' : 'false');
+				}
+				els.ring && els.ring.classList.toggle(cls + '-dragring', !!drag);
+			};
+
+			var canceldrag = function() {
+				if (!drag)
+					return;
+				var d = drag;
+				drag = null;
+				send(d.el, 'pointercancel', options(d.x, d.y, 0, 0, 0));
+				setmode('click');
+			};
+
+			var act = function(r, x, y) {
+
+				switch (r.kind) {
+
+					case 'focus':
+						focus(r.target);
+						if (r.target.tagName === 'SELECT' && r.target.showPicker) {
+							try {
+								r.target.showPicker();
+							} catch (e) {}
+						}
+						return;
+
+					case 'double':
+						click(r, x, y, 1);
+						click(r, x, y, 2);
+						send(r.hit.isConnected ? r.hit : r.target, 'dblclick', options(x, y, 0, 0, 2));
+						setmode('click');
+						return;
+
+					case 'right':
+						down(r, x, y, 2);
+						up(r.hit.isConnected ? r.hit : r.target, x, y, 2, 1);
+						send(r.hit.isConnected ? r.hit : r.target, 'contextmenu', options(x, y, 2, 0, 1));
+						setmode('click');
+						return;
+
+					case 'drag':
+						// Step 1 of 2: press the button here, the real moves of the pointer move the item
+						down(r, x, y, 0);
+						drag = { el: r.hit, x: x, y: y };
+						setmode('drag');
+						announce(config.dragging);
+						return;
+
+					case 'drop':
+						// Step 2 of 2: release the button here
+						drag = null;
+						up(r.hit, x, y, 0, 1);
+						setmode('click');
+						announce(config.dropped);
+						return;
+
+					default:
+						click(r, x, y, 1);
+						return;
+				}
+			};
+
+			var hide = function() {
+				frame && cancelAnimationFrame(frame);
+				frame = 0;
+				if (els.ring && !els.ring.hidden) {
+					els.ring.hidden = true;
+					if (els.ring.hidePopover) {
+						try {
+							els.ring.hidePopover();
+						} catch (e) {}
+					}
+				}
+			};
+
+			var draw = function(progress) {
+				var still = reduced && reduced.matches;
+				els.ring.classList.toggle(cls + '-static', !!still);
+				if (still) {
+					var left = Math.max(0, (1 - progress) * delay / 1000);
+					els.count.textContent = format ? format.format(left) : left.toFixed(1);
+				} else
+					els.fill.setAttribute('stroke-dashoffset', String(C * (1 - progress)));
+			};
+
+			var loop = function() {
+				frame = 0;
+				if (!dwell)
+					return;
+				var now = Date.now();
+				var progress = now < dwell.start ? 0 : Math.min(1, (now - dwell.start) / delay);
+				draw(progress);
+				if (progress >= 1)
+					fire();
+				else
+					frame = requestAnimationFrame(loop);
+			};
+
+			var cancel = function() {
+				dwell = null;
+				hide();
+			};
+
+			// Starts counting at x, y; the ring shows only over something to click
+			var begin = function(x, y, wait) {
+				hide();
+				var r = resolve(x, y);
+				dwell = { x: x, y: y, r: r, start: Math.max(Date.now() + (wait || 0), cooldown) };
+				if (!r)
+					return;
+				var size = Math.max(16, +config.size || 48);
+				var ring = els.ring;
+				ring.style.color = config.color || '';
+				ring.style.transform = 'translate(' + (x - size / 2) + 'px,' + (y - size / 2) + 'px)';
+				ring.firstChild.setAttribute('width', size);
+				ring.firstChild.setAttribute('height', size);
+				ring.classList.toggle(cls + '-dragring', !!drag);
+				draw(0);
+				ring.hidden = false;
+				if (ring.showPopover) {
+					try {
+						// Shown again each time, so it stays above a dialog opened later
+						ring.matches(':popover-open') && ring.hidePopover();
+						ring.showPopover();
+					} catch (e) {}
+				}
+				frame = requestAnimationFrame(loop);
+			};
+
+			var fire = function() {
+
+				var d = dwell;
+				var x = d.x;
+				var y = d.y;
+
+				// The page may have changed under the pointer (scroll, a menu opened): act only on what is there now
+				var now = resolve(x, y);
+				if (!now || now.target !== d.r.target || now.kind !== d.r.kind) {
+					begin(x, y);
+					return;
+				}
+
+				hide();
+				dwell = null;
+				cooldown = Date.now() + Math.max(0, +config.cooldown || 0);
+
+				act(now, x, y);
+
+				if (config.once)
+					blocked = { x: x, y: y };
+				else if (enabled)
+					begin(x, y);
+			};
+
+			var onmove = function(e) {
+
+				if (busy)
+					return;
+
+				if (e.pointerType === 'touch') {
+					cancel();
+					return;
+				}
+
+				pointerid = e.pointerId || 1;
+
+				// While off, only the toggle wakes it up
+				if (!enabled && !self.dom.contains(e.target)) {
+					dwell && cancel();
+					blocked = null;
+					return;
+				}
+
+				var x = e.clientX;
+				var y = e.clientY;
+				var r = radius();
+
+				// A drag in progress: the item follows the pointer with the button pressed
+				if (drag) {
+					var hit = document.elementFromPoint(x, y);
+					if (hit) {
+						send(hit, 'pointermove', options(x, y, 0, 1, 0));
+						send(hit, 'mousemove', options(x, y, 0, 1, 0));
+					}
+				}
+
+				if (blocked) {
+					if (distance(blocked, x, y) <= r)
+						return;
+					blocked = null;
+				}
+
+				if (dwell && distance(dwell, x, y) <= r)
+					return;
+
+				begin(x, y);
+			};
+
+			var ondown = function(e) {
+				if (busy)
+					return;
+				// Touch already clicks; a real press of a button means the user clicks alone
+				cancel();
+				if (e.pointerType !== 'touch')
+					blocked = { x: e.clientX, y: e.clientY };
+			};
+
+			var onkey = function(e) {
+				if (busy || e.key !== 'Escape' || e.isComposing)
+					return;
+				if (drag) {
+					canceldrag();
+					cancel();
+					return;
+				}
+				if (dwell) {
+					blocked = { x: dwell.x, y: dwell.y };
+					cancel();
+				}
+			};
+
+			var onout = function(e) {
+				if (!e.relatedTarget && !busy) {
+					cancel();
+					blocked = null;
+				}
+			};
+
+			var onblur = function() {
+				cancel();
+			};
+
+			var listen = function(on) {
+				if (on === listening)
+					return;
+				listening = on;
+				var fn = on ? 'addEventListener' : 'removeEventListener';
+				var opt = on ? { passive: true, capture: true } : true;
+				W[fn]('pointermove', onmove, opt);
+				W[fn]('pointerdown', ondown, opt);
+				document[fn]('keydown', onkey, true);
+				document[fn]('mouseout', onout, true);
+				W[fn]('blur', onblur);
+			};
+
+			var sync = function() {
+				listen(enabled || !!config.wake);
+			};
+
+			var time = function() {
+				if (!els.time)
+					return;
+				var s = delay / 1000;
+				els.time.textContent = format ? format.format(s) : s.toFixed(1) + ' s';
+				els.toolbar.querySelector('[data-step="-1"]').disabled = delay <= MIN;
+				els.toolbar.querySelector('[data-step="1"]').disabled = delay >= MAX;
+			};
+
+			var toolbar = function() {
+				els.toolbar && els.toolbar.parentNode && els.toolbar.parentNode.removeChild(els.toolbar);
+				els.toolbar = els.time = null;
+				if (!config.toolbar)
+					return;
+				var el = document.createElement('div');
+				el.className = cls + '-toolbar ' + cls + '-' + (/^(bottom|top)-(left|right)$/.test(config.position) ? config.position : 'bottom-right');
+				el.setAttribute('role', 'toolbar');
+				el.hidden = !enabled;
+				var b = '<button type="button" data-mode="{1}" aria-pressed="false"><i class="ti {2}" aria-hidden="true"></i><span>{3}</span></button>';
+				var builder = [];
+				builder.push(b.format(cls, 'click', 'ti-pointer', encode(config.single)));
+				builder.push(b.format(cls, 'double', 'ti-clone', encode(config.double)));
+				builder.push(b.format(cls, 'right', 'ti-list', encode(config.right)));
+				builder.push(b.format(cls, 'drag', 'ti-exchange', encode(config.drag)));
+				builder.push('<span class="{0}-sep" aria-hidden="true"></span>'.format(cls));
+				builder.push('<button type="button" data-step="1" aria-label="{0}"><i class="ti ti-minus" aria-hidden="true"></i><span aria-hidden="true">{0}</span></button>'.format(encode(config.slower)));
+				builder.push('<span class="{0}-time" aria-live="polite"></span>'.format(cls));
+				builder.push('<button type="button" data-step="-1" aria-label="{0}"><i class="ti ti-plus" aria-hidden="true"></i><span aria-hidden="true">{0}</span></button>'.format(encode(config.faster)));
+				el.innerHTML = builder.join('');
+				document.body.appendChild(el);
+				els.toolbar = el;
+				els.time = el.querySelector(cls2 + '-time');
+				el.setAttribute('aria-label', labeltext());
+				el.addEventListener('click', ontoolbar);
+				el.addEventListener('keydown', ontoolkey);
+				setmode(drag ? 'drag' : mode);
+				time();
+			};
+
+			var ontoolbar = function(e) {
+				var btn = e.target.closest && e.target.closest('button');
+				if (!btn || btn.disabled)
+					return;
+				var m = btn.getAttribute('data-mode');
+				if (m) {
+					// Drag again while dragging, or any mode: the drag is cancelled
+					drag && canceldrag();
+					setmode(m === mode && m !== 'click' ? 'click' : m);
+					return;
+				}
+				var step = +btn.getAttribute('data-step');
+				if (step) {
+					delay = clamp(delay + step * STEP);
+					time();
+					save();
+				}
+			};
+
+			// The arrows move the focus inside the toolbar (one tab stop is not required, the buttons stay in the order)
+			var ontoolkey = function(e) {
+				if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')
+					return;
+				var all = Array.prototype.filter.call(els.toolbar.querySelectorAll('button'), function(b) {
+					return !b.disabled;
+				});
+				var i = all.indexOf(document.activeElement);
+				if (i === -1)
+					return;
+				i = (i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length;
+				all[i].focus();
+				e.preventDefault();
+			};
+
+			var labeltext = function() {
+				var tmp = document.createElement('div');
+				tmp.innerHTML = labelhtml || encode(config.label);
+				return (tmp.textContent || '').trim();
+			};
+
+			var render = function() {
+				var label = labelhtml || encode(config.label);
+				self.html('<button type="button" class="{0}-button" aria-pressed="false"><span class="{0}-mark" aria-hidden="true"><i class="ti ti-check"></i></span><i class="{1}" aria-hidden="true"></i><span>{2}</span></button><span class="{0}-sr" aria-live="polite"></span>'.format(cls, encode(self.icon(config.icon || 'ti ti-bullseye')), label));
+				els.button = self.find(cls2 + '-button')[0];
+				els.live = self.find(cls2 + '-sr')[0];
+				els.button.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+				els.toolbar && els.toolbar.setAttribute('aria-label', labeltext());
+			};
+
+			var toggle = function(value) {
+				self.modify(value);
+				config.change && self.EXEC(config.change, value, self);
+				announce(value ? config.on : config.off);
+			};
+
+			self.singleton();
+
+			self.make = function() {
+
+				labelhtml = self.dom.innerHTML.trim();
+				self.aclass(cls);
+
+				try {
+					format = new Intl.NumberFormat(document.documentElement.lang || undefined, { style: 'unit', unit: 'second', unitDisplay: 'narrow', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+				} catch (e) {
+					format = null;
+				}
+
+				var stored = load();
+				delay = clamp(stored && stored.delay ? stored.delay : config.delay);
+
+				// The ring lives in <body>, hidden from screen readers
+				var ring = els.ring = document.createElement('div');
+				ring.className = cls + '-ring';
+				ring.setAttribute('aria-hidden', 'true');
+				ring.hidden = true;
+				ring.showPopover && ring.setAttribute('popover', 'manual');
+				ring.innerHTML = '<svg viewBox="-24 -24 48 48" width="48" height="48"><circle class="{0}-halo" r="20" stroke-width="8" /><circle class="{0}-track" r="20" stroke-width="4" /><circle class="{0}-fill" r="20" stroke-width="4" transform="rotate(-90)" stroke-dasharray="{1}" stroke-dashoffset="{1}" /></svg><span class="{0}-count"></span>'.format(cls, C.toFixed(2));
+				els.fill = ring.querySelector(cls2 + '-fill');
+				els.count = ring.querySelector(cls2 + '-count');
+				document.body.appendChild(ring);
+
+				render();
+				toolbar();
+				sync();
+
+				self.event('click', cls2 + '-button', function() {
+					toggle(!enabled);
+				});
+
+				// The choice of the visitor, if the application did not set the model
+				stored && self.get() == null && self.set(!!stored.on);
+			};
+
+			self.setter = function(value) {
+				var on = value === true || value === 'true' || value === 1;
+				els.button && els.button.setAttribute('aria-pressed', on ? 'true' : 'false');
+				if (on === enabled)
+					return;
+				enabled = on;
+				if (!on) {
+					canceldrag();
+					setmode('click');
+				}
+				cancel();
+				blocked = null;
+				els.toolbar && (els.toolbar.hidden = !on);
+				sync();
+				save();
+			};
+
+			// Public: SETTER('dwellclick/cancel') stops the countdown and a drag in progress
+			self.cancel = function() {
+				canceldrag();
+				cancel();
+			};
+
+			self.configure = function(key, value, init) {
+				if (init || !els.ring)
+					return;
+				switch (key) {
+					case 'delay':
+						delay = clamp(value);
+						time();
+						save();
+						break;
+					case 'label':
+					case 'icon':
+						render();
+						break;
+					case 'toolbar':
+					case 'position':
+					case 'single':
+					case 'double':
+					case 'right':
+					case 'drag':
+					case 'slower':
+					case 'faster':
+						toolbar();
+						break;
+					case 'wake':
+						sync();
+						break;
+				}
+			};
+
+			self.destroy = function() {
+				canceldrag();
+				cancel();
+				listen(false);
+				els.ring && els.ring.parentNode && els.ring.parentNode.removeChild(els.ring);
+				els.toolbar && els.toolbar.parentNode && els.toolbar.parentNode.removeChild(els.toolbar);
+				els = {};
+			};
+
+		});
+
+	</script>
+
+	<style>
+		.demo { max-width: 460px; font-size: 14px; color: #1F1F1F; }
+		.demo p { margin: 8px 0; line-height: 1.4; }
+		.demo-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+		.demo button, .demo input[type="text"] { min-height: 40px; padding: 0 12px; border: 1px solid #B5B5B5; border-radius: var(--radius); background: #FFF; color: inherit; font: inherit; }
+		.demo button { cursor: pointer; }
+		.demo label { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+		.demo-log { min-height: 22px; margin: 6px 0 0; padding: 6px 8px; border-radius: var(--radius); background: #F3F3F3; font: 12px/1.5 monospace; }
+		.ui-dark .demo { color: #EDEDED; }
+		.ui-dark .demo button, .ui-dark .demo input[type="text"] { border-color: #5A5A5A; background: #252525; }
+		.ui-dark .demo-log { background: #2A2A2A; }
+	</style>
+
+	<ui-component name="dwellclick" path="*dwell" config="change:ondwell">Dwell click</ui-component>
+
+	<div class="demo">
+		<p>Switch it on and rest the pointer on a button: a ring fills, then it clicks.</p>
+		<div class="demo-row">
+			<button type="button" class="demo-add">Add to cart (<span class="demo-count">0</span>)</button>
+			<label><input type="checkbox" /> Gift wrap</label>
+		</div>
+		<div class="demo-row">
+			<button type="button" class="demo-target">Try double and right</button>
+			<a href="#delivery" class="demo-link">Delivery</a>
+		</div>
+		<details><summary>Returns policy</summary><p>Free returns within 30 days.</p></details>
+		<div class="demo-row">
+			<input type="text" placeholder="Coupon code" aria-label="Coupon code" />
+		</div>
+		<div class="demo-log" aria-live="polite"></div>
+	</div>
+
+	<script>
+
+		var count = 0;
+		var log = document.querySelector('.demo-log');
+
+		document.querySelector('.demo-add').addEventListener('click', function() {
+			count++;
+			document.querySelector('.demo-count').textContent = count;
+		});
+
+		['click', 'dblclick', 'contextmenu'].forEach(function(type) {
+			document.querySelector('.demo-target').addEventListener(type, function(e) {
+				e.type === 'contextmenu' && e.preventDefault();
+				log.textContent = 'Last event: ' + e.type;
+			});
+		});
+
+		document.querySelector('.demo-link').addEventListener('click', function(e) {
+			e.preventDefault();
+			log.textContent = 'Delivery options opened';
+		});
+
+		function ondwell(value, component) {
+			// e.g. remember the choice in the profile of the user
+		}
+
+	</script>
+
+</body>
+</html>

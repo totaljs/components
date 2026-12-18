@@ -25,12 +25,12 @@
 		.ui-colorpalette-tool { position: relative; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid #E0E0E0; border-radius: 8px; background: #FFF; color: inherit; cursor: pointer; }
 		.ui-colorpalette-tool:hover, .ui-colorpalette-tool:focus-within { border-color: var(--color); color: var(--color); }
 		.ui-colorpalette-tool input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-		.ui-colorpalette-apply { margin-left: auto; height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--color); color: #FFF; font: inherit; font-weight: bold; cursor: pointer; }
+		.ui-colorpalette-apply { margin-left: auto; height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--color); background: color-mix(in srgb, var(--color) 78%, #000); color: #FFF; font: inherit; font-weight: bold; cursor: pointer; }
 		.ui-colorpalette-apply:focus-visible { outline: 2px solid var(--color); outline-offset: 2px; }
 		.ui-colorpalette-swatches { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin-top: 10px; }
 		.ui-colorpalette-swatches button { aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 4px; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.25); }
 		.ui-colorpalette-swatches button:hover, .ui-colorpalette-swatches button:focus-visible { outline: 2px solid var(--color); outline-offset: 1px; }
-		.ui-colorpalette-label { margin-top: 10px; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.04em; color: #888; }
+		.ui-colorpalette-label { margin-top: 10px; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.04em; color: #666; }
 		.ui-colorpalette-label + .ui-colorpalette-swatches { margin-top: 4px; }
 
 		.ui-dark .ui-colorpalette { background: #252525; color: #E0E0E0; border-color: #404040; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); }
@@ -316,8 +316,8 @@
 	</script>
 
 	<p style="padding: 20px 20px 0; font: 13px Arial">
-		<button class="pick-color" data-value="rgb(249, 115, 22)" style="font-size: 14px; padding: 6px 12px; cursor: pointer"><span class="sample" style="display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; background: rgb(249, 115, 22)"></span> <code>rgb(249, 115, 22)</code></button>
-		<button class="pick-color" data-value="#2563eb" style="font-size: 14px; padding: 6px 12px; cursor: pointer; margin-left: 6px"><span class="sample" style="display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; background: #2563eb"></span> <code>#2563eb</code></button>
+		<button class="pick-color" data-value="rgb(249, 115, 22)" style="font-size: 14px; padding: 6px 12px; cursor: pointer; color: #1F1F1F"><span class="sample" style="display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; background: rgb(249, 115, 22)"></span> <code>rgb(249, 115, 22)</code></button>
+		<button class="pick-color" data-value="#2563eb" style="font-size: 14px; padding: 6px 12px; cursor: pointer; margin-left: 6px; color: #1F1F1F"><span class="sample" style="display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; background: #2563eb"></span> <code>#2563eb</code></button>
 	</p>
 
 	<ui-component name="colorpalette"></ui-component>
