@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body style="padding: 12px">
+
+	<style component>
+
+		/* The panel (button, dialog or embedded) */
+		.ui-a11ypanel { color: #1F1F1F; }
+		.ui-a11ypanel-panel { box-sizing: border-box; width: 22em; max-width: 100%; font-size: 15px; line-height: 1.35; color: #1F1F1F; background: #FFF; text-align: left; }
+		.ui-a11ypanel-embed .ui-a11ypanel-panel { width: auto; max-width: 26em; border: 1px solid #D4D4D4; border-radius: var(--radius); }
+		.ui-a11ypanel-head { display: flex; align-items: center; gap: .5em; padding: .3em .3em .3em .9em; border-bottom: 1px solid #E6E6E6; }
+		.ui-a11ypanel-title { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: break-word; hyphens: auto; }
+		.ui-a11ypanel-body { padding: .25em .5em; }
+		.ui-a11ypanel-label { display: block; padding: .3em .4em .25em; font-size: .87em; color: #4D4D4D; }
+		.ui-a11ypanel-segments { display: flex; flex-wrap: wrap; gap: .3em; padding: 0 .4em .35em; }
+		.ui-a11ypanel-segment { flex: 1 1 auto; min-width: 3.4em; min-height: 2.4em; margin: 0; padding: .2em .5em; border: 1px solid #8A8A8A; border-radius: var(--radius); background: #FFF; color: #1F1F1F; font: inherit; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+		.ui-a11ypanel-segment:hover { background: rgba(var(--rgb), .08); }
+		.ui-a11ypanel-segment[aria-checked="true"] { border: 2px solid var(--color); padding: calc(.2em - 1px) calc(.5em - 1px); background: rgba(var(--rgb), .12); font-weight: 700; }
+		.ui-a11ypanel-segment .ti { display: none; margin-right: .25em; font-size: .8em; }
+		.ui-a11ypanel-segment[aria-checked="true"] .ti { display: inline-block; }
+		.ui-a11ypanel-switch { display: flex; align-items: center; gap: .65em; box-sizing: border-box; width: 100%; min-height: 2.6em; margin: 0; padding: .25em .4em; border: 0; border-radius: var(--radius); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+		.ui-a11ypanel-switch:hover { background: rgba(var(--rgb), .08); }
+		.ui-a11ypanel-switch > .ti { flex: none; width: 1.2em; text-align: center; color: #4D4D4D; }
+		.ui-a11ypanel-name { flex: 1; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+		.ui-a11ypanel-track { position: relative; flex: none; box-sizing: border-box; width: 2.6em; height: 1.5em; border: 2px solid #757575; border-radius: 1em; background: #FFF; transition: background-color .15s, border-color .15s; }
+		.ui-a11ypanel-thumb { position: absolute; top: .12em; left: .12em; display: flex; align-items: center; justify-content: center; width: 1.02em; height: 1.02em; border-radius: 50%; background: #757575; color: transparent; font-size: 1em; transition: transform .15s; }
+		.ui-a11ypanel-thumb .ti { font-size: .62em; }
+		.ui-a11ypanel-switch[aria-checked="true"] .ui-a11ypanel-track { border-color: var(--color); background: var(--color); }
+		.ui-a11ypanel-switch[aria-checked="true"] .ui-a11ypanel-thumb { transform: translateX(1.1em); background: #FFF; color: var(--color); }
+		.ui-a11ypanel-foot { display: flex; justify-content: flex-end; padding: .15em .5em .25em; border-top: 1px solid #E6E6E6; }
+		.ui-a11ypanel-reset, .ui-a11ypanel-close { display: inline-flex; align-items: center; justify-content: center; gap: .4em; min-width: 2.9em; min-height: 2.9em; margin: 0; padding: 0 .7em; border: 0; border-radius: var(--radius); background: transparent; color: #1F1F1F; font: inherit; cursor: pointer; }
+		.ui-a11ypanel-reset { min-height: 2.3em; text-decoration: underline; text-underline-offset: .2em; }
+		.ui-a11ypanel-reset:hover, .ui-a11ypanel-close:hover { background: rgba(var(--rgb), .08); }
+		.ui-a11ypanel button:focus-visible, .ui-a11ypanel-dialog button:focus-visible { outline: 3px solid var(--color); outline-offset: 1px; }
+		.ui-a11ypanel-sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+		/* The button that opens the dialog */
+		.ui-a11ypanel-toggle { display: inline-flex; align-items: center; gap: .5em; min-height: 44px; margin: 0; padding: 0 1em; border: 1px solid #8A8A8A; border-radius: var(--radius); background: #FFF; color: #1F1F1F; font: inherit; font-size: 15px; cursor: pointer; }
+		.ui-a11ypanel-toggle:hover { background: rgba(var(--rgb), .08); }
+		.ui-a11ypanel-float .ui-a11ypanel-toggle { position: fixed; z-index: 30; width: 52px; height: 52px; padding: 0; justify-content: center; border: 2px solid #FFF; border-radius: 50%; background: #1F1F1F; color: #FFF; font-size: 22px; box-shadow: 0 2px 10px rgba(0, 0, 0, .3); }
+		.ui-a11ypanel-float .ui-a11ypanel-toggle:hover { background: #3A3A3A; }
+		.ui-a11ypanel-br .ui-a11ypanel-toggle { right: 16px; bottom: 16px; }
+		.ui-a11ypanel-bl .ui-a11ypanel-toggle { left: 16px; bottom: 16px; }
+		.ui-a11ypanel-tr .ui-a11ypanel-toggle { right: 16px; top: 16px; }
+		.ui-a11ypanel-tl .ui-a11ypanel-toggle { left: 16px; top: 16px; }
+
+		/* The dialog: centred for "button", next to the corner for "float" */
+		.ui-a11ypanel-dialog { box-sizing: border-box; width: auto; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); padding: 0; border: 1px solid #BDBDBD; border-radius: calc(var(--radius) * 2); background: #FFF; color: #1F1F1F; box-shadow: 0 8px 32px rgba(0, 0, 0, .25); overflow: auto; overscroll-behavior: contain; }
+		.ui-a11ypanel-dialog::backdrop { background: rgba(0, 0, 0, .2); }
+		.ui-a11ypanel-float .ui-a11ypanel-dialog { position: fixed; margin: 0; max-height: calc(100vh - 100px); }
+		.ui-a11ypanel-float.ui-a11ypanel-br .ui-a11ypanel-dialog { inset: auto 16px 80px auto; }
+		.ui-a11ypanel-float.ui-a11ypanel-bl .ui-a11ypanel-dialog { inset: auto auto 80px 16px; }
+		.ui-a11ypanel-float.ui-a11ypanel-tr .ui-a11ypanel-dialog { inset: 80px 16px auto auto; }
+		.ui-a11ypanel-float.ui-a11ypanel-tl .ui-a11ypanel-dialog { inset: 80px auto auto 16px; }
+		.ui-a11ypanel-dialog .ui-a11ypanel-panel { max-width: calc(100vw - 26px); }
+
+		/* The panel grows with the chosen text size (not with "zoom": the page zoom already does it) */
+		html.ui-a11ypanel-text .ui-a11ypanel-panel, html.ui-a11ypanel-text .ui-a11ypanel-toggle { font-size: calc(15px * var(--ui-a11ypanel-text, 1)); }
+		html.ui-a11ypanel-text .ui-a11ypanel-float .ui-a11ypanel-toggle { font-size: calc(22px * var(--ui-a11ypanel-text, 1)); width: calc(52px * var(--ui-a11ypanel-text, 1)); height: calc(52px * var(--ui-a11ypanel-text, 1)); }
+		/* With "zoom" the page zoom also zooms the viewport units: the dialog divides them back to fit the screen */
+		html.ui-a11ypanel-zoom .ui-a11ypanel-dialog { max-width: calc(100vw / var(--ui-a11ypanel-text, 1) - 32px); max-height: calc((100vh - 24px) / var(--ui-a11ypanel-text, 1)); }
+		html.ui-a11ypanel-zoom .ui-a11ypanel-float .ui-a11ypanel-dialog { max-height: calc(100vh / var(--ui-a11ypanel-text, 1) - 100px); }
+		html.ui-a11ypanel-zoom .ui-a11ypanel-dialog .ui-a11ypanel-panel { max-width: calc(100vw / var(--ui-a11ypanel-text, 1) - 34px); }
+
+		.ui-dark .ui-a11ypanel, .ui-dark .ui-a11ypanel-panel, .ui-dark .ui-a11ypanel-dialog { color: #EDEDED; background-color: #252525; }
+		.ui-dark .ui-a11ypanel { background-color: transparent; }
+		.ui-dark .ui-a11ypanel-embed .ui-a11ypanel-panel { border-color: #484848; }
+		.ui-dark .ui-a11ypanel-dialog { border-color: #555; }
+		.ui-dark .ui-a11ypanel-head, .ui-dark .ui-a11ypanel-foot { border-color: #3A3A3A; }
+		.ui-dark .ui-a11ypanel-label, .ui-dark .ui-a11ypanel-switch > .ti { color: #B5B5B5; }
+		.ui-dark .ui-a11ypanel-segment { border-color: #8E8E8E; background: #252525; color: #EDEDED; }
+		.ui-dark .ui-a11ypanel-segment[aria-checked="true"] { border-color: var(--color); background: rgba(var(--rgb), .28); color: #FFF; }
+		.ui-dark .ui-a11ypanel-track { border-color: #9E9E9E; background: #252525; }
+		.ui-dark .ui-a11ypanel-thumb { background: #9E9E9E; }
+		.ui-dark .ui-a11ypanel-switch[aria-checked="true"] .ui-a11ypanel-thumb { background: #FFF; }
+		.ui-dark .ui-a11ypanel-reset, .ui-dark .ui-a11ypanel-close { color: #EDEDED; }
+		.ui-dark .ui-a11ypanel-segment:hover, .ui-dark .ui-a11ypanel-switch:hover, .ui-dark .ui-a11ypanel-reset:hover, .ui-dark .ui-a11ypanel-close:hover { background-color: rgba(255, 255, 255, .08); }
+		.ui-dark .ui-a11ypanel-toggle { border-color: #8E8E8E; background: #252525; color: #EDEDED; }
+		.ui-dark .ui-a11ypanel-float .ui-a11ypanel-toggle { border-color: #1F1F1F; background: #EDEDED; color: #1F1F1F; }
+		.ui-dark .ui-a11ypanel-float .ui-a11ypanel-toggle:hover { background: #FFF; }
+
+		/* The preferences on the page: classes and variables on <html> */
+		html.ui-a11ypanel-text { font-size: calc(var(--ui-a11ypanel-base, 100%) * var(--ui-a11ypanel-text, 1)); }
+		html.ui-a11ypanel-zoom { zoom: var(--ui-a11ypanel-text, 1); }
+		html.ui-a11ypanel-contrast { filter: contrast(var(--ui-a11ypanel-contrast, 1.35)); }
+		html.ui-a11ypanel-spacing body *:not(.ti) { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; }
+		html.ui-a11ypanel-spacing body p { margin-bottom: 2em !important; }
+		html.ui-a11ypanel-links a[href] { text-decoration: underline !important; text-decoration-thickness: max(1px, .08em) !important; text-underline-offset: .18em !important; }
+		html.ui-a11ypanel-font body, html.ui-a11ypanel-font body *:not(.ti):not(code):not(pre):not(kbd):not(samp) { font-family: var(--ui-a11ypanel-font, Verdana, Tahoma, 'Segoe UI', system-ui, sans-serif) !important; }
+		html.ui-a11ypanel-motion, html.ui-a11ypanel-motion *, html.ui-a11ypanel-motion *::before, html.ui-a11ypanel-motion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+		html.ui-a11ypanel-cursor, html.ui-a11ypanel-cursor * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M6 3v30l7.5-7 5 11.5 5-2.2-5-11.3H29z' fill='%23000' stroke='%23FFF' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") 6 3, auto !important; }
+		html.ui-a11ypanel-cursor a[href], html.ui-a11ypanel-cursor a[href] *, html.ui-a11ypanel-cursor button, html.ui-a11ypanel-cursor button *, html.ui-a11ypanel-cursor label, html.ui-a11ypanel-cursor select, html.ui-a11ypanel-cursor summary, html.ui-a11ypanel-cursor [role="button"], html.ui-a11ypanel-cursor [role="switch"], html.ui-a11ypanel-cursor [role="radio"], html.ui-a11ypanel-cursor [role="tab"], html.ui-a11ypanel-cursor [role="link"] { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M14 5.5a3 3 0 0 1 6 0V17l1-.2a3 3 0 0 1 3.3 1.6 3 3 0 0 1 3.9 1.3 3 3 0 0 1 4.3 2.4v6.4c0 5.3-4 9.5-9.3 9.5h-2.5c-3.1 0-5.5-1.2-7.3-3.8L7 26.4a3 3 0 0 1 4.6-3.8L14 25z' fill='%23000' stroke='%23FFF' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") 17 3, pointer !important; }
+		html.ui-a11ypanel-cursor input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="range"]), html.ui-a11ypanel-cursor textarea, html.ui-a11ypanel-cursor [contenteditable="true"] { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M13 4h5l2 2 2-2h5v4h-4v24h4v4h-5l-2-2-2 2h-5v-4h4V8h-4z' fill='%23000' stroke='%23FFF' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 20 20, text !important; }
+
+		@media (pointer: coarse) {
+			.ui-a11ypanel-segment, .ui-a11ypanel-switch, .ui-a11ypanel-reset, .ui-a11ypanel-close { min-height: 44px; }
+			.ui-a11ypanel-close { min-width: 44px; }
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.ui-a11ypanel-track, .ui-a11ypanel-thumb { transition: none; }
+		}
+
+		@media (forced-colors: active) {
+			html.ui-a11ypanel-contrast { filter: none; }
+			.ui-a11ypanel-segment[aria-checked="true"] { border-color: Highlight; }
+			.ui-a11ypanel-track { border-color: CanvasText; }
+			.ui-a11ypanel-thumb { background: CanvasText; forced-color-adjust: none; }
+			.ui-a11ypanel-switch[aria-checked="true"] .ui-a11ypanel-track { border-color: Highlight; background: Highlight; forced-color-adjust: none; }
+			.ui-a11ypanel-switch[aria-checked="true"] .ui-a11ypanel-thumb { background: Canvas; color: Highlight; }
+			.ui-a11ypanel button:focus-visible, .ui-a11ypanel-dialog button:focus-visible { outline-color: Highlight; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('a11ypanel', 'label:Accessibility;display:float;position:br;icon:ti ti-sliders-h;options:text,contrast,spacing,links,cursor,motion;sizes:100,125,150,200;scale:zoom;storage:ui-a11y;locale:;textsize:Text size;contrast:Higher contrast;spacing:Readable spacing;links:Underline links;cursor:Larger cursor;motion:Stop animations;font:Readable font;guide:Reading guide;reset:Reset;close:Close;change:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var root = document.documentElement;
+			var KEYS = ['contrast', 'spacing', 'links', 'cursor', 'motion', 'font', 'guide'];
+			var CLASSES = ['contrast', 'spacing', 'links', 'cursor', 'motion', 'font'];
+			var ICONS = { contrast: 'ti ti-adjust', spacing: 'ti ti-align-justify', links: 'ti ti-underline', cursor: 'ti ti-cursor', motion: 'ti ti-pause', font: 'ti ti-font', guide: 'ti ti-ruler' };
+			var QUERIES = ['(prefers-contrast: more)', '(prefers-reduced-motion: reduce)'];
+			var els = {};
+			var lists = [];
+			var labelhtml = '';
+			var built = false;
+
+			var encode = function(value) {
+				return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+			};
+
+			var media = function(query) {
+				return !!(window.matchMedia && window.matchMedia(query).matches);
+			};
+
+			// The preferences without a choice of the visitor follow the system
+			var defaults = function() {
+				return { text: 100, contrast: media(QUERIES[0]), spacing: false, links: false, cursor: false, motion: media(QUERIES[1]), font: false, guide: false };
+			};
+
+			var normalize = function(value) {
+				var prefs = defaults();
+				if (value && typeof(value) === 'object') {
+					var text = Math.round(+value.text);
+					if (text >= 50 && text <= 400)
+						prefs.text = text;
+					for (var i = 0; i < KEYS.length; i++) {
+						if (value[KEYS[i]] != null)
+							prefs[KEYS[i]] = !!value[KEYS[i]];
+					}
+				}
+				return prefs;
+			};
+
+			var sizes = function() {
+				var arr = [];
+				String(config.sizes || '100').split(',').forEach(function(v) {
+					v = Math.round(+v);
+					v >= 50 && v <= 400 && arr.indexOf(v) === -1 && arr.push(v);
+				});
+				return arr;
+			};
+
+			var options = function() {
+				return String(config.options || '').split(',').map(function(v) {
+					return v.trim();
+				}).filter(function(v) {
+					return v === 'text' || KEYS.indexOf(v) !== -1;
+				});
+			};
+
+			var percent = function(value) {
+				var options = { style: 'percent', maximumFractionDigits: 0 };
+				try {
+					return new Intl.NumberFormat(config.locale || root.lang || undefined, options).format(value / 100);
+				} catch (e) {
+					return new Intl.NumberFormat(undefined, options).format(value / 100);
+				}
+			};
+
+			var load = function() {
+				if (!config.storage)
+					return null;
+				try {
+					var value = JSON.parse(localStorage.getItem(config.storage));
+					return value && typeof(value) === 'object' ? value : null;
+				} catch (e) {
+					return null;
+				}
+			};
+
+			var save = function(value) {
+				if (!config.storage)
+					return;
+				try {
+					if (value && typeof(value) === 'object')
+						localStorage.setItem(config.storage, JSON.stringify(value));
+					else
+						localStorage.removeItem(config.storage);
+				} catch (e) {}
+			};
+
+			// The preferences on the page: classes and one variable on <html>
+			var apply = function(prefs) {
+				var list = root.classList;
+				var scaled = prefs.text !== 100;
+				var zoom = config.scale === 'zoom';
+				for (var i = 0; i < CLASSES.length; i++)
+					list.toggle(cls + '-' + CLASSES[i], !!prefs[CLASSES[i]]);
+				list.toggle(cls + '-text', scaled && !zoom);
+				list.toggle(cls + '-zoom', scaled && zoom);
+				if (scaled)
+					root.style.setProperty('--' + cls + '-text', String(prefs.text / 100));
+				else
+					root.style.removeProperty('--' + cls + '-text');
+			};
+
+			var labeltext = function() {
+				var tmp = document.createElement('div');
+				tmp.innerHTML = labelhtml || encode(config.label);
+				return (tmp.textContent || '').trim();
+			};
+
+			var update = function(key, value) {
+				var prefs = normalize(self.get());
+				prefs[key] = value;
+				self.modify(prefs);
+				config.change && self.EXEC(config.change, prefs, self);
+			};
+
+			var isdialog = function() {
+				return config.display !== 'embed';
+			};
+
+			var open = function() {
+				if (!els.dialog || els.dialog.open)
+					return;
+				els.dialog.showModal();
+				els.toggle.setAttribute('aria-expanded', 'true');
+				var first = els.dialog.querySelector(cls2 + '-segment[tabindex="0"]') || els.dialog.querySelector(cls2 + '-switch') || els.dialog.querySelector(cls2 + '-close');
+				first && first.focus();
+			};
+
+			var close = function() {
+				els.dialog && els.dialog.open && els.dialog.close();
+			};
+
+			var body = function() {
+				var builder = [];
+				options().forEach(function(key) {
+					if (key === 'text') {
+						var label = encode(config.textsize);
+						builder.push('<div class="{0}-row"><span class="{0}-label" aria-hidden="true">{1}</span><div class="{0}-segments" role="radiogroup" aria-label="{1}">'.format(cls, label));
+						sizes().forEach(function(size) {
+							builder.push('<button type="button" role="radio" class="{0}-segment" data-value="{1}" aria-checked="false" tabindex="-1"><i class="ti ti-check" aria-hidden="true"></i>{2}</button>'.format(cls, size, encode(percent(size))));
+						});
+						builder.push('</div></div>');
+					} else
+						builder.push('<button type="button" role="switch" class="{0}-switch" data-key="{1}" aria-checked="false"><i class="{2}" aria-hidden="true"></i><span class="{0}-name">{3}</span><span class="{0}-track" aria-hidden="true"><span class="{0}-thumb"><i class="ti ti-check"></i></span></span></button>'.format(cls, key, ICONS[key], encode(config[key])));
+				});
+				return builder.join('');
+			};
+
+			var build = function() {
+
+				close();
+
+				var dialog = isdialog();
+				var position = (/^(br|bl|tr|tl)$/).test(config.position) ? config.position : 'br';
+				var icon = encode(self.icon(config.icon || 'ti ti-sliders-h'));
+				var title = labelhtml || encode(config.label);
+				var panel = '<div class="{0}-panel"><div class="{0}-head"><span class="{0}-title">{1}</span>{2}</div><div class="{0}-body">{3}</div><div class="{0}-foot"><button type="button" class="{0}-reset"><i class="ti ti-undo" aria-hidden="true"></i><span>{4}</span></button></div></div>'.format(cls, title, dialog ? '<button type="button" class="{0}-close" aria-label="{1}" title="{1}"><i class="ti ti-times" aria-hidden="true"></i></button>'.format(cls, encode(config.close)) : '', body(), encode(config.reset));
+
+				self.rclass2(cls + '-');
+				self.tclass(cls + '-embed', !dialog);
+				self.tclass(cls + '-float', dialog && config.display === 'float');
+				dialog && config.display === 'float' && self.aclass(cls + '-' + position);
+
+				if (dialog)
+					self.html('<button type="button" class="{0}-toggle" aria-haspopup="dialog" aria-expanded="false"><i class="{1}" aria-hidden="true"></i><span class="{0}-toggletext{3}">{2}</span></button><dialog class="{0}-dialog">{4}</dialog>'.format(cls, icon, title, config.display === 'float' ? ' ' + cls + '-sr' : '', panel));
+				else
+					self.html(panel);
+
+				var name = labeltext();
+				els.toggle = self.find(cls2 + '-toggle')[0];
+				els.dialog = self.find(cls2 + '-dialog')[0];
+				els.panel = self.find(cls2 + '-panel')[0];
+
+				if (els.dialog) {
+					els.dialog.setAttribute('aria-label', name);
+					els.dialog.addEventListener('close', function() {
+						els.toggle.setAttribute('aria-expanded', 'false');
+						els.toggle.focus();
+					});
+				} else {
+					els.panel.setAttribute('role', 'group');
+					els.panel.setAttribute('aria-label', name);
+				}
+
+				built = true;
+				self.refresh();
+			};
+
+			var onmedia = function() {
+				self.refresh();
+			};
+
+			self.make = function() {
+
+				labelhtml = self.dom.innerHTML.trim();
+				self.aclass(cls);
+
+				build();
+
+				self.event('click', cls2 + '-toggle', open);
+				self.event('click', cls2 + '-close', close);
+
+				// A click outside of the panel lands on the dialog itself (the backdrop)
+				self.event('click', cls2 + '-dialog', function(e) {
+					e.target === this && close();
+				});
+
+				self.event('click', cls2 + '-segment', function() {
+					update('text', +this.getAttribute('data-value'));
+				});
+
+				// The radio group: the arrows move and select, Home and End go to the ends
+				self.event('keydown', cls2 + '-segment', function(e) {
+					var items = self.find(cls2 + '-segment');
+					var index = items.index(this);
+					var next = { ArrowRight: index + 1, ArrowDown: index + 1, ArrowLeft: index - 1, ArrowUp: index - 1, Home: 0, End: items.length - 1 }[e.key];
+					if (next == null)
+						return;
+					e.preventDefault();
+					next = (next + items.length) % items.length;
+					update('text', +items[next].getAttribute('data-value'));
+					items[next].focus();
+				});
+
+				self.event('click', cls2 + '-switch', function() {
+					var key = this.getAttribute('data-key');
+					update(key, this.getAttribute('aria-checked') !== 'true');
+				});
+
+				self.event('click', cls2 + '-reset', function() {
+					save(null);
+					self.modify(null);
+					config.change && self.EXEC(config.change, null, self);
+				});
+
+				// The system preferences are the defaults: follow their changes
+				if (window.matchMedia) {
+					QUERIES.forEach(function(query) {
+						var list = window.matchMedia(query);
+						list.addEventListener && list.addEventListener('change', onmedia);
+						lists.push(list);
+					});
+				}
+
+				// The preferences saved in this browser, when the application gives none
+				var stored = load();
+				stored && self.get() == null && self.set(stored);
+			};
+
+			self.setter = function(value) {
+
+				if (!built)
+					return;
+
+				var prefs = normalize(value);
+
+				apply(prefs);
+				value && typeof(value) === 'object' && save(value);
+
+				var found = false;
+				self.find(cls2 + '-segment').each(function() {
+					var checked = +this.getAttribute('data-value') === prefs.text;
+					found = found || checked;
+					this.setAttribute('aria-checked', checked ? 'true' : 'false');
+					this.setAttribute('tabindex', checked ? '0' : '-1');
+				});
+
+				!found && self.find(cls2 + '-segment').first().attr('tabindex', '0');
+
+				self.find(cls2 + '-switch').each(function() {
+					this.setAttribute('aria-checked', prefs[this.getAttribute('data-key')] ? 'true' : 'false');
+				});
+			};
+
+			// Only the keys of the default configuration rebuild the panel (the library also reconfigures its state keys)
+			var REBUILD = 'label,display,position,icon,options,sizes,locale,textsize,contrast,spacing,links,cursor,motion,font,guide,reset,close'.split(',');
+
+			self.configure = function(key, value, init) {
+				if (init || !built)
+					return;
+				if (key === 'scale')
+					self.refresh();
+				else if (REBUILD.indexOf(key) !== -1)
+					setTimeout2(self.ID + 'build', build, 1);
+			};
+
+			self.destroy = function() {
+				close();
+				lists.forEach(function(list) {
+					list.removeEventListener && list.removeEventListener('change', onmedia);
+				});
+				lists = [];
+			};
+
+		});
+
+	</script>
+
+	<ui-component name="a11ypanel" path="*a11y" config="display:embed;options:text,contrast,links;sizes:100,150,200">Display</ui-component>
+
+	<div style="margin-top: 24px; max-width: 640px">
+
+		<p>Choose a text size, contrast or spacing that suits you. The choices are kept in this browser and apply to the whole page.</p>
+
+		<p>Read the <a href="#guide">guide to the new timetable</a> or <a href="#contact">contact the library</a>.</p>
+
+		<p><button type="button">A button of the page</button> <input type="text" placeholder="A field of the page" aria-label="A field of the page" /></p>
+
+		<ui-component name="a11ypanel" path="*a11y" config="display:button;options:text,contrast,spacing,links,cursor,motion,font,guide;change:ona11ychange">Accessibility</ui-component>
+
+	</div>
+
+	<!-- The usual one: a floating button in a corner of the page -->
+	<ui-component name="a11ypanel" path="*a11y" config="options:text,contrast,spacing,links,cursor,motion,font,guide"></ui-component>
+
+	<script>
+
+		// No value: the choices saved in this browser or the system preferences
+		SET('*a11y', null);
+
+		function ona11ychange(prefs, component) {
+			// e.g. save the preferences of the signed-in user on the server
+		}
+
+	</script>
+
+</body>
+</html>

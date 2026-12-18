@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body>
+
+	<style component>
+
+		.ui-shortcutshelp { font-size: 14px; color: #1F1F1F; }
+		.ui-shortcutshelp-inline { margin-bottom: var(--margin); }
+		.ui-shortcutshelp-dialog { width: 560px; max-width: calc(100% - 24px); max-height: min(640px, calc(100% - 24px)); box-sizing: border-box; margin: auto; padding: 0; border: 0; border-radius: 12px; background: #FFF; color: #1F1F1F; box-shadow: 0 16px 48px rgba(0, 0, 0, .28); overflow: hidden; }
+		.ui-shortcutshelp-dialog[open] { display: flex; flex-direction: column; animation: ui-shortcutshelp-in .16s ease-out; }
+		.ui-shortcutshelp-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+		.ui-shortcutshelp-panel { display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 14px; }
+		.ui-shortcutshelp-dialog .ui-shortcutshelp-panel { padding: 8px 16px 12px; }
+		.ui-shortcutshelp-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+		.ui-shortcutshelp-title { flex: 1; margin: 0; font-size: 16px; font-weight: 600; line-height: 1.3; }
+		.ui-shortcutshelp-close { flex: none; width: 36px; height: 36px; margin-right: -8px; padding: 0; border: 0; border-radius: var(--radius); background: transparent; color: #4A4A4A; font-size: 16px; cursor: pointer; }
+		.ui-shortcutshelp-close:hover { background: rgba(0, 0, 0, .06); color: #1F1F1F; }
+		.ui-shortcutshelp-close:focus-visible, .ui-shortcutshelp-input:focus-visible { outline: 2px solid var(--color); outline-offset: 2px; }
+		.ui-shortcutshelp-search { position: relative; margin-bottom: 8px; }
+		.ui-shortcutshelp-search i { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #666; pointer-events: none; }
+		.ui-shortcutshelp .ui-shortcutshelp-input { display: block; width: 100%; height: 40px; box-sizing: border-box; margin: 0; padding: 0 10px 0 32px; border: 1px solid #C8C8C8; border-radius: var(--radius); background: #FFF; color: inherit; font: inherit; }
+		.ui-shortcutshelp-input::placeholder { color: #6E6E6E; opacity: 1; }
+		.ui-shortcutshelp-body { position: relative; min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain; }
+		.ui-shortcutshelp-group + .ui-shortcutshelp-group { margin-top: 8px; }
+		.ui-shortcutshelp-group h3 { margin: 0; padding: 4px 0; font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: #5E5E5E; }
+		.ui-shortcutshelp-list { margin: 0; padding: 0; list-style: none; }
+		.ui-shortcutshelp-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; padding: 3px 0; border-top: 1px solid #ECECEC; }
+		.ui-shortcutshelp-item:first-child { border-top: 0; }
+		.ui-shortcutshelp-description { flex: 1; min-width: 0; line-height: 1.35; }
+		.ui-shortcutshelp-keys { position: relative; flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; max-width: 60%; color: #5E5E5E; font-size: 12px; }
+		.ui-shortcutshelp-keys kbd { display: inline-block; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 6px; border: 1px solid #C4C4C4; border-bottom-width: 2px; border-radius: 5px; background: #F7F7F7; color: #1F1F1F; font: 600 12px/19px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; white-space: nowrap; }
+		.ui-shortcutshelp-combo { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+		.ui-shortcutshelp-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+		.ui-shortcutshelp-empty { padding: 16px 0; text-align: center; color: #5E5E5E; }
+		.ui-shortcutshelp-empty:empty { display: none; }
+
+		.ui-dark .ui-shortcutshelp, .ui-dark .ui-shortcutshelp-dialog { color: #EDEDED; }
+		.ui-dark .ui-shortcutshelp-dialog { background: #252525; box-shadow: 0 16px 48px rgba(0, 0, 0, .6); }
+		.ui-dark .ui-shortcutshelp-dialog::backdrop { background: rgba(0, 0, 0, .6); }
+		.ui-dark .ui-shortcutshelp-close { color: #B8B8B8; }
+		.ui-dark .ui-shortcutshelp-close:hover { background: rgba(255, 255, 255, .08); color: #FFF; }
+		.ui-dark .ui-shortcutshelp-search i { color: #A0A0A0; }
+		.ui-dark .ui-shortcutshelp-input { border-color: #4A4A4A; background: #1E1E1E; }
+		.ui-dark .ui-shortcutshelp-input::placeholder { color: #9A9A9A; }
+		.ui-dark .ui-shortcutshelp-group h3, .ui-dark .ui-shortcutshelp-keys, .ui-dark .ui-shortcutshelp-empty { color: #ABABAB; }
+		.ui-dark .ui-shortcutshelp-item { border-color: #383838; }
+		.ui-dark .ui-shortcutshelp-keys kbd { border-color: #5A5A5A; background: #333; color: #F2F2F2; }
+
+		@keyframes ui-shortcutshelp-in {
+			from { opacity: 0; transform: translateY(8px) scale(.98); }
+			to { opacity: 1; transform: none; }
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.ui-shortcutshelp-dialog[open] { animation: none; }
+		}
+
+		@media (pointer: coarse) {
+			.ui-shortcutshelp-close { width: 44px; height: 44px; }
+			.ui-shortcutshelp-input { height: 44px; }
+		}
+
+		@media (forced-colors: active) {
+			.ui-shortcutshelp-dialog { border: 1px solid CanvasText; }
+			.ui-shortcutshelp-keys kbd { border-color: CanvasText; background: Canvas; color: CanvasText; }
+			.ui-shortcutshelp-close:focus-visible, .ui-shortcutshelp-input:focus-visible { outline-color: Highlight; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('shortcutshelp', 'title:Keyboard shortcuts;key:?;filter:true;inline:false;platform:auto;search:Filter shortcuts;empty:No shortcuts found;close:Close;or:or;then:then;ctrl:Ctrl;alt:Alt;option:Option;shift:Shift;cmd:Command;win:Win;enter:Enter;esc:Esc;backspace:Backspace;delete:Delete;insert:Insert;tab:Tab;space:Space;up:Up arrow;down:Down arrow;left:Left arrow;right:Right arrow;opened:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var els = {};
+			var items = [];
+			var previous = null;
+			var opened = false;
+			var title = '';
+
+			// Order of the modifiers on a Mac: Control, Option, Shift, Command
+			var RANK = { ctrl: 1, alt: 2, shift: 3, cmd: 4 };
+
+			// Aliases of j-Shortcuts, so the same string can be listed here and registered there
+			var ALIAS = { save: 'mod+s', selectall: 'mod+a', copy: 'mod+c', clone: 'mod+d', undo: 'mod+z', redo: 'mod+shift+z', remove: 'mod+backspace,delete', refresh: 'f5' };
+
+			var encode = function(value) {
+				return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+			};
+
+			var ismac = function() {
+				if (config.platform === 'mac')
+					return true;
+				if (config.platform && config.platform !== 'auto')
+					return false;
+				var nav = navigator;
+				var platform = (nav.userAgentData && nav.userAgentData.platform) || nav.platform || '';
+				return (/mac|iphone|ipad|ipod/i).test(platform);
+			};
+
+			// One key: { label: visible text, name: announced text, mod: rank }
+			var key = function(raw, mac) {
+
+				var k = raw.toLowerCase();
+
+				switch (k) {
+					case 'mod':
+						return mac ? { label: '⌘', name: config.cmd, mod: RANK.cmd } : { label: config.ctrl, name: config.ctrl, mod: RANK.ctrl };
+					case 'cmd':
+					case 'command':
+					case 'meta':
+					case 'win':
+						return mac ? { label: '⌘', name: config.cmd, mod: RANK.cmd } : { label: config.win, name: config.win, mod: RANK.cmd };
+					case 'ctrl':
+					case 'control':
+						return { label: mac ? '⌃' : config.ctrl, name: config.ctrl, mod: RANK.ctrl };
+					case 'alt':
+					case 'option':
+						return mac ? { label: '⌥', name: config.option, mod: RANK.alt } : { label: config.alt, name: config.alt, mod: RANK.alt };
+					case 'shift':
+						return { label: mac ? '⇧' : config.shift, name: config.shift, mod: RANK.shift };
+					case 'enter':
+					case 'return':
+						return { label: mac ? '↩' : config.enter, name: config.enter };
+					case 'esc':
+					case 'escape':
+						return { label: config.esc, name: config.esc };
+					case 'backspace':
+						return { label: mac ? '⌫' : config.backspace, name: config.backspace };
+					case 'del':
+					case 'delete':
+						return { label: mac ? '⌦' : config.delete, name: config.delete };
+					case 'ins':
+					case 'insert':
+						return { label: config.insert, name: config.insert };
+					case 'tab':
+						return { label: mac ? '⇥' : config.tab, name: config.tab };
+					case 'space':
+						return { label: config.space, name: config.space };
+					case 'up':
+						return { label: '↑', name: config.up };
+					case 'down':
+						return { label: '↓', name: config.down };
+					case 'left':
+						return { label: '←', name: config.left };
+					case 'right':
+						return { label: '→', name: config.right };
+					case 'plus':
+						return { label: '+', name: '+' };
+					case 'comma':
+						return { label: ',', name: ',' };
+				}
+
+				if ((/^f\d{1,2}$/).test(k) || raw.length === 1)
+					return { label: raw.toUpperCase(), name: raw.toUpperCase() };
+
+				return { label: raw.charAt(0).toUpperCase() + raw.substring(1), name: raw };
+			};
+
+			// "mod+s", "g i" (a sequence), "cmd+enter, ctrl+enter" or an array of alternatives
+			var parse = function(keys, mac) {
+
+				var alternatives = [];
+				var source = keys instanceof Array ? keys : String(keys == null ? '' : keys).split(',');
+
+				for (var i = 0; i < source.length; i++) {
+
+					var text = String(source[i] == null ? '' : source[i]).trim().replace(/\s*\+\s*/g, '+');
+					if (!text)
+						continue;
+
+					if (ALIAS[text.toLowerCase()]) {
+						alternatives = alternatives.concat(parse(ALIAS[text.toLowerCase()], mac));
+						continue;
+					}
+
+					var steps = text.split(/\s+/).map(function(step) {
+						// "shift++" or a lonely "+" is the plus key
+						var parts = step === '+' ? ['plus'] : step.replace(/\+\+$/, '+plus').split('+');
+						var combo = [];
+						for (var j = 0; j < parts.length; j++)
+							parts[j] && combo.push(key(parts[j], mac));
+						if (mac) {
+							combo.forEach(function(item, index) {
+								item.index = index;
+							});
+							combo.sort(function(a, b) {
+								return ((a.mod || 9) - (b.mod || 9)) || (a.index - b.index);
+							});
+						}
+						return combo;
+					});
+
+					alternatives.push(steps);
+				}
+
+				return alternatives;
+			};
+
+			var renderkeys = function(keys, mac) {
+
+				var alternatives = parse(keys, mac);
+				var visual = [];
+				var spoken = [];
+
+				alternatives.forEach(function(steps) {
+					var v = [];
+					var s = [];
+					steps.forEach(function(combo) {
+						var kbd = combo.map(function(k) {
+							return '<kbd>' + encode(k.label) + '</kbd>';
+						});
+						v.push('<span class="' + cls + '-combo">' + kbd.join(mac ? '' : '<span>+</span>') + '</span>');
+						s.push(combo.map(function(k) {
+							return k.name;
+						}).join(' + '));
+					});
+					visual.push(v.join('<span>' + encode(config.then) + '</span>'));
+					spoken.push(s.join(' ' + config.then + ' '));
+				});
+
+				return { html: visual.join('<span>' + encode(config.or) + '</span>'), text: spoken.join(' ' + config.or + ' ') };
+			};
+
+			var render = function() {
+
+				if (!els.body)
+					return;
+
+				var mac = ismac();
+				var query = els.input ? els.input.value.trim().toLowerCase() : '';
+				var groups = [];
+				var index = {};
+				var count = 0;
+
+				for (var i = 0; i < items.length; i++) {
+
+					var item = items[i];
+					if (!item || typeof(item) !== 'object')
+						continue;
+
+					var keys = renderkeys(item.keys, mac);
+					var description = item.description == null ? '' : String(item.description);
+					var group = item.group == null ? '' : String(item.group);
+
+					if (query && (description + ' ' + group + ' ' + keys.text + ' ' + (item.keys instanceof Array ? item.keys.join(' ') : item.keys)).toLowerCase().indexOf(query) === -1)
+						continue;
+
+					if (index[group] == null) {
+						index[group] = groups.length;
+						groups.push({ name: group, html: [] });
+					}
+
+					groups[index[group]].html.push('<li class="{0}-item"><span class="{0}-description">{1}</span><span class="{0}-keys"><span aria-hidden="true" class="{0}-combo">{2}</span><span class="{0}-sr">{3}</span></span></li>'.format(cls, encode(description), keys.html, encode(keys.text)));
+					count++;
+				}
+
+				// Groups without a name go first
+				groups.sort(function(a, b) {
+					return (a.name ? 1 : 0) - (b.name ? 1 : 0);
+				});
+
+				var html = groups.map(function(group) {
+					return '<section class="{0}-group">{1}<ul class="{0}-list">{2}</ul></section>'.format(cls, group.name ? '<h3>' + encode(group.name) + '</h3>' : '', group.html.join(''));
+				});
+
+				els.body.innerHTML = html.join('');
+				els.empty.textContent = count ? '' : config.empty;
+			};
+
+			var editable = function(el) {
+				if (!el || !el.tagName)
+					return false;
+				if (el.isContentEditable || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')
+					return true;
+				if (el.tagName === 'INPUT')
+					return !(/^(button|submit|reset|checkbox|radio|range|color|file|image)$/i).test(el.type);
+				var role = el.getAttribute('role');
+				return role === 'textbox' || role === 'searchbox' || role === 'combobox';
+			};
+
+			var onkey = function(e) {
+				if (opened || config.inline || !config.key || e.key !== config.key || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || e.isComposing || e.repeat)
+					return;
+				if (editable(e.target) || self.dom.closest('[inert]') || !self.dom.isConnected)
+					return;
+				e.preventDefault();
+				self.show();
+			};
+
+			var onclose = function() {
+				if (!opened)
+					return;
+				opened = false;
+				var el = previous;
+				previous = null;
+				el && el.isConnected && el.focus && el.focus();
+				config.opened && self.EXEC(config.opened, false, self);
+			};
+
+			var settitle = function() {
+				els.title.innerHTML = title || encode(config.title);
+				els.dialog && els.dialog.setAttribute('aria-label', els.title.textContent.trim());
+			};
+
+			self.make = function() {
+
+				title = self.html().trim();
+				self.aclass(cls);
+				self.tclass(cls + '-inline', !!config.inline);
+
+				var panel = '<div class="{0}-panel"><div class="{0}-header"><h2 class="{0}-title"></h2>{1}</div><div class="{0}-search"><i class="ti ti-search" aria-hidden="true"></i><input type="search" class="{0}-input" autocomplete="off" spellcheck="false" /></div><div class="{0}-body"></div><div class="{0}-empty" role="status"></div></div>';
+
+				if (config.inline)
+					self.html(panel.format(cls, ''));
+				else
+					self.html(('<dialog class="{0}-dialog">' + panel + '</dialog>').format(cls, '<button type="button" class="{0}-close"><i class="ti ti-times" aria-hidden="true"></i></button>'.format(cls)));
+
+				els.dialog = self.find(cls2 + '-dialog')[0] || null;
+				els.title = self.find(cls2 + '-title')[0];
+				els.input = self.find(cls2 + '-input')[0];
+				els.search = self.find(cls2 + '-search')[0];
+				els.body = self.find(cls2 + '-body')[0];
+				els.empty = self.find(cls2 + '-empty')[0];
+				els.close = self.find(cls2 + '-close')[0] || null;
+
+				settitle();
+				els.input.setAttribute('aria-label', config.search);
+				els.input.setAttribute('placeholder', config.search);
+				els.search.hidden = !config.filter;
+				els.close && els.close.setAttribute('aria-label', config.close);
+
+				self.event('input', cls2 + '-input', render);
+
+				self.event('keydown', cls2 + '-input', function(e) {
+					// The first Escape clears the filter, the next one closes the dialog
+					if (e.key === 'Escape' && this.value) {
+						e.preventDefault();
+						e.stopPropagation();
+						this.value = '';
+						render();
+					} else if (e.key === 'PageDown' || e.key === 'PageUp') {
+						e.preventDefault();
+						els.body.scrollTop += (e.key === 'PageDown' ? 1 : -1) * els.body.clientHeight * .9;
+					}
+				});
+
+				if (els.dialog) {
+
+					self.event('click', cls2 + '-close', function() {
+						self.hide();
+					});
+
+					els.dialog.addEventListener('close', onclose);
+
+					// A click on the backdrop closes the dialog
+					els.dialog.addEventListener('click', function(e) {
+						if (e.target !== els.dialog)
+							return;
+						var rect = els.dialog.getBoundingClientRect();
+						if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
+							self.hide();
+					});
+
+					document.addEventListener('keydown', onkey);
+				}
+			};
+
+			self.setter = function(value) {
+				items = value instanceof Array ? value : [];
+				render();
+			};
+
+			self.show = function() {
+
+				if (!els.dialog || opened)
+					return;
+
+				var current = document.activeElement;
+				previous = current && current !== document.body ? current : null;
+				opened = true;
+				els.input.value = '';
+				render();
+
+				if (els.dialog.showModal)
+					els.dialog.showModal();
+				else
+					els.dialog.setAttribute('open', '');
+
+				els.body.scrollTop = 0;
+				(config.filter ? els.input : els.close).focus();
+				config.opened && self.EXEC(config.opened, true, self);
+			};
+
+			self.hide = function() {
+				if (!els.dialog || !opened)
+					return;
+				if (els.dialog.close)
+					els.dialog.close();
+				else {
+					els.dialog.removeAttribute('open');
+					onclose();
+				}
+			};
+
+			self.toggle = function() {
+				opened ? self.hide() : self.show();
+			};
+
+			self.configure = function(key, value, init) {
+				if (init)
+					return;
+				switch (key) {
+					case 'title':
+						settitle();
+						break;
+					case 'search':
+						els.input.setAttribute('aria-label', value);
+						els.input.setAttribute('placeholder', value);
+						break;
+					case 'close':
+						els.close && els.close.setAttribute('aria-label', value);
+						break;
+					case 'filter':
+						els.search.hidden = !value;
+						!value && els.input.value && (els.input.value = '');
+						render();
+						break;
+					case 'key':
+					case 'inline':
+					case 'opened':
+						break;
+					default:
+						render();
+						break;
+				}
+			};
+
+			self.destroy = function() {
+				document.removeEventListener('keydown', onkey);
+				if (opened) {
+					previous && previous.isConnected && previous.focus && previous.focus();
+					previous = null;
+					opened = false;
+				}
+			};
+
+		});
+
+	</script>
+
+	<div style="padding: 12px">
+
+		<!-- Inline: the list on a help page, without a dialog -->
+		<ui-component name="shortcutshelp" path="help.editor" config="inline:true;filter:false">Editor shortcuts</ui-component>
+
+		<!-- The dialog: "?" opens it, Escape closes it -->
+		<p>Press <kbd>?</kbd> or <button type="button" onclick="SETTER('shortcutshelp/show')">Show keyboard shortcuts</button></p>
+		<ui-component name="shortcutshelp" path="help.app" config="opened:onshortcuts"></ui-component>
+
+	</div>
+
+	<script>
+
+		SET('help.editor', [
+			{ keys: 'mod+s', description: 'Save', group: 'File' },
+			{ keys: 'mod+shift+e', description: 'Export as PDF', group: 'File' },
+			{ keys: 'g i', description: 'Go to inbox', group: 'Navigation' },
+			{ keys: ['/', 'mod+k'], description: 'Search', group: 'Navigation' }
+		]);
+
+		SET('help.app', [
+			{ keys: '?', description: 'Show keyboard shortcuts' },
+			{ keys: 'mod+k', description: 'Search', group: 'General' },
+			{ keys: 'esc', description: 'Close the panel', group: 'General' },
+			{ keys: 'g i', description: 'Go to inbox', group: 'Navigation' },
+			{ keys: 'g d', description: 'Go to drafts', group: 'Navigation' },
+			{ keys: 'j, down', description: 'Next message', group: 'Navigation' },
+			{ keys: 'k, up', description: 'Previous message', group: 'Navigation' },
+			{ keys: 'c', description: 'New message', group: 'Messages' },
+			{ keys: 'r', description: 'Reply', group: 'Messages' },
+			{ keys: 'mod+enter', description: 'Send', group: 'Messages' },
+			{ keys: 'save', description: 'Save the draft', group: 'Messages' },
+			{ keys: 'remove', description: 'Delete', group: 'Messages' },
+			{ keys: 'undo', description: 'Undo', group: 'Editing' },
+			{ keys: 'redo', description: 'Redo', group: 'Editing' },
+			{ keys: 'alt+shift+up', description: 'Move the line up', group: 'Editing' }
+		]);
+
+		function onshortcuts(opened, component) {
+			// e.g. count how often the help is opened
+		}
+
+	</script>
+
+</body>
+</html>

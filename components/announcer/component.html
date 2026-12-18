@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=11" />
+	<meta name="format-detection" content="telephone=no" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<meta name="robots" content="all,follow" />
+	<link href="https://cdn.componentator.com/spa.min@20.css" rel="stylesheet" type="text/css" />
+	<script src="https://cdn.componentator.com/spa.min@20.js"></script>
+</head>
+<body style="padding:12px">
+
+	<style component>
+
+		/* Visually hidden, still read by screen readers */
+		.ui-announcer-hidden, .ui-announcer-box { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+		.ui-announcer-icon, .ui-announcer-close { display: none; }
+
+		/* Toast mode: a box is visible only while it has a message */
+		.ui-announcer-toast .ui-announcer-stack { position: fixed; left: 50%; bottom: 16px; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; gap: 8px; width: max-content; max-width: calc(100% - 24px); transform: translateX(-50%); pointer-events: none; }
+		.ui-announcer-toast.ui-announcer-top .ui-announcer-stack { top: 16px; bottom: auto; flex-direction: column-reverse; }
+		.ui-announcer-toast .ui-announcer-box.ui-announcer-show { position: relative; width: auto; height: auto; margin: 0; clip: auto; clip-path: none; overflow: visible; white-space: normal; display: flex; align-items: center; gap: 10px; box-sizing: border-box; max-width: 420px; min-height: 44px; padding: 8px 6px 8px 14px; border: 1px solid #D0D0D0; border-left: 4px solid var(--color); border-radius: var(--radius); background: #FFF; color: #1F1F1F; font-size: 14px; line-height: 1.4; box-shadow: 0 6px 24px rgba(0, 0, 0, .16); pointer-events: auto; animation: ui-announcer-in .2s ease-out; }
+		.ui-announcer-toast .ui-announcer-assertive.ui-announcer-show { border-left-color: #B3261E; }
+		.ui-announcer-toast .ui-announcer-show .ui-announcer-icon { display: block; flex: none; font-size: 16px; color: var(--color); }
+		.ui-announcer-toast .ui-announcer-assertive .ui-announcer-icon { color: #B3261E; }
+		.ui-announcer-toast .ui-announcer-show .ui-announcer-region { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+		.ui-announcer-toast .ui-announcer-show .ui-announcer-close { display: block; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: transparent; color: #555; font-size: 14px; cursor: pointer; }
+		.ui-announcer-toast .ui-announcer-close:hover { background: rgba(0, 0, 0, .06); color: #1F1F1F; }
+		.ui-announcer-toast .ui-announcer-close:focus-visible { outline: 2px solid var(--color); outline-offset: 2px; }
+
+		.ui-dark .ui-announcer-toast .ui-announcer-box.ui-announcer-show { border-color: #4A4A4A; border-left-color: var(--color); background: #2A2A2A; color: #EDEDED; box-shadow: 0 6px 24px rgba(0, 0, 0, .5); }
+		.ui-dark .ui-announcer-toast .ui-announcer-assertive.ui-announcer-show { border-left-color: #F2B8B5; }
+		.ui-dark .ui-announcer-toast .ui-announcer-assertive .ui-announcer-icon { color: #F2B8B5; }
+		.ui-dark .ui-announcer-toast .ui-announcer-close { color: #BDBDBD; }
+		.ui-dark .ui-announcer-toast .ui-announcer-close:hover { background: rgba(255, 255, 255, .08); color: #FFF; }
+
+		@keyframes ui-announcer-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+		@media (pointer: coarse) {
+			.ui-announcer-toast .ui-announcer-show .ui-announcer-close { width: 44px; height: 44px; }
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.ui-announcer-toast .ui-announcer-box.ui-announcer-show { animation: none; }
+		}
+
+		@media (forced-colors: active) {
+			.ui-announcer-toast .ui-announcer-box.ui-announcer-show { border: 2px solid CanvasText; background: Canvas; color: CanvasText; }
+			.ui-announcer-toast .ui-announcer-close { color: ButtonText; }
+			.ui-announcer-toast .ui-announcer-close:focus-visible { outline: 2px solid Highlight; }
+		}
+
+	</style>
+
+	<script component>
+
+		COMPONENT('announcer', 'delay:150;interval:1000;duration:6000;toast:false;position:bottom;close:Dismiss;exec:', function(self, config, cls) {
+
+			var cls2 = '.' + cls;
+			var regions = {};
+			var PRIORITIES = ['polite', 'assertive'];
+
+			// One live region per page: a second <ui-component name="announcer"> is ignored
+			self.singleton();
+
+			self.init = function() {
+				// A global helper for any script or component: ANNOUNCE('Saved') or ANNOUNCE('Payment failed', 'assertive')
+				W.ANNOUNCE = function(text, options) {
+					SETTER(true, 'announcer/say', text, options);
+				};
+			};
+
+			var number = function(value, def) {
+				return value === '' || value == null || isNaN(+value) ? def : Math.max(0, +value);
+			};
+
+			var hide = function(r) {
+				var focused = r.box.contains(document.activeElement);
+				r.hide && clearTimeout(r.hide);
+				r.hide = null;
+				r.region.textContent = '';
+				r.box.classList.remove(cls + '-show');
+				r.paused = false;
+				// The dismiss button disappears: the focus goes back where it was before the toast
+				if (focused) {
+					var before = r.before;
+					r.before = null;
+					if (before && before.focus && inDOM(before))
+						before.focus();
+				}
+			};
+
+			var schedulehide = function(r) {
+				r.hide && clearTimeout(r.hide);
+				r.hide = null;
+				var duration = number(config.duration, 6000);
+				if (duration && !r.paused)
+					r.hide = setTimeout(function() {
+						// A focused dismiss button would be lost: the message stays until the focus leaves
+						if (r.box.contains(document.activeElement))
+							return;
+						hide(r);
+					}, duration);
+			};
+
+			var next = function(r) {
+
+				if (r.busy || !r.queue.length)
+					return;
+
+				var msg = r.current = r.queue.shift();
+				r.busy = true;
+
+				// The region is emptied first and filled after a moment, so the same text is a new change for screen readers
+				r.hide && clearTimeout(r.hide);
+				r.region.textContent = '';
+
+				r.timer = setTimeout(function() {
+
+					var text = msg.text;
+					r.current = null;
+
+					// The same text again: a no-break space at the end makes the DOM text differ, the speech is the same
+					if (text === r.last) {
+						r.flip = !r.flip;
+						r.flip && (text += ' ');
+					} else
+						r.flip = false;
+
+					r.last = msg.text;
+					r.region.textContent = text;
+					r.box.classList.add(cls + '-show');
+					schedulehide(r);
+
+					config.exec && self.EXEC(config.exec, msg.text, msg.priority, self);
+
+					// The next message waits, so a screen reader can finish this one
+					r.timer = setTimeout(function() {
+						r.timer = null;
+						r.busy = false;
+						next(r);
+					}, number(config.interval, 1000));
+
+				}, Math.max(50, number(msg.delay, number(config.delay, 150))));
+			};
+
+			self.make = function() {
+
+				self.aclass(cls);
+
+				var builder = ['<div class="{0}-stack">'.format(cls)];
+
+				PRIORITIES.forEach(function(priority) {
+					var assertive = priority === 'assertive';
+					builder.push('<div class="{0}-box {0}-{1}" data-priority="{1}"><i class="{0}-icon ti {2}" aria-hidden="true"></i><div class="{0}-region" role="{3}" aria-live="{1}" aria-atomic="true"></div><button type="button" class="{0}-close"><i class="ti ti-times" aria-hidden="true"></i></button></div>'.format(cls, priority, assertive ? 'ti-warning' : 'ti-info-circle', assertive ? 'alert' : 'status'));
+				});
+
+				builder.push('</div>');
+				self.html(builder.join(''));
+
+				PRIORITIES.forEach(function(priority) {
+					var box = self.find(cls2 + '-' + priority)[0];
+					regions[priority] = { box: box, region: box.querySelector(cls2 + '-region'), queue: [], timer: null, hide: null, busy: false, last: null, flip: false, paused: false, before: null, current: null };
+				});
+
+				self.find(cls2 + '-close').attr('aria-label', config.close);
+
+				self.event('click', cls2 + '-close', function() {
+					var r = regions[$(this).closest(cls2 + '-box').attrd('priority')];
+					r && hide(r);
+				});
+
+				// The message stays while the pointer or the focus is on the toast (WCAG 2.2.1)
+				self.event('mouseenter focusin', cls2 + '-box', function(e) {
+					var r = regions[$(this).attrd('priority')];
+					if (r) {
+						if (e.type === 'focusin' && e.relatedTarget && !this.contains(e.relatedTarget))
+							r.before = e.relatedTarget;
+						r.paused = true;
+						r.hide && clearTimeout(r.hide);
+						r.hide = null;
+					}
+				});
+
+				self.event('mouseleave focusout', cls2 + '-box', function(e) {
+					var r = regions[$(this).attrd('priority')];
+					if (r && !(e.type === 'focusout' && e.relatedTarget && this.contains(e.relatedTarget))) {
+						r.paused = false;
+						r.region.textContent && schedulehide(r);
+					}
+				});
+
+				self.event('keydown', cls2 + '-box', function(e) {
+					if (e.key === 'Escape') {
+						var r = regions[$(this).attrd('priority')];
+						r && hide(r);
+					}
+				});
+			};
+
+			// Public: SETTER('announcer/say', 'Saved') or SETTER('announcer/say', 'Payment failed', 'assertive')
+			// options: 'polite' | 'assertive' | { priority, delay }
+			self.say = function(text, options) {
+
+				if (text == null)
+					return false;
+
+				text = String(text).replace(/\s+/g, ' ').trim();
+
+				if (!text)
+					return false;
+
+				if (typeof options === 'string')
+					options = { priority: options };
+				else if (!options || typeof options !== 'object')
+					options = {};
+
+				var priority = options.priority === 'assertive' ? 'assertive' : 'polite';
+				var r = regions[priority];
+
+				if (!r)
+					return false;
+
+				// The same message waiting to be read (in the queue or in its delay) is not added twice
+				if (r.current && r.current.text === text)
+					return false;
+
+				for (var i = 0; i < r.queue.length; i++) {
+					if (r.queue[i].text === text)
+						return false;
+				}
+
+				r.queue.push({ text: text, priority: priority, delay: options.delay });
+				next(r);
+				return true;
+			};
+
+			// Public: SETTER('announcer/clear') empties the queues and the regions; SETTER('announcer/clear', 'polite') only one
+			self.clear = function(priority) {
+				PRIORITIES.forEach(function(key) {
+					if (priority && priority !== key)
+						return;
+					var r = regions[key];
+					r.timer && clearTimeout(r.timer);
+					r.timer = null;
+					r.queue = [];
+					r.current = null;
+					r.busy = false;
+					r.last = null;
+					hide(r);
+				});
+			};
+
+			// The bound path: every change is announced; the value when the page loads is not
+			self.setter = function(value, path, flags) {
+				if (flags && flags.init)
+					return;
+				if (value == null || value === '')
+					return;
+				if (typeof value === 'object')
+					self.say(value.text, value);
+				else
+					self.say(value);
+			};
+
+			self.configure = function(key, value) {
+				switch (key) {
+					case 'toast':
+						self.tclass(cls + '-toast', !!value);
+						break;
+					case 'position':
+						self.tclass(cls + '-top', value === 'top');
+						break;
+					case 'close':
+						self.find(cls2 + '-close').attr('aria-label', value);
+						break;
+				}
+			};
+
+			self.destroy = function() {
+				PRIORITIES.forEach(function(key) {
+					var r = regions[key];
+					if (r) {
+						r.timer && clearTimeout(r.timer);
+						r.hide && clearTimeout(r.hide);
+					}
+				});
+			};
+
+		});
+
+	</script>
+
+	<style>
+		.demo { max-width: 420px; font-size: 13px; color: #1F1F1F; }
+		.demo h1 { margin: 0 0 8px; font-size: 15px; }
+		.demo-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+		.demo-buttons button { min-height: 32px; padding: 0 10px; border: 1px solid #C8C8C8; border-radius: var(--radius); background: #FFF; color: inherit; font: inherit; cursor: pointer; }
+		.demo-buttons button:focus-visible { outline: 2px solid var(--color); outline-offset: 2px; }
+		.demo-log { margin: 0; padding: 0; list-style: none; border-top: 1px solid #E0E0E0; }
+		.demo-log li { padding: 4px 0; border-bottom: 1px solid #EEE; }
+		.demo-log b { display: inline-block; width: 64px; font-weight: 600; color: #5E5E5E; }
+		.ui-dark .demo { color: #EDEDED; }
+		.ui-dark .demo-buttons button { border-color: #4A4A4A; background: #252525; }
+		.ui-dark .demo-log, .ui-dark .demo-log li { border-color: #3A3A3A; }
+		.ui-dark .demo-log b { color: #ABABAB; }
+		@media (pointer: coarse) { .demo-buttons button { min-height: 44px; } }
+	</style>
+
+	<!-- Once per page, right in <body>: toast mode also shows the messages to sighted users -->
+	<ui-component name="announcer" path="order.status" config="toast:true;duration:9000;exec:onannounce"></ui-component>
+
+	<div class="demo">
+		<h1>Order #1042</h1>
+		<div class="demo-buttons">
+			<button type="button" onclick="ANNOUNCE('Order saved')">Save</button>
+			<button type="button" onclick="SETTER('announcer/say', 'Payment failed, check the card', 'assertive')">Pay</button>
+			<button type="button" onclick="SET('order.status', 'Status changed to Shipped')">Ship</button>
+			<button type="button" onclick="SETTER('announcer/clear')">Clear</button>
+		</div>
+		<ul class="demo-log" aria-label="Announced messages"></ul>
+	</div>
+
+	<!-- A second instance is ignored (singleton) -->
+	<ui-component name="announcer" path="other.path"></ui-component>
+
+	<script>
+
+		// The value when the page loads is not announced, only its changes
+		SET('order.status', 'Pending');
+
+		// A global function linked from "config" (exec:onannounce): here it writes a visible log
+		function onannounce(text, priority, component) {
+			var li = document.createElement('li');
+			var b = document.createElement('b');
+			b.textContent = priority;
+			li.appendChild(b);
+			li.appendChild(document.createTextNode(text));
+			var log = document.querySelector('.demo-log');
+			log.insertBefore(li, log.firstChild);
+			while (log.children.length > 4)
+				log.removeChild(log.lastChild);
+		}
+
+		// Two messages one after another: the queue spaces them out.
+		// SETTER(true, ...) waits for the component; ANNOUNCE() exists once the announcer is ready (the buttons use it)
+		SETTER(true, 'announcer/say', '3 new messages');
+		SETTER(true, 'announcer/say', 'Order saved');
+
+	</script>
+
+</body>
+</html>
