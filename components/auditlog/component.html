@@ -68,7 +68,7 @@
 		.ui-auditlog-field pre { display: inline-block; vertical-align: top; margin: 0; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
 		.ui-auditlog-arrow { color: var(--almuted); font-size: 11px; }
 		.ui-auditlog-none { font-style: italic; opacity: .8; }
-		.ui-auditlog-more { display: block; box-sizing: border-box; width: calc(100% - 20px); min-height: 44px; margin: 6px 10px 10px; border: 1px solid #C9C9C9; border-radius: 6px; background: none; color: var(--color); font: inherit; font-weight: 600; cursor: pointer; }
+		.ui-auditlog-more { display: block; box-sizing: border-box; width: calc(100% - 20px); min-height: 44px; margin: 6px 10px 10px; border: 1px solid #C9C9C9; border-radius: 6px; background: none; color: var(--color); color: color-mix(in srgb, var(--color) 78%, #000); font: inherit; font-weight: 600; cursor: pointer; }
 		.ui-auditlog-more:focus-visible { outline: 2px solid var(--color); outline-offset: 2px; }
 		.ui-auditlog-more[hidden] { display: none; }
 		.ui-auditlog-empty { display: none; padding: 20px 12px; color: var(--almuted); text-align: center; }
@@ -79,7 +79,7 @@
 			.ui-auditlog-chevron { transition: none; }
 		}
 
-		.ui-dark .ui-auditlog { --albg: #252525; --alline: #363636; --almuted: #ABABAB; --alcreate: #2FAE80; --alupdate: #5A9BE0; --aldelete: #E66767; --allogin: #9085E9; --allogout: #C98500; --alother: #8A8A8A; --aldel: #4A2522; --alins: #1D3D2F; border-color: #3A3A3A; color: #EDEDED; }
+		.ui-dark .ui-auditlog { --albg: #252525; --alline: #363636; --almuted: #ABABAB; --alcreate: #2FAE80; --alupdate: #5A9BE0; --aldelete: #E66767; --allogin: #9085E9; --allogout: #C98500; --alother: #939393; --aldel: #4A2522; --alins: #1D3D2F; border-color: #3A3A3A; color: #EDEDED; }
 		.ui-dark .ui-auditlog-icon { color: #141414; }
 		.ui-dark .ui-auditlog-logout .ui-auditlog-icon { color: var(--alc); }
 		.ui-dark .ui-auditlog-input, .ui-dark .ui-auditlog-select { border-color: #4A4A4A; background: #1E1E1E; }

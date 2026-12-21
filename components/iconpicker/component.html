@@ -17,17 +17,18 @@
 		.ui-iconpicker-search { display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid #E0E0E0; border-radius: 8px; background: #F6F6F6; }
 		.ui-iconpicker-search i { color: #888; }
 		.ui-iconpicker-search input { flex: 1; min-width: 0; height: 34px; border: 0; background: none; color: inherit; font: inherit; outline: none; }
-		.ui-iconpicker-count { font-size: 12px; color: #888; }
+		.ui-iconpicker-count { font-size: 12px; color: #666; }
 		.ui-iconpicker-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; max-height: 260px; overflow: auto; margin-top: 8px; }
 		.ui-iconpicker-grid button { aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 6px; background: none; color: inherit; font-size: 17px; cursor: pointer; }
-		.ui-iconpicker-grid button:hover, .ui-iconpicker-grid button:focus-visible { background: rgba(var(--rgb), 0.12); color: var(--color); outline: none; }
-		.ui-iconpicker-grid button.ui-iconpicker-selected { background: var(--color); color: #FFF; }
-		.ui-iconpicker-grid .ui-iconpicker-none { font-size: 11px; color: #888; }
-		.ui-iconpicker-empty { grid-column: 1 / -1; padding: 12px; margin: 0; color: #888; }
-		.ui-iconpicker-name { min-height: 16px; margin-top: 6px; font: 12px Menlo, Consolas, monospace; color: #888; }
+		.ui-iconpicker-grid button:hover, .ui-iconpicker-grid button:focus-visible { background: rgba(var(--rgb), 0.12); color: var(--color); color: color-mix(in srgb, var(--color) 78%, #000); outline: none; }
+		.ui-iconpicker-grid button.ui-iconpicker-selected { background: var(--color); background: color-mix(in srgb, var(--color) 78%, #000); color: #FFF; }
+		.ui-iconpicker-grid .ui-iconpicker-none { font-size: 11px; color: #666; }
+		.ui-iconpicker-empty { grid-column: 1 / -1; padding: 12px; margin: 0; color: #666; }
+		.ui-iconpicker-name { min-height: 16px; margin-top: 6px; font: 12px Menlo, Consolas, monospace; color: #666; }
 
 		.ui-dark .ui-iconpicker { background: #252525; color: #E0E0E0; border-color: #404040; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); }
 		.ui-dark .ui-iconpicker-search { background: #1E1E1E; border-color: #404040; }
+		.ui-dark .ui-iconpicker-grid button:hover, .ui-dark .ui-iconpicker-grid button:focus-visible { color: var(--color); color: color-mix(in srgb, var(--color) 70%, #FFF); }
 		.ui-dark .ui-iconpicker-search i, .ui-dark .ui-iconpicker-count, .ui-dark .ui-iconpicker-empty, .ui-dark .ui-iconpicker-name, .ui-dark .ui-iconpicker-grid .ui-iconpicker-none { color: #999; }
 
 	</style>
@@ -284,7 +285,7 @@
 	</script>
 
 	<p style="padding: 20px 20px 0; font: 13px Arial">
-		<button class="pick-icon" style="font-size: 16px; padding: 6px 12px; cursor: pointer"><i class="ti ti-home"></i> <span>ti ti-home</span></button>
+		<button class="pick-icon" style="font-size: 16px; padding: 6px 12px; cursor: pointer; color: #1F1F1F"><i class="ti ti-home"></i> <span>ti ti-home</span></button>
 	</p>
 
 	<ui-component name="iconpicker"></ui-component>

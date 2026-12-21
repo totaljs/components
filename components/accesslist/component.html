@@ -28,16 +28,16 @@
 		.ui-accesslist-group[aria-selected="true"]:before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 0 3px 3px 0; background-color: var(--color); }
 		.ui-accesslist-group:focus-visible { box-shadow: inset 0 0 0 2px var(--color); }
 		.ui-accesslist-icon { width: 24px; height: 24px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: #FFF; font-size: 12px; opacity: .45; }
-		.ui-accesslist-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #777; }
-		.ui-accesslist-count { font-size: 11px; color: #999; font-variant-numeric: tabular-nums; }
+		.ui-accesslist-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #666; }
+		.ui-accesslist-count { font-size: 11px; color: #6B6B6B; font-variant-numeric: tabular-nums; }
 		.ui-accesslist-toggle { position: relative; width: 28px; height: 16px; border-radius: 8px; flex-shrink: 0; background-color: #CFCFCF; transition: background-color .2s; }
 		.ui-accesslist-toggle:after { content: ''; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background-color: #FFF; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .2s; }
 		.ui-accesslist-on .ui-accesslist-icon { opacity: 1; }
 		.ui-accesslist-on .ui-accesslist-name { color: #000; font-weight: 600; }
 		.ui-accesslist-on .ui-accesslist-toggle { background-color: var(--color); }
 		.ui-accesslist-on .ui-accesslist-toggle:after { transform: translateX(12px); }
-		.ui-accesslist-summary { padding: 8px 12px; border-top: 1px solid #ECECEC; font-size: 11px; color: #888; }
-		.ui-accesslist-empty { padding: 16px 12px; font-size: 12px; color: #999; }
+		.ui-accesslist-summary { padding: 8px 12px; border-top: 1px solid #ECECEC; font-size: 11px; color: #6B6B6B; }
+		.ui-accesslist-empty { padding: 16px 12px; font-size: 12px; color: #6B6B6B; }
 
 		.ui-accesslist-detail { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 		.ui-accesslist-head { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border-bottom: 1px solid #ECECEC; }
@@ -61,9 +61,9 @@
 		.ui-accesslist-item input:checked ~ .ui-accesslist-text { color: #000; }
 		.ui-accesslist-item input:focus-visible + .ui-accesslist-box { outline: 2px solid var(--color); outline-offset: 2px; }
 		.ui-accesslist-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-		.ui-accesslist-noitems { padding: 10px 12px; font-size: 12px; color: #999; }
+		.ui-accesslist-noitems { padding: 10px 12px; font-size: 12px; color: #6B6B6B; }
 		.ui-accesslist-foot { display: flex; gap: 14px; padding: 8px 12px; border-top: 1px solid #ECECEC; }
-		.ui-accesslist-bulk { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; color: var(--color); cursor: pointer; }
+		.ui-accesslist-bulk { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; color: var(--color); color: color-mix(in srgb, var(--color) 78%, #000); cursor: pointer; }
 		.ui-accesslist-bulk:hover { text-decoration: underline; }
 		.ui-accesslist button:focus-visible { outline: 2px solid var(--color); outline-offset: 2px; }
 		.ui-accesslist-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -98,7 +98,9 @@
 		.ui-dark .ui-accesslist-name, .ui-dark .ui-accesslist-access, .ui-dark .ui-accesslist-item { color: #AAA; }
 		.ui-dark .ui-accesslist-on .ui-accesslist-name, .ui-dark .ui-accesslist-item:hover, .ui-dark .ui-accesslist-item input:checked ~ .ui-accesslist-text { color: #FFF; }
 		.ui-dark .ui-accesslist-toggle { background-color: #505050; }
+		.ui-dark .ui-accesslist-bulk { color: var(--color); color: color-mix(in srgb, var(--color) 70%, #FFF); }
 		.ui-dark .ui-accesslist-on .ui-accesslist-toggle, .ui-dark .ui-accesslist-access[aria-checked="true"] .ui-accesslist-toggle { background-color: var(--color); }
+		.ui-dark .ui-accesslist-count, .ui-dark .ui-accesslist-summary, .ui-dark .ui-accesslist-empty, .ui-dark .ui-accesslist-noitems { color: #A8A8A8; }
 		.ui-dark .ui-accesslist-summary, .ui-dark .ui-accesslist-head, .ui-dark .ui-accesslist-foot { border-color: #333; }
 		.ui-dark .ui-accesslist-item:hover { background-color: #262626; }
 		.ui-dark .ui-accesslist-box { background-color: #222; border-color: #5A5A5A; }

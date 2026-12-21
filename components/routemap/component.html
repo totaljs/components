@@ -26,7 +26,7 @@
 		.ui-routemap-modes:empty { display: none; }
 		.ui-routemap-mode { min-width: 44px; height: 38px; margin: 0; padding: 0 10px; border: 0; border-radius: calc(var(--radius) - 2px); background: none; color: var(--omtext); font: inherit; font-size: 13px; cursor: pointer; }
 		.ui-routemap-mode:hover { background: rgba(var(--rgb), .08); }
-		.ui-routemap-mode[aria-pressed="true"] { background: var(--color); color: #FFF; font-weight: 600; }
+		.ui-routemap-mode[aria-pressed="true"] { background: var(--color); background: color-mix(in srgb, var(--color) 78%, #000); color: #FFF; font-weight: 600; }
 		.ui-routemap-mode:focus-visible { outline: 3px solid var(--color); outline-offset: 1px; }
 		.ui-routemap-mode[aria-pressed="true"]:focus-visible { box-shadow: inset 0 0 0 2px #FFF; }
 		.ui-routemap-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; flex: 1 1 auto; min-width: 0; line-height: 18px; }
@@ -1833,7 +1833,8 @@
 
 	<div style="padding:8px;max-width:760px">
 
-		<div style="display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 10px">
+		<style>.ui-dark .demo-btns button { border: 1px solid #555; background: #2A2A2A; color: #EDEDED; }</style>
+		<div class="demo-btns" style="display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 10px">
 			<button type="button" onclick="APPEARANCE({ dark: !document.body.classList.contains('ui-dark') })">Toggle dark mode</button>
 			<button type="button" onclick="SET('walk2.route', null)">Empty</button>
 			<button type="button" onclick="SET('walk2.route', { points: GET('walk.route').points, mode: 'foot' })">Reset</button>

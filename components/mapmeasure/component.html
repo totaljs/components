@@ -85,7 +85,7 @@
 		.ui-mapmeasure-nomodes .ui-mapmeasure-modes { display: none; }
 		.ui-mapmeasure-mode { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 42px; margin: 0; padding: 0 12px; border: 0; background: none; color: #444; font: inherit; font-size: 13px; cursor: pointer; }
 		.ui-mapmeasure-mode + .ui-mapmeasure-mode { border-left: 1px solid #D4D4D4; }
-		.ui-mapmeasure-mode[aria-checked="true"] { background: rgba(var(--rgb), .14); color: var(--color); font-weight: 600; box-shadow: inset 0 -3px 0 var(--color); }
+		.ui-mapmeasure-mode[aria-checked="true"] { background: rgba(var(--rgb), .14); color: var(--color); color: color-mix(in srgb, var(--color) 78%, #000); font-weight: 600; box-shadow: inset 0 -3px 0 var(--color); }
 		.ui-mapmeasure-mode:hover { background: rgba(var(--rgb), .08); }
 		.ui-mapmeasure-mode:focus-visible { outline: 3px solid var(--color); outline-offset: -3px; }
 		.ui-mapmeasure-narrow .ui-mapmeasure-mode { padding: 0; }
@@ -2130,7 +2130,8 @@
 
 		<ui-component name="mapmeasure" path="*run.route" config="height:150;units:metric;change:onmeasurechange">Running route around El Retiro</ui-component>
 
-		<div style="display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 12px">
+		<style>.ui-dark .demo-btns button { border: 1px solid #555; background: #2A2A2A; color: #EDEDED; }</style>
+		<div class="demo-btns" style="display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 12px">
 			<button type="button" onclick="APPEARANCE({ dark: !document.body.classList.contains('ui-dark') })">Toggle dark mode</button>
 		</div>
 
